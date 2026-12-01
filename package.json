@@ -3,14 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "prebuild": "node scripts/fetch-verified-flatpaks.mjs",
-    "predev": "node scripts/fetch-verified-flatpaks.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "sync:flatpaks": "node scripts/fetch-verified-flatpaks.mjs"
   },
   "dependencies": {
     "clsx": "^2.1.1",
