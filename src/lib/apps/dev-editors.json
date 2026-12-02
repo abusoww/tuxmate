@@ -6,8 +6,7 @@
     "category": "Dev: Editors",
     "targets": {
       "arch": "cursor-bin",
-      "nix": "code-cursor",
-      "homebrew": "--cask cursor"
+      "nix": "code-cursor"
     },
     "unavailableReason": "Only available via [AUR](https://aur.archlinux.org/packages/cursor-bin) or Nix. Download from [cursor.com/download](https://cursor.com/download).",
     "icon": {
@@ -141,7 +140,6 @@
       "ubuntu": "arduino",
       "debian": "arduino",
       "arch": "arduino-ide-bin",
-      "fedora": "arduino",
       "nix": "arduino-ide",
       "flatpak": "cc.arduino.IDE2",
       "snap": "arduino",
@@ -255,7 +253,6 @@
       "opensuse": "vim",
       "nix": "vim",
       "flatpak": "org.vim.Vim",
-      "snap": "vim-editor",
       "homebrew": "vim"
     },
     "icon": {
@@ -331,6 +328,26 @@
       "set": "simple-icons",
       "name": "gnuemacs",
       "color": "#7F5AB6"
+    }
+  },
+  {
+    "id": "android-studio",
+    "name": "Android Studio",
+    "description": "Official IDE for Android app development",
+    "category": "Dev: Editors",
+    "targets": {
+      "arch": "android-studio",
+      "nix": "android-studio",
+      "flatpak": "com.google.AndroidStudio",
+      "snap": "android-studio --classic",
+      "homebrew": "--cask android-studio"
+    },
+    "unavailableReason": "Not in official distro repos. Install via [Flatpak](https://flathub.org/apps/com.google.AndroidStudio), [Snap](https://snapcraft.io/android-studio), or download from [developer.android.com/studio](https://developer.android.com/studio).",
+    "icon": {
+      "type": "iconify",
+      "set": "simple-icons",
+      "name": "androidstudio",
+      "color": "#3DDC84"
     }
   }
 ]
