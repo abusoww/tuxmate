@@ -1,11 +1,11 @@
 import { generateAsciiHeader, generateSharedUtils, escapeShellString, type PackageInfo } from './shared';
 import { isAurPackage } from '../aur';
 
-export function generateArchScript(packages: PackageInfo[], helper: 'yay' | 'paru' = 'yay'): string {
+export function generateArchScript(packages: PackageInfo[], helper: 'yay' | 'paru' = 'yay', totalCount = packages.length): string {
     const aurPackages = packages.filter(p => isAurPackage(p.pkg));
     const officialPackages = packages.filter(p => !isAurPackage(p.pkg));
 
-    return generateAsciiHeader('Arch Linux', packages.length) + generateSharedUtils('arch', packages.length) + `
+    return generateAsciiHeader('Arch Linux', totalCount) + generateSharedUtils('arch', totalCount) + `
 is_installed() { pacman -Qi "$1" &>/dev/null; }
 
 install_pkg() {
@@ -19,7 +19,7 @@ install_pkg() {
     fi
 
     local start=$(date +%s)
-    
+
     with_retry $cmd -S --needed --noconfirm "$pkg" &
     local pid=$!
 

@@ -1,0 +1,157 @@
+import { apps, distros, isAppAvailable, type DistroId } from './data';
+
+export interface TuxMateProfile {
+    version: 1;
+    distro: DistroId;
+    apps: string[];
+    settings?: {
+        aurHelper?: 'yay' | 'paru';
+        hasAurHelperInstalled?: boolean;
+        hasRpmFusionInstalled?: boolean;
+    };
+}
+
+const VALID_DISTROS = new Set<DistroId>(distros.map((d) => d.id));
+const VALID_APP_IDS = new Set<string>(apps.map((a) => a.id));
+
+function filterValidAppsForDistro(appIds: Iterable<string>, distro: DistroId): string[] {
+    const unique = new Set<string>();
+    for (const rawId of appIds) {
+        if (typeof rawId !== 'string') continue;
+        const id = rawId.trim();
+        if (!VALID_APP_IDS.has(id)) continue;
+        const app = apps.find((a) => a.id === id);
+        if (app && isAppAvailable(app, distro)) {
+            unique.add(id);
+        }
+    }
+    return Array.from(unique).sort();
+}
+
+export function createProfile(input: {
+    distro: DistroId;
+    selectedApps: Iterable<string>;
+    aurHelper?: 'yay' | 'paru';
+    hasAurHelperInstalled?: boolean;
+    hasRpmFusionInstalled?: boolean;
+}): TuxMateProfile {
+    const validApps = filterValidAppsForDistro(input.selectedApps, input.distro);
+    const settings: NonNullable<TuxMateProfile['settings']> = {};
+
+    if (input.aurHelper === 'yay' || input.aurHelper === 'paru') {
+        settings.aurHelper = input.aurHelper;
+    }
+    if (typeof input.hasAurHelperInstalled === 'boolean') {
+        settings.hasAurHelperInstalled = input.hasAurHelperInstalled;
+    }
+    if (typeof input.hasRpmFusionInstalled === 'boolean') {
+        settings.hasRpmFusionInstalled = input.hasRpmFusionInstalled;
+    }
+
+    return {
+        version: 1,
+        distro: input.distro,
+        apps: validApps,
+        ...(Object.keys(settings).length > 0 ? { settings } : {}),
+    };
+}
+
+export function serializeProfile(profile: TuxMateProfile): string {
+    return `${JSON.stringify(profile, null, 2)}\n`;
+}
+
+export function parseProfileJson(raw: string): TuxMateProfile {
+    let parsed: unknown;
+    try {
+        parsed = JSON.parse(raw);
+    } catch {
+        throw new Error('Invalid JSON file.');
+    }
+
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new Error('Profile must be a JSON object.');
+    }
+
+    const record = parsed as Record<string, unknown>;
+    const rawDistro = typeof record.distro === 'string' ? (record.distro.trim() as DistroId) : null;
+    if (!rawDistro || !VALID_DISTROS.has(rawDistro)) {
+        throw new Error('Profile contains an unsupported or missing "distro" field.');
+    }
+
+    if (!Array.isArray(record.apps)) {
+        throw new Error('Profile must include an "apps" array.');
+    }
+
+    const validApps = filterValidAppsForDistro(record.apps as string[], rawDistro);
+    const rawSettings =
+        record.settings && typeof record.settings === 'object' && !Array.isArray(record.settings)
+            ? (record.settings as Record<string, unknown>)
+            : {};
+
+    return createProfile({
+        distro: rawDistro,
+        selectedApps: validApps,
+        aurHelper:
+            rawSettings.aurHelper === 'paru'
+                ? 'paru'
+                : rawSettings.aurHelper === 'yay'
+                  ? 'yay'
+                  : undefined,
+        hasAurHelperInstalled:
+            typeof rawSettings.hasAurHelperInstalled === 'boolean'
+                ? rawSettings.hasAurHelperInstalled
+                : undefined,
+        hasRpmFusionInstalled:
+            typeof rawSettings.hasRpmFusionInstalled === 'boolean'
+                ? rawSettings.hasRpmFusionInstalled
+                : undefined,
+    });
+}
+
+export function encodeShareSearchParams(profile: TuxMateProfile): string {
+    const params = new URLSearchParams();
+    params.set('distro', profile.distro);
+    if (profile.apps.length > 0) {
+        params.set('apps', profile.apps.join(','));
+    }
+    if (profile.distro === 'arch') {
+        if (profile.settings?.aurHelper === 'paru') {
+            params.set('helper', 'paru');
+        }
+        if (profile.settings?.hasAurHelperInstalled) {
+            params.set('aurReady', '1');
+        }
+    }
+    if (profile.distro === 'fedora' && profile.settings?.hasRpmFusionInstalled) {
+        params.set('rpmfReady', '1');
+    }
+
+    return `?${params.toString().replace(/%2C/gi, ',')}`;
+}
+
+export function parseShareSearchParams(search: string): TuxMateProfile | null {
+    const clean = search.startsWith('?') ? search.slice(1) : search;
+    if (!clean) return null;
+
+    const params = new URLSearchParams(clean);
+    const distroParam = params.get('distro') ?? params.get('d');
+    const appsParam = params.get('apps') ?? params.get('a');
+
+    if (!distroParam && !appsParam) return null;
+
+    const distro: DistroId =
+        distroParam && VALID_DISTROS.has(distroParam as DistroId)
+            ? (distroParam as DistroId)
+            : 'ubuntu';
+
+    const rawIds = appsParam ? appsParam.split(',').map((s) => s.trim()).filter(Boolean) : [];
+    const helperParam = params.get('helper');
+
+    return createProfile({
+        distro,
+        selectedApps: rawIds,
+        aurHelper: helperParam === 'paru' ? 'paru' : helperParam === 'yay' ? 'yay' : undefined,
+        hasAurHelperInstalled: params.get('aurReady') === '1' ? true : undefined,
+        hasRpmFusionInstalled: params.get('rpmfReady') === '1' ? true : undefined,
+    });
+}

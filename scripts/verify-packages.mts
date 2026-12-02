@@ -1,0 +1,731 @@
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import zlib from 'node:zlib';
+
+const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const APPS_DIR = path.join(ROOT_DIR, 'src/lib/apps');
+const AUR_FILE = path.join(ROOT_DIR, 'src/lib/aur-packages.json');
+const NIX_UNFREE_FILE = path.join(ROOT_DIR, 'src/lib/nix-unfree.json');
+const RPMFUSION_FILE = path.join(ROOT_DIR, 'src/lib/fedora-rpmfusion.json');
+
+const USER_AGENT = 'tuxmate-verifier/2.0 (+https://github.com/abusoww/tuxmate)';
+const AUR_SUFFIXES = ['-bin', '-git', '-appimage'];
+
+interface AppEntry {
+    id: string;
+    name: string;
+    category: string;
+    file: string;
+    targets: Record<string, string | undefined>;
+}
+
+interface Finding {
+    severity: 'error' | 'warning';
+    distro: string;
+    appId: string;
+    appName: string;
+    file: string;
+    target: string;
+    reason: string;
+}
+
+function decompressZstd(buf: Buffer): Buffer {
+    const nativeZstd = (zlib as unknown as { zstdDecompressSync?: (input: Buffer) => Buffer }).zstdDecompressSync;
+    if (typeof nativeZstd === 'function') {
+        return nativeZstd(buf);
+    }
+    return execFileSync('zstd', ['-dc'], { input: buf, maxBuffer: 512 * 1024 * 1024 });
+}
+
+async function fetchWithRetry(url: string, init: RequestInit = {}, retries = 3, timeoutMs = 45_000): Promise<Response> {
+    for (let attempt = 0; attempt <= retries; attempt++) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+            const headers = new Headers(init.headers);
+            if (!headers.has('User-Agent')) headers.set('User-Agent', USER_AGENT);
+            const res = await fetch(url, { ...init, headers, signal: controller.signal });
+            clearTimeout(timer);
+            if (res.status === 404 || res.ok) return res;
+            if (attempt === retries) return res;
+        } catch (err) {
+            clearTimeout(timer);
+            if (attempt === retries) throw err;
+        }
+        await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+    }
+    throw new Error(`Unreachable retry loop for ${url}`);
+}
+
+async function fetchDecompressedText(url: string, retries = 3, timeoutMs = 120_000): Promise<string> {
+    for (let attempt = 0; attempt <= retries; attempt++) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+            const res = await fetch(url, {
+                headers: { 'User-Agent': USER_AGENT },
+                signal: controller.signal,
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+            const rawBuf = Buffer.from(await res.arrayBuffer());
+            clearTimeout(timer);
+
+            const encoding = res.headers.get('content-encoding');
+            if (encoding) {
+                return rawBuf.toString('utf8');
+            }
+            if (url.endsWith('.zst')) {
+                return decompressZstd(rawBuf).toString('utf8');
+            }
+            if (url.endsWith('.gz') || url.endsWith('.db')) {
+                return zlib.gunzipSync(rawBuf).toString('utf8');
+            }
+            return rawBuf.toString('utf8');
+        } catch (err) {
+            clearTimeout(timer);
+            if (attempt === retries) throw err;
+            await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
+        }
+    }
+    throw new Error(`Unreachable download loop for ${url}`);
+}
+
+async function mapConcurrent<T, R>(items: T[], limit: number, worker: (item: T) => Promise<R>): Promise<R[]> {
+    const results: R[] = new Array(items.length);
+    let idx = 0;
+    const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {
+        while (true) {
+            const current = idx++;
+            if (current >= items.length) break;
+            results[current] = await worker(items[current]);
+        }
+    });
+    await Promise.all(runners);
+    return results;
+}
+
+async function loadApps(): Promise<AppEntry[]> {
+    const files = (await fs.readdir(APPS_DIR)).filter((f) => f.endsWith('.json')).sort();
+    const entries: AppEntry[] = [];
+    for (const file of files) {
+        const raw = JSON.parse(await fs.readFile(path.join(APPS_DIR, file), 'utf8'));
+        for (const item of raw) {
+            entries.push({
+                id: item.id,
+                name: item.name,
+                category: item.category,
+                file: `src/lib/apps/${file}`,
+                targets: item.targets || {},
+            });
+        }
+    }
+    return entries;
+}
+
+async function loadArchRepoDb(urls: string[]): Promise<Set<string>> {
+    const names = new Set<string>();
+    await Promise.all(
+        urls.map(async (url) => {
+            const content = await fetchDecompressedText(url, 3, 60_000);
+            const lines = content.split('\n');
+            let mode: 'none' | 'name' | 'provides' = 'none';
+
+            for (const rawLine of lines) {
+                const clean = rawLine.replace(/\0/g, '').trim();
+                if (!clean) {
+                    mode = 'none';
+                    continue;
+                }
+                if (clean.endsWith('%NAME%')) {
+                    mode = 'name';
+                    continue;
+                }
+                if (clean.endsWith('%PROVIDES%')) {
+                    mode = 'provides';
+                    continue;
+                }
+                if (clean.startsWith('%') && clean.endsWith('%')) {
+                    mode = 'none';
+                    continue;
+                }
+                if (mode === 'name') {
+                    names.add(clean);
+                    mode = 'none';
+                } else if (mode === 'provides') {
+                    const base = clean.split(/[<>=]/)[0].trim();
+                    if (base) names.add(base);
+                }
+            }
+        })
+    );
+    return names;
+}
+
+async function loadDebPackagesIndex(urls: string[]): Promise<Set<string>> {
+    const names = new Set<string>();
+    await Promise.all(
+        urls.map(async (url) => {
+            const content = await fetchDecompressedText(url, 3, 90_000);
+            const lines = content.split('\n');
+            for (const line of lines) {
+                if (line.startsWith('Package: ')) {
+                    names.add(line.slice(9).trim());
+                } else if (line.startsWith('Provides: ')) {
+                    const parts = line.slice(10).split(',');
+                    for (const part of parts) {
+                        const virtualPkg = part.trim().split(/\s|\(/)[0];
+                        if (virtualPkg) names.add(virtualPkg);
+                    }
+                }
+            }
+        })
+    );
+    return names;
+}
+
+async function loadRpmPrimaryNames(repomdUrls: string[]): Promise<Set<string>> {
+    const names = new Set<string>();
+    await Promise.all(
+        repomdUrls.map(async (repomdUrl) => {
+            const xml = await fetchDecompressedText(repomdUrl, 3, 30_000);
+            const match = xml.match(/location href="([^"]*primary\.xml[^"]*)"/);
+            if (!match) throw new Error(`No primary.xml location in ${repomdUrl}`);
+
+            const baseUrl = repomdUrl.replace(/repodata\/repomd\.xml$/, '');
+            const primaryUrl = `${baseUrl}${match[1]}`;
+            const content = await fetchDecompressedText(primaryUrl, 3, 150_000);
+
+            const pkgNameRegex = /<name>([^<]+)<\/name>/g;
+            const entryRegex = /<rpm:entry name="([^"()]+)"/g;
+
+            let m: RegExpExecArray | null;
+            while ((m = pkgNameRegex.exec(content)) !== null) {
+                names.add(m[1]);
+            }
+            while ((m = entryRegex.exec(content)) !== null) {
+                names.add(m[1].trim());
+            }
+        })
+    );
+    return names;
+}
+
+async function verifyArch(apps: AppEntry[], findings: Finding[]): Promise<void> {
+    const archApps = apps.filter((a) => a.targets.arch);
+    const uniquePkgs = Array.from(new Set(archApps.map((a) => a.targets.arch!)));
+    const aurConfig = JSON.parse(await fs.readFile(AUR_FILE, 'utf8')) as { packages: string[] };
+    const aurAllowlist = new Set(aurConfig.packages);
+
+    const [officialExisting, aurExisting] = await Promise.all([
+        loadArchRepoDb([
+            'https://geo.mirror.pkgbuild.com/core/os/x86_64/core.db',
+            'https://geo.mirror.pkgbuild.com/extra/os/x86_64/extra.db',
+            'https://geo.mirror.pkgbuild.com/multilib/os/x86_64/multilib.db',
+        ]),
+        (async () => {
+            const set = new Set<string>();
+            for (let i = 0; i < uniquePkgs.length; i += 120) {
+                const chunk = uniquePkgs.slice(i, i + 120);
+                const qs = chunk.map((p) => `arg[]=${encodeURIComponent(p)}`).join('&');
+                const res = await fetchWithRetry(`https://aur.archlinux.org/rpc/v5/info?${qs}`);
+                if (res.ok) {
+                    const data = (await res.json()) as { results?: Array<{ Name: string }> };
+                    for (const item of data.results || []) {
+                        set.add(item.Name);
+                    }
+                }
+            }
+            return set;
+        })(),
+    ]);
+
+    for (const app of archApps) {
+        const pkg = app.targets.arch!;
+        const inOfficial = officialExisting.has(pkg);
+        const inAur = aurExisting.has(pkg);
+        const detectedAsAur = aurAllowlist.has(pkg) || AUR_SUFFIXES.some((s) => pkg.endsWith(s));
+
+        if (!inOfficial && !inAur) {
+            findings.push({
+                severity: 'error',
+                distro: 'arch',
+                appId: app.id,
+                appName: app.name,
+                file: app.file,
+                target: pkg,
+                reason: 'Not found in Arch official repositories or AUR',
+            });
+            continue;
+        }
+
+        if (inOfficial && detectedAsAur) {
+            findings.push({
+                severity: 'warning',
+                distro: 'arch',
+                appId: app.id,
+                appName: app.name,
+                file: app.file,
+                target: pkg,
+                reason: 'Exists in Arch official repos but is classified as AUR (remove from aur-packages.json or check suffix)',
+            });
+        } else if (!inOfficial && inAur && !detectedAsAur) {
+            findings.push({
+                severity: 'error',
+                distro: 'arch',
+                appId: app.id,
+                appName: app.name,
+                file: app.file,
+                target: pkg,
+                reason: 'AUR-only package missing from src/lib/aur-packages.json (pacman -S will fail)',
+            });
+        }
+    }
+
+    const usedArchSet = new Set(uniquePkgs);
+    for (const entry of aurConfig.packages) {
+        if (!usedArchSet.has(entry)) {
+            findings.push({
+                severity: 'warning',
+                distro: 'arch',
+                appId: '_metadata',
+                appName: 'aur-packages.json',
+                file: 'src/lib/aur-packages.json',
+                target: entry,
+                reason: 'Unused entry in src/lib/aur-packages.json',
+            });
+        }
+    }
+}
+
+async function verifyUbuntuAndDebian(apps: AppEntry[], findings: Finding[], runUbuntu: boolean, runDebian: boolean): Promise<void> {
+    if (runUbuntu) {
+        const ubuntuSet = await loadDebPackagesIndex([
+            'http://archive.ubuntu.com/ubuntu/dists/resolute/main/binary-amd64/Packages.gz',
+            'http://archive.ubuntu.com/ubuntu/dists/resolute/universe/binary-amd64/Packages.gz',
+            'http://archive.ubuntu.com/ubuntu/dists/resolute/multiverse/binary-amd64/Packages.gz',
+        ]);
+        for (const app of apps) {
+            const pkg = app.targets.ubuntu;
+            if (pkg && !ubuntuSet.has(pkg)) {
+                findings.push({
+                    severity: 'error',
+                    distro: 'ubuntu',
+                    appId: app.id,
+                    appName: app.name,
+                    file: app.file,
+                    target: pkg,
+                    reason: 'Not found in Ubuntu 26.04 LTS (main/universe/multiverse)',
+                });
+            }
+        }
+    }
+
+    if (runDebian) {
+        const debianSet = await loadDebPackagesIndex([
+            'https://deb.debian.org/debian/dists/trixie/main/binary-amd64/Packages.gz',
+        ]);
+        for (const app of apps) {
+            const pkg = app.targets.debian;
+            if (pkg && !debianSet.has(pkg)) {
+                findings.push({
+                    severity: 'error',
+                    distro: 'debian',
+                    appId: app.id,
+                    appName: app.name,
+                    file: app.file,
+                    target: pkg,
+                    reason: 'Not found in Debian 13 Stable (trixie main)',
+                });
+            }
+        }
+    }
+}
+
+async function verifyFedora(apps: AppEntry[], findings: Finding[]): Promise<void> {
+    const fedoraApps = apps.filter((a) => a.targets.fedora);
+    const uniquePkgs = Array.from(new Set(fedoraApps.map((a) => a.targets.fedora!)));
+    const rpmFusionConfig = JSON.parse(await fs.readFile(RPMFUSION_FILE, 'utf8')) as { packages: string[] };
+    const rpmFusionAllowlist = new Set(rpmFusionConfig.packages);
+
+    const [officialSet, rpmFusionSet] = await Promise.all([
+        loadRpmPrimaryNames([
+            'https://dl.fedoraproject.org/pub/fedora/linux/releases/44/Everything/x86_64/os/repodata/repomd.xml',
+            'https://dl.fedoraproject.org/pub/fedora/linux/updates/44/Everything/x86_64/repodata/repomd.xml',
+        ]),
+        loadRpmPrimaryNames([
+            'https://download1.rpmfusion.org/free/fedora/releases/44/Everything/x86_64/os/repodata/repomd.xml',
+            'https://download1.rpmfusion.org/free/fedora/updates/44/x86_64/repodata/repomd.xml',
+            'https://download1.rpmfusion.org/nonfree/fedora/releases/44/Everything/x86_64/os/repodata/repomd.xml',
+            'https://download1.rpmfusion.org/nonfree/fedora/updates/44/x86_64/repodata/repomd.xml',
+        ]),
+    ]);
+
+    for (const app of fedoraApps) {
+        const pkg = app.targets.fedora!;
+        const inOfficial = officialSet.has(pkg);
+        const inRpmFusion = rpmFusionSet.has(pkg);
+
+        if (!inOfficial && !inRpmFusion) {
+            findings.push({
+                severity: 'error',
+                distro: 'fedora',
+                appId: app.id,
+                appName: app.name,
+                file: app.file,
+                target: pkg,
+                reason: 'Not found in Fedora 44 official repos or RPM Fusion (free/nonfree)',
+            });
+            continue;
+        }
+
+        if (!inOfficial && inRpmFusion && !rpmFusionAllowlist.has(pkg)) {
+            findings.push({
+                severity: 'error',
+                distro: 'fedora',
+                appId: app.id,
+                appName: app.name,
+                file: app.file,
+                target: pkg,
+                reason: 'Requires RPM Fusion but is missing from src/lib/fedora-rpmfusion.json',
+            });
+        } else if (inOfficial && rpmFusionAllowlist.has(pkg) && pkg !== 'ffmpeg') {
+            findings.push({
+                severity: 'warning',
+                distro: 'fedora',
+                appId: app.id,
+                appName: app.name,
+                file: app.file,
+                target: pkg,
+                reason: 'Exists in Fedora official repos; does not need fedora-rpmfusion.json',
+            });
+        }
+    }
+
+    const usedFedoraSet = new Set(uniquePkgs);
+    for (const entry of rpmFusionConfig.packages) {
+        if (!usedFedoraSet.has(entry)) {
+            findings.push({
+                severity: 'warning',
+                distro: 'fedora',
+                appId: '_metadata',
+                appName: 'fedora-rpmfusion.json',
+                file: 'src/lib/fedora-rpmfusion.json',
+                target: entry,
+                reason: 'Unused entry in src/lib/fedora-rpmfusion.json',
+            });
+        }
+    }
+}
+
+async function verifyOpenSUSE(apps: AppEntry[], findings: Finding[]): Promise<void> {
+    const suseSet = await loadRpmPrimaryNames([
+        'https://download.opensuse.org/tumbleweed/repo/oss/repodata/repomd.xml',
+        'https://download.opensuse.org/tumbleweed/repo/non-oss/repodata/repomd.xml',
+    ]);
+
+    for (const app of apps) {
+        const pkg = app.targets.opensuse;
+        if (pkg && !suseSet.has(pkg)) {
+            findings.push({
+                severity: 'error',
+                distro: 'opensuse',
+                appId: app.id,
+                appName: app.name,
+                file: app.file,
+                target: pkg,
+                reason: 'Not found in openSUSE Tumbleweed (oss/non-oss)',
+            });
+        }
+    }
+}
+
+async function verifyNix(apps: AppEntry[], findings: Finding[]): Promise<void> {
+    const raw = await fetchDecompressedText('https://channels.nixos.org/nixos-unstable/packages.json.br', 3, 120_000);
+    const data = JSON.parse(raw) as {
+        packages: Record<string, { meta?: { broken?: boolean; unfree?: boolean } }>;
+    };
+    const nixPackages = data.packages || {};
+
+    const unfreeConfig = JSON.parse(await fs.readFile(NIX_UNFREE_FILE, 'utf8')) as { packages: string[] };
+    const unfreeList = unfreeConfig.packages.map((p) => p.toLowerCase());
+    const matchesUnfree = (pkg: string) => {
+        const clean = pkg.trim().toLowerCase();
+        return unfreeList.some((u) => clean === u || clean.includes(u));
+    };
+
+    const usedNixTargets: string[] = [];
+
+    for (const app of apps) {
+        const pkg = app.targets.nix;
+        if (!pkg) continue;
+        usedNixTargets.push(pkg.toLowerCase());
+
+        const entry = nixPackages[pkg];
+        if (!entry) {
+            findings.push({
+                severity: 'error',
+                distro: 'nix',
+                appId: app.id,
+                appName: app.name,
+                file: app.file,
+                target: pkg,
+                reason: 'Attribute not found in nixos-unstable',
+            });
+            continue;
+        }
+
+        if (entry.meta?.broken) {
+            findings.push({
+                severity: 'error',
+                distro: 'nix',
+                appId: app.id,
+                appName: app.name,
+                file: app.file,
+                target: pkg,
+                reason: 'Marked as meta.broken in nixos-unstable',
+            });
+        }
+
+        if (entry.meta?.unfree && !matchesUnfree(pkg)) {
+            findings.push({
+                severity: 'error',
+                distro: 'nix',
+                appId: app.id,
+                appName: app.name,
+                file: app.file,
+                target: pkg,
+                reason: 'Package is meta.unfree in Nixpkgs but missing from src/lib/nix-unfree.json',
+            });
+        }
+    }
+
+    for (const entry of unfreeConfig.packages) {
+        const low = entry.toLowerCase();
+        const used = usedNixTargets.some((t) => t === low || t.includes(low));
+        if (!used) {
+            findings.push({
+                severity: 'warning',
+                distro: 'nix',
+                appId: '_metadata',
+                appName: 'nix-unfree.json',
+                file: 'src/lib/nix-unfree.json',
+                target: entry,
+                reason: 'Unused pattern in src/lib/nix-unfree.json',
+            });
+        }
+    }
+}
+
+async function verifyFlatpak(apps: AppEntry[], findings: Finding[]): Promise<void> {
+    const res = await fetchWithRetry('https://flathub.org/api/v2/appstream');
+    if (!res.ok) throw new Error(`Failed to fetch Flathub appstream: HTTP ${res.status}`);
+    const ids = new Set((await res.json()) as string[]);
+
+    for (const app of apps) {
+        const pkg = app.targets.flatpak;
+        if (pkg && !ids.has(pkg)) {
+            findings.push({
+                severity: 'error',
+                distro: 'flatpak',
+                appId: app.id,
+                appName: app.name,
+                file: app.file,
+                target: pkg,
+                reason: 'App ID not found on Flathub',
+            });
+        }
+    }
+}
+
+async function verifySnap(apps: AppEntry[], findings: Finding[]): Promise<void> {
+    const snapApps = apps.filter((a) => a.targets.snap);
+    await mapConcurrent(snapApps, 16, async (app) => {
+        const raw = app.targets.snap!;
+        const parts = raw.trim().split(/\s+/);
+        const snapName = parts[0];
+        const hasClassicFlag = parts.includes('--classic');
+
+        const res = await fetchWithRetry(`https://api.snapcraft.io/v2/snaps/info/${encodeURIComponent(snapName)}`, {
+            headers: { 'Snap-Device-Series': '16' },
+        });
+
+        if (res.status === 404 || !res.ok) {
+            findings.push({
+                severity: 'error',
+                distro: 'snap',
+                appId: app.id,
+                appName: app.name,
+                file: app.file,
+                target: raw,
+                reason: `Snap '${snapName}' does not exist in Snap Store`,
+            });
+            return;
+        }
+
+        const info = (await res.json()) as {
+            'channel-map'?: Array<{
+                channel?: { risk?: string; architecture?: string };
+                confinement?: string;
+            }>;
+        };
+
+        const channels = info['channel-map'] || [];
+        const stableChannels = channels.filter((c) => c.channel?.risk === 'stable');
+        if (stableChannels.length === 0) {
+            findings.push({
+                severity: 'error',
+                distro: 'snap',
+                appId: app.id,
+                appName: app.name,
+                file: app.file,
+                target: raw,
+                reason: 'No stable channel published in Snap Store',
+            });
+            return;
+        }
+
+        const requiresClassic = stableChannels.some((c) => c.confinement === 'classic');
+        if (requiresClassic && !hasClassicFlag) {
+            findings.push({
+                severity: 'error',
+                distro: 'snap',
+                appId: app.id,
+                appName: app.name,
+                file: app.file,
+                target: raw,
+                reason: 'Snap uses classic confinement; target must include --classic',
+            });
+        }
+    });
+}
+
+async function verifyHomebrew(apps: AppEntry[], findings: Finding[]): Promise<void> {
+    const brewApps = apps.filter((a) => a.targets.homebrew);
+    await mapConcurrent(brewApps, 20, async (app) => {
+        const raw = app.targets.homebrew!;
+        const isCask = raw.startsWith('--cask ');
+        const name = isCask ? raw.slice(7).trim() : raw.trim();
+        const kind = isCask ? 'cask' : 'formula';
+
+        const res = await fetchWithRetry(`https://formulae.brew.sh/api/${kind}/${encodeURIComponent(name)}.json`);
+        if (res.status === 404 || !res.ok) {
+            findings.push({
+                severity: 'error',
+                distro: 'homebrew',
+                appId: app.id,
+                appName: app.name,
+                file: app.file,
+                target: raw,
+                reason: `Homebrew ${kind} '${name}' not found`,
+            });
+            return;
+        }
+
+        const meta = (await res.json()) as {
+            deprecated?: boolean;
+            deprecation_reason?: string;
+            disabled?: boolean;
+            disable_reason?: string;
+        };
+
+        if (meta.disabled) {
+            findings.push({
+                severity: 'error',
+                distro: 'homebrew',
+                appId: app.id,
+                appName: app.name,
+                file: app.file,
+                target: raw,
+                reason: `Homebrew ${kind} is disabled (${meta.disable_reason || 'unsupported'})`,
+            });
+        } else if (meta.deprecated) {
+            findings.push({
+                severity: 'warning',
+                distro: 'homebrew',
+                appId: app.id,
+                appName: app.name,
+                file: app.file,
+                target: raw,
+                reason: `Homebrew ${kind} is deprecated (${meta.deprecation_reason || 'deprecated'})`,
+            });
+        }
+    });
+}
+
+async function main() {
+    const args = process.argv.slice(2);
+    const jsonOutput = args.includes('--json');
+    const distroArg = args.find((a) => a.startsWith('--distro='))?.split('=')[1];
+    const shouldRun = (d: string) => !distroArg || distroArg.split(',').includes(d);
+
+    const startTime = Date.now();
+    const apps = await loadApps();
+    const findings: Finding[] = [];
+
+    if (!jsonOutput) {
+        console.log(`Verifying ${apps.length} apps across official upstream indexes...`);
+    }
+
+    const tasks: Array<Promise<void>> = [];
+    if (shouldRun('arch')) tasks.push(verifyArch(apps, findings));
+    if (shouldRun('ubuntu') || shouldRun('debian')) {
+        tasks.push(verifyUbuntuAndDebian(apps, findings, shouldRun('ubuntu'), shouldRun('debian')));
+    }
+    if (shouldRun('fedora')) tasks.push(verifyFedora(apps, findings));
+    if (shouldRun('opensuse')) tasks.push(verifyOpenSUSE(apps, findings));
+    if (shouldRun('nix')) tasks.push(verifyNix(apps, findings));
+    if (shouldRun('flatpak')) tasks.push(verifyFlatpak(apps, findings));
+    if (shouldRun('snap')) tasks.push(verifySnap(apps, findings));
+    if (shouldRun('homebrew')) tasks.push(verifyHomebrew(apps, findings));
+
+    await Promise.all(tasks);
+
+    findings.sort((a, b) =>
+        a.distro.localeCompare(b.distro) ||
+        a.severity.localeCompare(b.severity) ||
+        a.appId.localeCompare(b.appId)
+    );
+
+    const errors = findings.filter((f) => f.severity === 'error');
+    const warnings = findings.filter((f) => f.severity === 'warning');
+    const elapsedSec = ((Date.now() - startTime) / 1000).toFixed(1);
+
+    if (jsonOutput) {
+        console.log(
+            JSON.stringify(
+                {
+                    checkedApps: apps.length,
+                    elapsedSeconds: Number(elapsedSec),
+                    errorCount: errors.length,
+                    warningCount: warnings.length,
+                    findings,
+                },
+                null,
+                2
+            )
+        );
+    } else {
+        if (findings.length === 0) {
+            console.log(`All package targets verified cleanly across ${apps.length} apps in ${elapsedSec}s.`);
+        } else {
+            for (const f of findings) {
+                const tag = f.severity === 'error' ? 'ERROR' : 'WARN ';
+                console.log(`[${tag}] [${f.distro.padEnd(8)}] ${f.appId.padEnd(18)} (${f.target}) -> ${f.reason}`);
+            }
+            console.log(
+                `\nCompleted in ${elapsedSec}s: ${errors.length} error(s), ${warnings.length} warning(s).`
+            );
+        }
+    }
+
+    if (errors.length > 0) {
+        process.exitCode = 1;
+    }
+}
+
+main().catch((err) => {
+    console.error('Verifier failed:', err);
+    process.exit(2);
+});

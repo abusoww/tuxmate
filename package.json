@@ -1,21 +1,20 @@
 {
   "name": "tuxmate",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "scripts": {
-    "prebuild": "node scripts/fetch-verified-flatpaks.mjs",
-    "predev": "node scripts/fetch-verified-flatpaks.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "sync:flatpaks": "node scripts/fetch-verified-flatpaks.mjs",
+    "verify:pkgs": "node scripts/verify-packages.mts"
   },
   "dependencies": {
     "clsx": "^2.1.1",
-    "framer-motion": "^12.23.26",
-    "gsap": "^3.14.2",
     "lucide-react": "^0.561.0",
     "next": "^16.1.6",
     "react": "19.2.1",

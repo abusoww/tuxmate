@@ -6,8 +6,7 @@
     "category": "Dev: Editors",
     "targets": {
       "arch": "cursor-bin",
-      "nix": "code-cursor",
-      "homebrew": "--cask cursor"
+      "nix": "code-cursor"
     },
     "unavailableReason": "Only available via [AUR](https://aur.archlinux.org/packages/cursor-bin) or Nix. Download from [cursor.com/download](https://cursor.com/download).",
     "icon": {
@@ -82,7 +81,7 @@
     "category": "Dev: Editors",
     "targets": {
       "arch": "intellij-idea-ultimate-edition",
-      "nix": "jetbrains.idea",
+      "nix": "intellij-idea",
       "flatpak": "com.jetbrains.IntelliJ-IDEA-Ultimate",
       "homebrew": "--cask intellij-idea",
       "snap": "intellij-idea --classic"
@@ -104,7 +103,7 @@
       "flatpak": "com.jetbrains.PyCharm-Professional",
       "homebrew": "--cask pycharm",
       "snap": "pycharm --classic",
-      "nix": "jetbrains.pycharm"
+      "nix": "pycharm"
     },
     "unavailableReason": "Not in official repos, download from [JetBrains](https://www.jetbrains.com/pycharm/download/?section=linux) or use [Flatpak](https://flathub.org/en/apps/com.jetbrains.PyCharm-Professional) / [Snap](https://snapcraft.io/pycharm).",
     "icon": {
@@ -123,7 +122,7 @@
       "flatpak": "com.jetbrains.CLion",
       "homebrew": "--cask clion",
       "snap": "clion --classic",
-      "nix": "jetbrains.clion"
+      "nix": "clion"
     },
     "unavailableReason": "Not in official repos, download from [JetBrains](https://www.jetbrains.com/clion/download/?section=linux) or use [Flatpak](https://flathub.org/en/apps/com.jetbrains.CLion) / [Snap](https://snapcraft.io/clion).",
     "icon": {
@@ -140,8 +139,7 @@
     "targets": {
       "ubuntu": "arduino",
       "debian": "arduino",
-      "arch": "arduino",
-      "fedora": "arduino",
+      "arch": "arduino-ide-bin",
       "nix": "arduino-ide",
       "flatpak": "cc.arduino.IDE2",
       "snap": "arduino",
@@ -162,12 +160,12 @@
     "category": "Dev: Editors",
     "targets": {
       "arch": "sublime-text-4",
-      "nix": "sublime",
-      "flatpak": "com.sublimetext.three",
+      "nix": "sublime4",
+      "flatpak": "com.sublimehq.SublimeText",
       "snap": "sublime-text --classic",
       "homebrew": "--cask sublime-text"
     },
-    "unavailableReason": "Not in official repos. Use [Flatpak](https://flathub.org/en/apps/com.sublimetext.three)/[Snap](https://snapcraft.io/sublime-text) or follow instructions at [sublimetext.com/docs/linux_repositories](https://www.sublimetext.com/docs/linux_repositories.html).",
+    "unavailableReason": "Not in official repos. Use [Flatpak](https://flathub.org/en/apps/com.sublimehq.SublimeText)/[Snap](https://snapcraft.io/sublime-text) or follow instructions at [sublimetext.com/docs/linux_repositories](https://www.sublimetext.com/docs/linux_repositories.html).",
     "icon": {
       "type": "iconify",
       "set": "simple-icons",
@@ -231,7 +229,7 @@
       "fedora": "neovim",
       "opensuse": "neovim",
       "nix": "neovim",
-      "flatpak": "com.neovim.Neovim",
+      "flatpak": "io.neovim.nvim",
       "snap": "nvim --classic",
       "homebrew": "neovim"
     },
@@ -255,7 +253,6 @@
       "opensuse": "vim",
       "nix": "vim",
       "flatpak": "org.vim.Vim",
-      "snap": "vim-editor",
       "homebrew": "vim"
     },
     "icon": {
@@ -275,7 +272,7 @@
       "fedora": "helix",
       "opensuse": "helix",
       "nix": "helix",
-      "flatpak": "com.helix-editor.Helix",
+      "flatpak": "com.helix_editor.Helix",
       "snap": "helix --classic",
       "homebrew": "helix"
     },
@@ -298,7 +295,7 @@
       "debian": "micro",
       "fedora": "micro",
       "opensuse": "micro-editor",
-      "nix": "micro-editor",
+      "nix": "micro",
       "flatpak": "io.github.zyedidia.micro",
       "snap": "micro --classic",
       "homebrew": "micro"
@@ -331,6 +328,26 @@
       "set": "simple-icons",
       "name": "gnuemacs",
       "color": "#7F5AB6"
+    }
+  },
+  {
+    "id": "android-studio",
+    "name": "Android Studio",
+    "description": "Official IDE for Android app development",
+    "category": "Dev: Editors",
+    "targets": {
+      "arch": "android-studio",
+      "nix": "android-studio",
+      "flatpak": "com.google.AndroidStudio",
+      "snap": "android-studio --classic",
+      "homebrew": "--cask android-studio"
+    },
+    "unavailableReason": "Not in official distro repos. Install via [Flatpak](https://flathub.org/apps/com.google.AndroidStudio), [Snap](https://snapcraft.io/android-studio), or download from [developer.android.com/studio](https://developer.android.com/studio).",
+    "icon": {
+      "type": "iconify",
+      "set": "simple-icons",
+      "name": "androidstudio",
+      "color": "#3DDC84"
     }
   }
 ]

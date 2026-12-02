@@ -1,257 +1,275 @@
 'use client';
 
-import { useState, useRef } from 'react';
-import { Check, Copy, X, Download, AlertTriangle } from 'lucide-react';
-import { AurDrawerSettings } from './AurDrawerSettings';
-import type { DistroId } from '@/lib/data';
+import { useState, useMemo, useEffect, useCallback } from 'react';
+import { Check, Copy, X, Download, Terminal, FileCode2, Share2, FileDown, Upload } from 'lucide-react';
+import { type DistroId } from '@/lib/data';
+import { generateInstallScript } from '@/lib/generateInstallScript';
+import { DistroRepoOptions } from './DistroRepoOptions';
 
 interface CommandDrawerProps {
     isOpen: boolean;
-    isClosing: boolean;
     onClose: () => void;
     command: string;
+    selectedApps: Set<string>;
     selectedCount: number;
     copied: boolean;
-    onCopy: () => void;
+    linkCopied: boolean;
+    onCopyCommand: () => void;
     onDownload: () => void;
-    // AUR settings
-    showAur: boolean;
+    onShareLink: () => void;
+    onExportProfile: () => void;
+    onImportProfile: () => void;
+    distroColor: string;
+    distroId: DistroId;
+    hasAurPackages: boolean;
     aurAppNames: string[];
     hasYayInstalled: boolean;
     setHasYayInstalled: (value: boolean) => void;
     selectedHelper: 'yay' | 'paru';
     setSelectedHelper: (helper: 'yay' | 'paru') => void;
-    distroColor: string;
-    distroId: DistroId;
-    hasUnfreePackages?: boolean;
-    unfreeAppNames?: string[];
-    activeShortcut?: string | null;
+    hasRpmFusionPackages: boolean;
+    rpmFusionAppNames: string[];
+    hasRpmFusionInstalled: boolean;
+    setHasRpmFusionInstalled: (value: boolean) => void;
+    hasUnfreePackages: boolean;
+    unfreeAppNames: string[];
 }
 
-// Command drawer modal/bottom sheet.
 export function CommandDrawer({
     isOpen,
-    isClosing,
     onClose,
     command,
+    selectedApps,
     selectedCount,
     copied,
-    onCopy,
+    linkCopied,
+    onCopyCommand,
     onDownload,
-    showAur,
+    onShareLink,
+    onExportProfile,
+    onImportProfile,
+    distroColor,
+    distroId,
+    hasAurPackages,
     aurAppNames,
     hasYayInstalled,
     setHasYayInstalled,
     selectedHelper,
     setSelectedHelper,
-    distroColor,
-    distroId,
-    hasUnfreePackages = false,
-    unfreeAppNames = [],
-    activeShortcut,
+    hasRpmFusionPackages,
+    rpmFusionAppNames,
+    hasRpmFusionInstalled,
+    setHasRpmFusionInstalled,
+    hasUnfreePackages,
+    unfreeAppNames,
 }: CommandDrawerProps) {
     const isNix = distroId === 'nix';
-    // Swipe to dismiss
-    const [dragOffset, setDragOffset] = useState(0);
-    const [isDragging, setIsDragging] = useState(false);
-    const dragStartY = useRef(0);
-    const DISMISS_THRESHOLD = 100;
+    const [activeTab, setActiveTab] = useState<'command' | 'script'>('command');
+    const [scriptCopied, setScriptCopied] = useState(false);
+    const [isClosing, setIsClosing] = useState(false);
 
-    const handleTouchStart = (e: React.TouchEvent) => {
-        dragStartY.current = e.touches[0].clientY;
-        setIsDragging(true);
-    };
-
-    const handleTouchMove = (e: React.TouchEvent) => {
-        if (!isDragging) return;
-        const delta = e.touches[0].clientY - dragStartY.current;
-        // Only allow dragging down (positive delta)
-        setDragOffset(Math.max(0, delta));
-    };
-
-    const handleTouchEnd = () => {
-        setIsDragging(false);
-        if (dragOffset > DISMISS_THRESHOLD) {
+    const requestClose = useCallback(() => {
+        setIsClosing(true);
+        setTimeout(() => {
+            setIsClosing(false);
             onClose();
-        }
-        setDragOffset(0);
-    };
+        }, 180);
+    }, [onClose]);
+
+    useEffect(() => {
+        if (!isOpen) return;
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') requestClose();
+        };
+        document.addEventListener('keydown', onKeyDown);
+        return () => document.removeEventListener('keydown', onKeyDown);
+    }, [isOpen, requestClose]);
+
+    const fullScript = useMemo(() => {
+        if (!isOpen || selectedCount === 0) return '';
+        return generateInstallScript({
+            distroId,
+            selectedAppIds: selectedApps,
+            helper: selectedHelper,
+            hasAurHelperInstalled: hasYayInstalled,
+            hasRpmFusionInstalled,
+        });
+    }, [isOpen, selectedCount, distroId, selectedApps, selectedHelper, hasYayInstalled, hasRpmFusionInstalled]);
 
     if (!isOpen) return null;
 
-    // Copy command and close after delay
-    const handleCopyAndClose = () => {
-        onCopy();
-        setTimeout(onClose, 3000);
+    const handleCopyActive = async () => {
+        if (activeTab === 'command') {
+            onCopyCommand();
+        } else {
+            await navigator.clipboard.writeText(fullScript);
+            setScriptCopied(true);
+            setTimeout(() => setScriptCopied(false), 2500);
+        }
     };
 
+    const isCurrentCopied = activeTab === 'command' ? copied : scriptCopied;
+
     return (
-        <>
+        <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center md:p-4">
             <div
-                className="fixed inset-0 bg-black/30 backdrop-blur-sm z-40"
-                onClick={onClose}
+                className={`fixed inset-0 bg-black/45 backdrop-blur-xs ${isClosing ? 'animate-fade-out' : 'animate-fade-in'}`}
+                onClick={requestClose}
                 aria-hidden="true"
-                style={{ animation: isClosing ? 'fadeOut 0.3s ease-out forwards' : 'fadeIn 0.3s ease-out' }}
             />
 
             <div
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="drawer-title"
-                className="fixed z-50 bg-[var(--bg-primary)] rounded-t-xl md:rounded-xl shadow-lg
-                    bottom-0 left-0 right-0
-                    md:bottom-auto md:top-1/2 md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:max-w-2xl md:w-[90vw]"
-                style={{
-                    border: '1px solid color-mix(in srgb, var(--border-primary), transparent 70%)',
-                    animation: isClosing
-                        ? 'slideDown 0.3s cubic-bezier(0.32, 0, 0.67, 0) forwards'
-                        : dragOffset > 0 ? 'none' : 'slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1)',
-                    maxHeight: '80vh',
-                    transform: dragOffset > 0 ? `translateY(${dragOffset}px)` : undefined,
-                    transition: isDragging ? 'none' : 'transform 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
-                    boxShadow: '0 16px 48px -8px rgba(0, 0, 0, 0.35)',
-                }}
+                className={`relative z-10 w-full md:max-w-3xl max-h-[86vh] flex flex-col bg-[var(--bg-primary)] border border-[var(--border-primary)] rounded-t-2xl md:rounded-2xl shadow-2xl overflow-hidden ${
+                    isClosing ? 'animate-modal-exit' : 'animate-modal-enter'
+                }`}
             >
-                <div
-                    className="flex justify-center pt-3 pb-2 md:hidden cursor-grab active:cursor-grabbing touch-none"
-                    onTouchStart={handleTouchStart}
-                    onTouchMove={handleTouchMove}
-                    onTouchEnd={handleTouchEnd}
-                >
-                    <div
-                        className="w-12 h-1.5 bg-[var(--text-muted)]/40 rounded-full"
-                        onClick={onClose}
-                    />
-                </div>
-
-                <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border-primary)]/15">
-                    <div className="flex items-center gap-3">
-                        <div className="flex items-center gap-2">
-                            <div className="w-1 h-5 rounded-full" style={{ backgroundColor: distroColor }}></div>
-                            <div>
-                                <h3 id="drawer-title" className="text-sm font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-                                    {isNix ? 'Configuration Preview' : 'Terminal Preview'}
-                                </h3>
-                                <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                                    {selectedCount} apps selected
-                                </p>
-                            </div>
+                <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-[var(--border-primary)]">
+                    <div className="flex items-center gap-3 min-w-0">
+                        <span className="w-1 h-5 rounded-full shrink-0" style={{ backgroundColor: distroColor }} />
+                        <div className="min-w-0">
+                            <h3 id="drawer-title" className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)] truncate">
+                                {isNix ? 'Configuration Preview' : 'Terminal Preview'}
+                            </h3>
+                            <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                                {selectedCount} app{selectedCount !== 1 ? 's' : ''} selected
+                            </p>
                         </div>
                     </div>
-                    <button
-                        onClick={onClose}
-                        className="p-2 -mr-2 rounded-md hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
-                        aria-label="Close drawer"
-                    >
-                        <X className="w-5 h-5" />
-                    </button>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                            type="button"
+                            onClick={onImportProfile}
+                            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-[var(--border-primary)] bg-[var(--bg-secondary)] hover:bg-[var(--bg-hover)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all active:scale-[0.97]"
+                            title="Import JSON profile"
+                        >
+                            <Upload className="w-3.5 h-3.5" />
+                            <span className="hidden sm:inline">Import</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={onExportProfile}
+                            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-[var(--border-primary)] bg-[var(--bg-secondary)] hover:bg-[var(--bg-hover)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all active:scale-[0.97]"
+                            title="Export JSON profile"
+                        >
+                            <FileDown className="w-3.5 h-3.5" />
+                            <span className="hidden sm:inline">Export</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={onShareLink}
+                            className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border text-xs font-medium transition-all active:scale-[0.97] ${
+                                linkCopied
+                                    ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-400'
+                                    : 'border-[var(--border-primary)] bg-[var(--bg-secondary)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                            }`}
+                            title="Copy shareable setup URL (s)"
+                        >
+                            {linkCopied ? <Check className="w-3.5 h-3.5 check-draw" /> : <Share2 className="w-3.5 h-3.5" />}
+                            <span className="hidden sm:inline">{linkCopied ? 'Link Copied' : 'Share'}</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={requestClose}
+                            className="p-1.5 rounded-lg hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors ml-1"
+                            aria-label="Close preview"
+                        >
+                            <X className="w-5 h-5" />
+                        </button>
+                    </div>
                 </div>
 
-                <div className="p-4 overflow-y-auto" style={{ maxHeight: 'calc(80vh - 140px)' }}>
-                    {showAur && (
-                        <AurDrawerSettings
-                            aurAppNames={aurAppNames}
-                            hasYayInstalled={hasYayInstalled}
-                            setHasYayInstalled={setHasYayInstalled}
-                            selectedHelper={selectedHelper}
-                            setSelectedHelper={setSelectedHelper}
-                            distroColor={distroColor}
-                        />
-                    )}
+                <div className="flex-1 overflow-y-auto p-5 space-y-4 scrollbar-thin">
+                    <DistroRepoOptions
+                        distroId={distroId}
+                        hasAurPackages={hasAurPackages}
+                        aurAppNames={aurAppNames}
+                        selectedHelper={selectedHelper}
+                        setSelectedHelper={setSelectedHelper}
+                        hasYayInstalled={hasYayInstalled}
+                        setHasYayInstalled={setHasYayInstalled}
+                        hasRpmFusionPackages={hasRpmFusionPackages}
+                        rpmFusionAppNames={rpmFusionAppNames}
+                        hasRpmFusionInstalled={hasRpmFusionInstalled}
+                        setHasRpmFusionInstalled={setHasRpmFusionInstalled}
+                        hasUnfreePackages={hasUnfreePackages}
+                        unfreeAppNames={unfreeAppNames}
+                    />
 
-                    {isNix && hasUnfreePackages && (
-                        <div className="mb-4 p-3 rounded-lg bg-amber-500/10 border border-amber-500/30">
-                            <div className="flex items-start gap-2">
-                                <AlertTriangle className="w-4 h-4 text-amber-500 mt-0.5 shrink-0" />
-                                <div className="text-sm">
-                                    <p className="font-medium text-amber-500">Unfree packages</p>
-                                    <p className="text-[var(--text-muted)] mt-1">
-                                        {unfreeAppNames.join(', ')} require <code className="px-1 py-0.5 rounded bg-[var(--bg-tertiary)] text-xs">nixpkgs.config.allowUnfree = true</code>
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-                    )}
-
-                    <div className="bg-[var(--bg-secondary)]/60 rounded-lg border border-[var(--border-primary)]/15 overflow-hidden">
-                        <div className="flex items-center justify-between px-4 py-2 border-b border-[var(--border-primary)]/10">
-                            <span className="text-xs font-mono text-[var(--text-muted)]">{isNix ? 'nix' : 'bash'}</span>
-
-                            {/* Desktop action buttons */}
-                            <div className="hidden md:flex items-center gap-2">
+                    <div className="rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] overflow-hidden">
+                        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-[var(--border-primary)] bg-[var(--bg-tertiary)]/45">
+                            <div className="flex items-center gap-1.5">
                                 <button
-                                    data-action="download"
-                                    onClick={onDownload}
-                                    className={`h-8 px-4 flex items-center gap-2 rounded-md transition-all text-xs font-medium ${activeShortcut === 'd' ? 'bg-[var(--bg-primary)] text-[var(--text-primary)] scale-[0.98]' : 'hover:bg-[var(--bg-primary)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'}`}
+                                    type="button"
+                                    onClick={() => setActiveTab('command')}
+                                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-150 ${
+                                        activeTab === 'command'
+                                            ? 'bg-[var(--bg-primary)] text-[var(--text-primary)] shadow-xs border border-[var(--border-secondary)]'
+                                            : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                                    }`}
                                 >
-                                    <Download className="w-4 h-4" />
+                                    <Terminal className="w-3.5 h-3.5" />
+                                    <span>{isNix ? 'Snippet' : 'One-Liner'}</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setActiveTab('script')}
+                                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-150 ${
+                                        activeTab === 'script'
+                                            ? 'bg-[var(--bg-primary)] text-[var(--text-primary)] shadow-xs border border-[var(--border-secondary)]'
+                                            : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                                    }`}
+                                >
+                                    <FileCode2 className="w-3.5 h-3.5" />
+                                    <span>{isNix ? 'configuration.nix' : 'Full Script (.sh)'}</span>
+                                </button>
+                            </div>
+
+                            <div className="flex items-center gap-2">
+                                <button
+                                    type="button"
+                                    onClick={onDownload}
+                                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-[var(--border-primary)] bg-[var(--bg-primary)] hover:bg-[var(--bg-hover)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all active:scale-[0.97]"
+                                >
+                                    <Download className="w-3.5 h-3.5" />
                                     <span>{isNix ? 'configuration.nix' : 'Script'}</span>
                                 </button>
                                 <button
-                                    data-action="copy"
-                                    onClick={handleCopyAndClose}
-                                    className={`h-8 px-4 flex items-center gap-2 rounded-md text-xs font-medium transition-all ${copied
-                                        ? 'shadow-sm text-black'
-                                        : activeShortcut === 'y'
-                                            ? 'bg-[var(--bg-primary)] text-[var(--text-primary)] scale-[0.98]'
-                                            : 'hover:bg-[var(--bg-primary)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                                        }`}
-                                    style={{
-                                        backgroundColor: copied ? distroColor : 'transparent',
-                                        color: copied ? '#000' : undefined,
-                                    }}
+                                    type="button"
+                                    onClick={handleCopyActive}
+                                    className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg text-xs font-semibold transition-all text-white shadow-xs hover:brightness-110 active:scale-[0.97]"
+                                    style={{ backgroundColor: distroColor }}
                                 >
-                                    {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                                    <span>{copied ? 'Copied' : 'Copy'}</span>
+                                    {isCurrentCopied ? <Check className="w-3.5 h-3.5 check-draw" /> : <Copy className="w-3.5 h-3.5" />}
+                                    <span>{isCurrentCopied ? 'Copied!' : 'Copy'}</span>
                                 </button>
                             </div>
                         </div>
 
-                        <div className="p-4 font-mono text-sm overflow-x-auto bg-[var(--bg-secondary)]">
-                            <div className="flex gap-3">
-                                {!isNix && <span className="select-none shrink-0 font-bold" style={{ color: distroColor }}>$</span>}
-                                <code
-                                    className="text-[var(--text-primary)] break-all whitespace-pre-wrap select-text"
-                                    style={{
-                                        lineHeight: '1.6',
-                                        fontFamily: 'var(--font-jetbrains-mono), monospace'
-                                    }}
-                                >
-                                    {command}
-                                </code>
+                        {activeTab === 'command' ? (
+                            <div className="p-4 sm:p-5 font-mono text-sm leading-relaxed overflow-x-auto">
+                                <div className="flex items-start gap-3">
+                                    {!isNix && (
+                                        <span className="select-none shrink-0 font-bold" style={{ color: distroColor }}>
+                                            $
+                                        </span>
+                                    )}
+                                    <code className="text-[var(--text-primary)] whitespace-pre-wrap break-words select-text">
+                                        {command}
+                                    </code>
+                                </div>
                             </div>
-                        </div>
+                        ) : (
+                            <pre className="p-4 sm:p-5 font-mono text-xs leading-[1.65] text-[var(--text-primary)] overflow-x-auto max-h-[48vh] scrollbar-thin select-text">
+                                <code>{fullScript}</code>
+                            </pre>
+                        )}
                     </div>
                 </div>
-
-                {/* Mobile Actions */}
-                <div className="md:hidden flex items-stretch gap-3 px-4 py-3 border-t border-[var(--border-primary)]/15">
-                    <button
-                        data-action="download"
-                        onClick={onDownload}
-                        className={`flex-1 h-11 flex items-center justify-center gap-2 rounded-md border text-sm font-medium transition-all ${activeShortcut === 'd' ? 'bg-[var(--bg-hover)] text-[var(--text-primary)] border-[var(--border-secondary)] scale-[0.98]' : 'bg-[var(--bg-tertiary)] border-[var(--border-primary)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]'}`}
-                    >
-                        <Download className="w-4 h-4" />
-                        Download
-                    </button>
-                    <button
-                        data-action="copy"
-                        onClick={handleCopyAndClose}
-                        className={`flex-1 h-11 flex items-center justify-center gap-2 rounded-md font-medium text-sm transition-all shadow-sm ${copied
-                            ? 'text-black'
-                            : activeShortcut === 'y'
-                                ? 'bg-[var(--bg-hover)] border-[var(--border-secondary)] scale-[0.98]'
-                                : 'text-[var(--text-primary)] bg-[var(--bg-tertiary)] border border-[var(--border-primary)]'
-                            }`}
-                        style={{
-                            backgroundColor: copied ? distroColor : undefined,
-                        }}
-                    >
-                        {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                        {copied ? 'Copied!' : 'Copy'}
-                    </button>
-                </div>
             </div>
-        </>
+        </div>
     );
 }

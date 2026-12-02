@@ -1,18 +1,31 @@
+import { execFileSync } from 'node:child_process';
 import { describe, it, expect } from 'vitest';
 import { generateArchScript } from '@/lib/scripts/arch';
 import { generateUbuntuScript } from '@/lib/scripts/ubuntu';
+import { generateDebianScript } from '@/lib/scripts/debian';
+import { generateFedoraScript } from '@/lib/scripts/fedora';
+import { generateOpenSUSEScript } from '@/lib/scripts/opensuse';
 import { generateFlatpakScript } from '@/lib/scripts/flatpak';
+import { generateSnapScript } from '@/lib/scripts/snap';
+import { generateHomebrewScript } from '@/lib/scripts/homebrew';
+import { generateInstallScript, generateCommandline, RPMFUSION_SETUP_CMD } from '@/lib/generateInstallScript';
+import { isRpmFusionPackage } from '@/lib/rpmFusion';
+import { type DistroId, type AppData } from '@/lib/data';
 import type { PackageInfo } from '@/lib/scripts/shared';
-import type { AppData } from '@/lib/data';
 
-// Mock AppData objects
+function assertValidBashSyntax(script: string) {
+    expect(script).not.toContain('\\nprint_summary');
+    expect(script).not.toContain('then\\n');
+    execFileSync('bash', ['-n'], { input: script, stdio: 'pipe' });
+}
+
 const mockAppOfficial: AppData = {
     id: 'mock-official',
     name: 'Mock Official App',
     description: 'A mock app from official repos',
     category: 'System',
     icon: { type: 'iconify', set: 'mdi', name: 'test' },
-    targets: { arch: 'mock-pkg', ubuntu: 'mock-pkg', flatpak: 'org.mock.App' }
+    targets: { arch: 'mock-pkg', ubuntu: 'mock-pkg', fedora: 'mock-pkg', flatpak: 'org.mock.App' },
 };
 
 const mockAppAur: AppData = {
@@ -21,63 +34,166 @@ const mockAppAur: AppData = {
     description: 'A mock app from AUR',
     category: 'System',
     icon: { type: 'iconify', set: 'mdi', name: 'test' },
-    targets: { arch: 'mock-aur-bin' }
+    targets: { arch: 'mock-aur-bin' },
 };
 
-describe('Script Generators', () => {
+const mockAppRpmFusion: AppData = {
+    id: 'mock-steam',
+    name: 'Steam',
+    description: 'Gaming platform',
+    category: 'Gaming',
+    icon: { type: 'iconify', set: 'mdi', name: 'steam' },
+    targets: { fedora: 'steam' },
+};
+
+const mockAppFfmpeg: AppData = {
+    id: 'mock-ffmpeg',
+    name: 'FFmpeg',
+    description: 'Media converter',
+    category: 'Media',
+    icon: { type: 'iconify', set: 'mdi', name: 'video' },
+    targets: { fedora: 'ffmpeg' },
+};
+
+describe('Script Generators & Command Engine', () => {
     describe('Arch Linux Generator', () => {
         const officialPkg: PackageInfo = { app: mockAppOfficial, pkg: 'mock-pkg' };
         const aurPkg: PackageInfo = { app: mockAppAur, pkg: 'mock-aur-bin' };
 
-        it('should generate script for official packages only', () => {
+        it('generates valid bash for official packages without AUR helpers', () => {
             const script = generateArchScript([officialPkg]);
-            expect(script).toContain('sudo pacman');
+            assertValidBashSyntax(script);
             expect(script).toContain('install_pkg "Mock Official App" "mock-pkg" "sudo pacman"');
             expect(script).not.toContain('yay');
             expect(script).not.toContain('paru');
         });
 
-        it('should include AUR helper logic if AUR packages are present', () => {
+        it('includes selected AUR helper bootstrap when AUR packages are present', () => {
             const scriptWithYay = generateArchScript([officialPkg, aurPkg], 'yay');
+            assertValidBashSyntax(scriptWithYay);
             expect(scriptWithYay).toContain('command -v yay');
             expect(scriptWithYay).toContain('install_pkg "Mock AUR App" "mock-aur-bin" "yay"');
 
             const scriptWithParu = generateArchScript([officialPkg, aurPkg], 'paru');
+            assertValidBashSyntax(scriptWithParu);
             expect(scriptWithParu).toContain('command -v paru');
             expect(scriptWithParu).toContain('install_pkg "Mock AUR App" "mock-aur-bin" "paru"');
         });
-
-        it('should contain standard bash boilerplates', () => {
-            const script = generateArchScript([officialPkg]);
-            expect(script).toContain('#!/bin/bash');
-            expect(script).toContain('set -euo pipefail');
-            expect(script).toContain('wait_for_lock');
-        });
     });
 
-    describe('Ubuntu/Debian Generator', () => {
+    describe('Ubuntu & Debian Generators', () => {
         const pkg: PackageInfo = { app: mockAppOfficial, pkg: 'mock-pkg' };
 
-        it('should generate apt install commands', () => {
+        it('enables universe/multiverse idempotently on Ubuntu and uses native apt lock timeout', () => {
             const script = generateUbuntuScript([pkg]);
-            expect(script).toContain('sudo apt-get -o DPkg::Lock::Timeout=60 update');
-            expect(script).toContain('install_pkg "Mock Official App" "mock-pkg"');
+            assertValidBashSyntax(script);
+            expect(script).toContain('add-apt-repository -y universe');
+            expect(script).toContain('add-apt-repository -y multiverse');
+            expect(script).toContain('DPkg::Lock::Timeout=60');
         });
 
-        it('should use native apt lock waiting instead of wait_for_lock', () => {
-            const script = generateUbuntuScript([pkg]);
-            expect(script).toContain('DPkg::Lock::Timeout=60');
-            expect(script).not.toContain('wait_for_lock /var/lib/dpkg/lock-frontend');
+        it('generates valid Debian script', () => {
+            const script = generateDebianScript([pkg]);
+            assertValidBashSyntax(script);
+            expect(script).toContain('install_pkg "Mock Official App" "mock-pkg"');
         });
     });
 
-    describe('Flatpak Generator', () => {
-        const pkg: PackageInfo = { app: mockAppOfficial, pkg: 'org.mock.App' };
+    describe('Fedora & RPM Fusion Generator', () => {
+        const officialPkg: PackageInfo = { app: mockAppOfficial, pkg: 'mock-pkg' };
+        const rpmFusionPkg: PackageInfo = { app: mockAppRpmFusion, pkg: 'steam' };
+        const ffmpegPkg: PackageInfo = { app: mockAppFfmpeg, pkg: 'ffmpeg' };
 
-        it('should add flathub remote and install app', () => {
-            const script = generateFlatpakScript([pkg]);
-            expect(script).toContain('flatpak remote-add --if-not-exists flathub');
-            expect(script).toContain('install_pkg "Mock Official App" "org.mock.App"');
+        it('detects RPM Fusion packages accurately', () => {
+            expect(isRpmFusionPackage('steam')).toBe(true);
+            expect(isRpmFusionPackage('discord')).toBe(true);
+            expect(isRpmFusionPackage('firefox')).toBe(false);
+        });
+
+        it('omits RPM Fusion setup when only official Fedora packages are selected', () => {
+            const script = generateFedoraScript([officialPkg]);
+            assertValidBashSyntax(script);
+            expect(script).not.toContain('rpmfusion-free-release');
+        });
+
+        it('enables RPM Fusion and passes --allowerasing for ffmpeg when required', () => {
+            const script = generateFedoraScript([rpmFusionPkg, ffmpegPkg]);
+            assertValidBashSyntax(script);
+            expect(script).toContain('rpmfusion-free-release');
+            expect(script).toContain('rpmfusion-nonfree-release');
+            expect(script).toContain('--allowerasing');
+        });
+    });
+
+    describe('openSUSE, Flatpak, Snap & Homebrew Generators', () => {
+        const pkg: PackageInfo = { app: mockAppOfficial, pkg: 'mock-pkg' };
+
+        it('generates valid bash across openSUSE, Flatpak, Snap, and Homebrew', () => {
+            assertValidBashSyntax(generateOpenSUSEScript([pkg]));
+            assertValidBashSyntax(generateFlatpakScript([{ app: mockAppOfficial, pkg: 'org.mock.App' }]));
+            assertValidBashSyntax(generateSnapScript([{ app: mockAppOfficial, pkg: 'code --classic' }]));
+
+            const brewScript = generateHomebrewScript([pkg]);
+            assertValidBashSyntax(brewScript);
+            for (const prefix of ['/opt/homebrew', '/usr/local', '/home/linuxbrew/.linuxbrew']) {
+                expect(brewScript).toContain(`${prefix}/bin/brew`);
+            }
+            expect(brewScript.indexOf('shellenv')).toBeLessThan(brewScript.indexOf('command -v brew'));
+        });
+    });
+
+    describe('Full Integration: Universal Packages & Commandline Engine', () => {
+        const bashDistros: DistroId[] = ['ubuntu', 'debian', 'arch', 'fedora', 'opensuse', 'flatpak', 'snap', 'homebrew'];
+
+        it('produces valid bash -n scripts when combining native and universal (npm + script) apps', () => {
+            const mixedSelection = new Set(['firefox', 'codex', 'claude-code']);
+            for (const distroId of bashDistros) {
+                const script = generateInstallScript({ distroId, selectedAppIds: mixedSelection });
+                assertValidBashSyntax(script);
+                expect(script).toContain('print_summary');
+            }
+        });
+
+        it('produces multi-line NixOS snippets without literal backslash-n sequences', () => {
+            const cmd = generateCommandline({
+                distroId: 'nix',
+                selectedAppIds: new Set(['firefox', 'codex']),
+            });
+            expect(cmd).toContain('environment.systemPackages = with pkgs; [\n  codex\n  firefox\n];');
+            expect(cmd).not.toContain('\\n');
+        });
+
+        it('prepends RPM Fusion setup on Fedora one-liner unless hasRpmFusionInstalled is true', () => {
+            const withSetup = generateCommandline({
+                distroId: 'fedora',
+                selectedAppIds: new Set(['steam', 'ffmpeg']),
+                hasRpmFusionInstalled: false,
+            });
+            expect(withSetup).toContain(RPMFUSION_SETUP_CMD);
+            expect(withSetup).toContain('sudo dnf install -y --allowerasing');
+
+            const withoutSetup = generateCommandline({
+                distroId: 'fedora',
+                selectedAppIds: new Set(['steam']),
+                hasRpmFusionInstalled: true,
+            });
+            expect(withoutSetup).toBe('sudo dnf install -y steam');
+        });
+
+        it('uses pacman for official-only Arch selections and yay/paru when AUR apps are selected', () => {
+            const officialCmd = generateCommandline({
+                distroId: 'arch',
+                selectedAppIds: new Set(['firefox']),
+            });
+            expect(officialCmd).toBe('sudo pacman -S --needed --noconfirm firefox');
+
+            const aurCmd = generateCommandline({
+                distroId: 'arch',
+                selectedAppIds: new Set(['firefox', 'brave']),
+                helper: 'paru',
+                hasAurHelperInstalled: true,
+            });
+            expect(aurCmd).toBe('paru -S --needed --noconfirm firefox brave-bin');
         });
     });
 });

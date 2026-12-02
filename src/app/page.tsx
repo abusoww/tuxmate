@@ -1,25 +1,38 @@
 'use client';
 
-import { useState, useMemo, useCallback, useRef, useLayoutEffect, useEffect } from 'react';
-import gsap from 'gsap';
+import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
+import { Search, X, PanelLeftOpen, Upload } from 'lucide-react';
 
 import { useLinuxInit } from '@/hooks/useLinuxInit';
 import { useTooltip } from '@/hooks/useTooltip';
 import { useKeyboardNavigation, type NavItem } from '@/hooks/useKeyboardNavigation';
 import { useVerification } from '@/hooks/useVerification';
-import { categories, getAppsByCategory } from '@/lib/data';
+import { useTheme } from '@/hooks/useTheme';
+import { categories, distros, getAppsByCategory } from '@/lib/data';
+import { generateInstallScript } from '@/lib/generateInstallScript';
+import { parseProfileJson } from '@/lib/profiles';
+import { analytics } from '@/lib/analytics';
 
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { HowItWorks, GitHubLink, ContributeLink } from '@/components/header';
 import { DistroSelector } from '@/components/distro';
 import { CategorySection } from '@/components/app';
-import { CommandFooter } from '@/components/command';
-import { Tooltip, GlobalStyles, LoadingSkeleton } from '@/components/common';
+import { CommandFooter, CommandDrawer } from '@/components/command';
+import { Tooltip, LoadingSkeleton } from '@/components/common';
 import { Sidebar } from '@/components/sidebar';
 
-export default function Home() {
+function computeColumnsForWidth(width: number, sidebarCollapsed: boolean): number {
+    if (width < 640) return 1;
+    if (width < 1024) return 2;
+    if (width < 1340) return sidebarCollapsed ? 3 : 2;
+    if (width < 1660) return sidebarCollapsed ? 4 : 3;
+    return sidebarCollapsed ? 5 : 4;
+}
 
+export default function Home() {
     const { tooltip, show: showTooltip, hide: hideTooltip, tooltipMouseEnter, tooltipMouseLeave, setTooltipRef } = useTooltip();
+    const { theme, toggle: toggleTheme } = useTheme();
+    const { isVerified, getVerificationSource } = useVerification();
 
     const {
         selectedDistro,
@@ -30,87 +43,197 @@ export default function Home() {
         isAppAvailable,
         generatedCommand,
         selectedCount,
+        availableCount,
         hasYayInstalled,
         setHasYayInstalled,
         hasAurPackages,
         aurAppNames,
-        isHydrated,
         selectedHelper,
         setSelectedHelper,
+        hasRpmFusionPackages,
+        rpmFusionAppNames,
+        hasRpmFusionInstalled,
+        setHasRpmFusionInstalled,
         hasUnfreePackages,
         unfreeAppNames,
+        applyProfile,
+        buildShareUrl,
+        exportProfileJson,
+        sharedRestoredCount,
+        isHydrated,
     } = useLinuxInit();
 
     const [searchQuery, setSearchQuery] = useState('');
-    const searchInputRef = useRef<HTMLInputElement>(null);
+    const sidebarSearchRef = useRef<HTMLInputElement>(null);
+    const headerSearchRef = useRef<HTMLInputElement>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
+    const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
     const [drawerOpen, setDrawerOpen] = useState(false);
-    const [drawerClosing, setDrawerClosing] = useState(false);
-
-    const closeDrawer = useCallback(() => {
-        setDrawerClosing(true);
-        setTimeout(() => {
-            setDrawerOpen(false);
-            setDrawerClosing(false);
-        }, 250);
-    }, []);
-
-    const openDrawer = useCallback(() => {
-        if (selectedCount > 0) setDrawerOpen(true);
-    }, [selectedCount]);
-
+    const [copied, setCopied] = useState(false);
+    const [linkCopied, setLinkCopied] = useState(false);
     const [activeShortcut, setActiveShortcut] = useState<string | null>(null);
+    const [toast, setToast] = useState<{ text: string; tone: 'ok' | 'err' } | null>(null);
+    const toastTimerRef = useRef<NodeJS.Timeout | null>(null);
+    const [columnCount, setColumnCount] = useState(3);
 
-    const toggleThemeWithFlash = useCallback(() => {
-        document.body.classList.add('theme-flash');
-        setTimeout(() => document.body.classList.remove('theme-flash'), 150);
-        const themeBtn = document.querySelector('[aria-label="Toggle theme"]') as HTMLButtonElement;
-        if (themeBtn) themeBtn.click();
+    const showToast = useCallback((text: string, tone: 'ok' | 'err' = 'ok') => {
+        if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+        setToast({ text, tone });
+        toastTimerRef.current = setTimeout(() => setToast(null), 2800);
     }, []);
 
-    const { isVerified, getVerificationSource } = useVerification();
+    useEffect(() => {
+        if (sharedRestoredCount !== null && sharedRestoredCount > 0) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
+            showToast(`Loaded ${sharedRestoredCount} shared package${sharedRestoredCount !== 1 ? 's' : ''}`);
+        }
+    }, [sharedRestoredCount, showToast]);
+
+    const pulseShortcut = useCallback((key: string) => {
+        setActiveShortcut(key);
+        setTimeout(() => setActiveShortcut(null), 160);
+    }, []);
+
+    useEffect(() => {
+        const updateColumns = () => {
+            setColumnCount(computeColumnsForWidth(window.innerWidth, sidebarCollapsed));
+        };
+        updateColumns();
+        window.addEventListener('resize', updateColumns);
+        return () => window.removeEventListener('resize', updateColumns);
+    }, [sidebarCollapsed]);
+
+    const currentDistro = useMemo(
+        () => distros.find(d => d.id === selectedDistro),
+        [selectedDistro]
+    );
+    const distroColor = currentDistro?.color || 'var(--accent)';
+
+    const handleCopy = useCallback(async () => {
+        if (selectedCount === 0) return;
+        await navigator.clipboard.writeText(generatedCommand);
+        setCopied(true);
+        analytics.commandCopied(currentDistro?.name || selectedDistro, selectedCount);
+        setTimeout(() => setCopied(false), 2500);
+    }, [generatedCommand, selectedCount, currentDistro, selectedDistro]);
+
+    const handleDownload = useCallback(() => {
+        if (selectedCount === 0) return;
+        const script = generateInstallScript({
+            distroId: selectedDistro,
+            selectedAppIds: selectedApps,
+            helper: selectedHelper,
+            hasAurHelperInstalled: hasYayInstalled,
+            hasRpmFusionInstalled,
+        });
+        const isNix = selectedDistro === 'nix';
+        const blob = new Blob([script], { type: isNix ? 'text/plain' : 'text/x-shellscript' });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = isNix ? 'configuration.nix' : `tuxmate-${selectedDistro}.sh`;
+        anchor.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        analytics.scriptDownloaded(currentDistro?.name || selectedDistro, selectedCount);
+    }, [selectedCount, selectedDistro, selectedApps, selectedHelper, hasYayInstalled, hasRpmFusionInstalled, currentDistro]);
+
+    const handleShareLink = useCallback(async () => {
+        if (selectedCount === 0) return;
+        const url = buildShareUrl();
+        await navigator.clipboard.writeText(url);
+        setLinkCopied(true);
+        showToast('Shareable setup URL copied to clipboard');
+        setTimeout(() => setLinkCopied(false), 2500);
+    }, [selectedCount, buildShareUrl, showToast]);
+
+    const handleExportProfile = useCallback(() => {
+        if (selectedCount === 0) return;
+        const json = exportProfileJson();
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = `tuxmate-${selectedDistro}-profile.json`;
+        anchor.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`Exported tuxmate-${selectedDistro}-profile.json`);
+    }, [selectedCount, exportProfileJson, selectedDistro, showToast]);
+
+    const handleTriggerImport = useCallback(() => {
+        fileInputRef.current?.click();
+    }, []);
+
+    const handleFileImportChange = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        e.target.value = '';
+        if (!file) return;
+
+        try {
+            const raw = await file.text();
+            const profile = parseProfileJson(raw);
+            const count = applyProfile(profile);
+            const distroLabel = distros.find(d => d.id === profile.distro)?.name || profile.distro;
+            showToast(`Imported ${count} app${count !== 1 ? 's' : ''} for ${distroLabel}`);
+        } catch (err) {
+            const message = err instanceof Error ? err.message : 'Failed to parse profile JSON.';
+            showToast(message, 'err');
+        }
+    }, [applyProfile, showToast]);
 
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return;
-
+            if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) {
+                return;
+            }
             if (e.ctrlKey || e.altKey || e.metaKey) return;
 
             if (e.key === '/') {
                 e.preventDefault();
-                const inputs = document.querySelectorAll<HTMLInputElement>('input[placeholder="Search apps..."]');
-                const visibleInput = Array.from(inputs).find(input => input.offsetParent !== null);
-                if (visibleInput) visibleInput.focus();
+                const targetInput =
+                    sidebarSearchRef.current && sidebarSearchRef.current.offsetParent !== null
+                        ? sidebarSearchRef.current
+                        : headerSearchRef.current;
+                targetInput?.focus();
                 return;
             }
 
-            const alwaysEnabled = ['t', 'c', '?'];
-            if (selectedCount === 0 && !alwaysEnabled.includes(e.key)) return;
-
             switch (e.key) {
-                case 'y':
-                    setActiveShortcut('y');
-                    setTimeout(() => setActiveShortcut(null), 150);
-                    const copyBtns = document.querySelectorAll<HTMLButtonElement>('[data-action="copy"]');
-                    const visibleCopyBtn = Array.from(copyBtns).find(b => b.offsetParent !== null);
-                    if (visibleCopyBtn) visibleCopyBtn.click();
-                    break;
-                case 'd':
-                    setActiveShortcut('d');
-                    setTimeout(() => setActiveShortcut(null), 150);
-                    const dlBtns = document.querySelectorAll<HTMLButtonElement>('[data-action="download"]');
-                    const visibleDlBtn = Array.from(dlBtns).find(b => b.offsetParent !== null);
-                    if (visibleDlBtn) visibleDlBtn.click();
+                case '[':
+                    e.preventDefault();
+                    setSidebarCollapsed(prev => !prev);
                     break;
                 case 't':
-                    setActiveShortcut('t');
-                    setTimeout(() => setActiveShortcut(null), 150);
-                    toggleThemeWithFlash();
+                    e.preventDefault();
+                    pulseShortcut('t');
+                    document.body.classList.add('theme-flash');
+                    setTimeout(() => document.body.classList.remove('theme-flash'), 180);
+                    toggleTheme();
+                    analytics.themeChanged(theme === 'dark' ? 'light' : 'dark');
                     break;
                 case 'c':
-                    setActiveShortcut('c');
-                    setTimeout(() => setActiveShortcut(null), 150);
-                    clearAll();
+                    if (selectedCount > 0) {
+                        pulseShortcut('c');
+                        clearAll();
+                    }
+                    break;
+                case 'y':
+                    if (selectedCount > 0) {
+                        pulseShortcut('y');
+                        void handleCopy();
+                    }
+                    break;
+                case 'd':
+                    if (selectedCount > 0) {
+                        pulseShortcut('d');
+                        handleDownload();
+                    }
+                    break;
+                case 's':
+                    if (selectedCount > 0) {
+                        pulseShortcut('s');
+                        void handleShareLink();
+                    }
                     break;
                 case '1':
                     if (hasAurPackages) setSelectedHelper('yay');
@@ -119,13 +242,9 @@ export default function Home() {
                     if (hasAurPackages) setSelectedHelper('paru');
                     break;
                 case 'Tab':
-                    e.preventDefault();
                     if (selectedCount > 0) {
-                        if (drawerOpen) {
-                            closeDrawer();
-                        } else {
-                            openDrawer();
-                        }
+                        e.preventDefault();
+                        setDrawerOpen(prev => !prev);
                     }
                     break;
             }
@@ -133,7 +252,7 @@ export default function Home() {
 
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [selectedCount, clearAll, hasAurPackages, setSelectedHelper, drawerOpen, closeDrawer, openDrawer, toggleThemeWithFlash]);
+    }, [selectedCount, clearAll, handleCopy, handleDownload, handleShareLink, hasAurPackages, setSelectedHelper, toggleTheme, theme, pulseShortcut]);
 
     const allCategoriesWithApps = useMemo(() => {
         const query = searchQuery.toLowerCase().trim();
@@ -143,7 +262,8 @@ export default function Home() {
                 const filteredApps = query
                     ? categoryApps.filter(app =>
                         app.name.toLowerCase().includes(query) ||
-                        app.id.toLowerCase().includes(query)
+                        app.id.toLowerCase().includes(query) ||
+                        app.description.toLowerCase().includes(query)
                     )
                     : categoryApps;
                 return { category: cat, apps: filteredApps };
@@ -151,38 +271,33 @@ export default function Home() {
             .filter(c => c.apps.length > 0);
     }, [searchQuery]);
 
-    const COLUMN_COUNT = 4;
-
-    const columns = useMemo(() => {
-        const cols: Array<typeof allCategoriesWithApps> = Array.from({ length: COLUMN_COUNT }, () => []);
-        const heights = Array(COLUMN_COUNT).fill(0);
-
-        allCategoriesWithApps.forEach(catData => {
-            const minIdx = heights.indexOf(Math.min(...heights));
-            cols[minIdx].push(catData);
-            heights[minIdx] += catData.apps.length + 2;
-        });
-
-        return cols;
-    }, [allCategoriesWithApps]);
-
     const [expandedCategories, setExpandedCategories] = useState<Set<string>>(() => new Set(categories));
 
     const toggleCategoryExpanded = useCallback((cat: string) => {
         setExpandedCategories(prev => {
             const next = new Set(prev);
-            if (next.has(cat)) {
-                next.delete(cat);
-            } else {
-                next.add(cat);
-            }
+            if (next.has(cat)) next.delete(cat);
+            else next.add(cat);
             return next;
         });
     }, []);
 
+    const columns = useMemo(() => {
+        const cols: Array<typeof allCategoriesWithApps> = Array.from({ length: columnCount }, () => []);
+        const heights = Array(columnCount).fill(0);
+
+        allCategoriesWithApps.forEach(catData => {
+            const minIdx = heights.indexOf(Math.min(...heights));
+            cols[minIdx].push(catData);
+            const itemWeight = expandedCategories.has(catData.category) ? catData.apps.length + 2 : 2;
+            heights[minIdx] += itemWeight;
+        });
+
+        return cols;
+    }, [allCategoriesWithApps, columnCount, expandedCategories]);
+
     const navItems = useMemo(() => {
-        const items: NavItem[][] = [];
-        columns.forEach((colCategories) => {
+        return columns.map(colCategories => {
             const colItems: NavItem[] = [];
             colCategories.forEach(({ category, apps: catApps }) => {
                 colItems.push({ type: 'category', id: category, category });
@@ -190,9 +305,8 @@ export default function Home() {
                     catApps.forEach(app => colItems.push({ type: 'app', id: app.id, category }));
                 }
             });
-            items.push(colItems);
+            return colItems;
         });
-        return items;
     }, [columns, expandedCategories]);
 
     const { focusedItem, clearFocus, setFocusByItem, isKeyboardNavigating } = useKeyboardNavigation(
@@ -201,39 +315,9 @@ export default function Home() {
         toggleApp
     );
 
-    const headerRef = useRef<HTMLElement>(null);
-
-    useLayoutEffect(() => {
-        if (!headerRef.current || !isHydrated) return;
-
-        const header = headerRef.current;
-        const title = header.querySelector('.header-animate');
-        const controls = header.querySelector('.header-controls');
-
-        gsap.fromTo(title,
-            { clipPath: 'inset(0 100% 0 0)' },
-            {
-                clipPath: 'inset(0 0% 0 0)',
-                duration: 0.8,
-                ease: 'power2.out',
-                delay: 0.1,
-                onComplete: () => {
-                    if (title) gsap.set(title, { clipPath: 'none' });
-                }
-            }
-        );
-
-        gsap.fromTo(controls,
-            { opacity: 0, y: -10 },
-            {
-                opacity: 1,
-                y: 0,
-                duration: 0.6,
-                ease: 'power2.out',
-                delay: 0.3
-            }
-        );
-    }, [isHydrated]);
+    useEffect(() => {
+        clearFocus();
+    }, [columnCount, clearFocus]);
 
     if (!isHydrated) {
         return <LoadingSkeleton />;
@@ -241,181 +325,275 @@ export default function Home() {
 
     return (
         <div
-            className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] relative"
-            style={{ transition: 'background-color 0.5s, color 0.5s' }}
+            className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col"
             onClick={clearFocus}
         >
-            <GlobalStyles />
-            <Tooltip tooltip={tooltip} onMouseEnter={tooltipMouseEnter} onMouseLeave={tooltipMouseLeave} setRef={setTooltipRef} />
+            <input
+                ref={fileInputRef}
+                type="file"
+                accept=".json,application/json"
+                className="hidden"
+                onChange={handleFileImportChange}
+            />
+
+            {toast && (
+                <div
+                    role="status"
+                    className={`fixed top-4 right-4 z-[10000] px-4 py-2.5 rounded-xl border text-xs font-medium shadow-xl dropdown-spring ${
+                        toast.tone === 'err'
+                            ? 'bg-red-500/15 border-red-500/40 text-red-300'
+                            : 'bg-[var(--bg-secondary)] border-[var(--border-secondary)] text-[var(--text-primary)]'
+                    }`}
+                >
+                    {toast.text}
+                </div>
+            )}
+
+            <Tooltip
+                tooltip={tooltip}
+                onMouseEnter={tooltipMouseEnter}
+                onMouseLeave={tooltipMouseLeave}
+                setRef={setTooltipRef}
+            />
 
             <Sidebar
+                collapsed={sidebarCollapsed}
+                onToggleCollapse={() => setSidebarCollapsed(true)}
                 selectedDistro={selectedDistro}
                 onDistroSelect={setSelectedDistro}
-                selectedApps={selectedApps}
                 selectedCount={selectedCount}
+                availableCount={availableCount}
                 clearAll={clearAll}
                 command={generatedCommand}
+                copied={copied}
+                linkCopied={linkCopied}
+                onCopy={handleCopy}
+                onDownload={handleDownload}
+                onShareLink={handleShareLink}
+                onExportProfile={handleExportProfile}
+                onImportProfile={handleTriggerImport}
+                onOpenDrawer={() => selectedCount > 0 && setDrawerOpen(true)}
+                activeShortcut={activeShortcut}
                 searchQuery={searchQuery}
                 onSearchChange={setSearchQuery}
-                searchInputRef={searchInputRef}
+                searchInputRef={sidebarSearchRef}
                 hasAurPackages={hasAurPackages}
                 aurAppNames={aurAppNames}
                 selectedHelper={selectedHelper}
                 setSelectedHelper={setSelectedHelper}
+                hasYayInstalled={hasYayInstalled}
+                setHasYayInstalled={setHasYayInstalled}
+                hasRpmFusionPackages={hasRpmFusionPackages}
+                rpmFusionAppNames={rpmFusionAppNames}
+                hasRpmFusionInstalled={hasRpmFusionInstalled}
+                setHasRpmFusionInstalled={setHasRpmFusionInstalled}
                 hasUnfreePackages={hasUnfreePackages}
                 unfreeAppNames={unfreeAppNames}
-                onOpenDrawer={openDrawer}
             />
 
-            <header ref={headerRef} className="lg:hidden pt-8 sm:pt-12 pb-8 sm:pb-10 px-4 sm:px-6 relative" style={{ zIndex: 1 }}>
-                <div className="max-w-7xl mx-auto">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <div className="header-animate">
-                            <div className="flex items-center gap-4">
+            <div className={`flex-1 flex flex-col min-w-0 transition-[padding] duration-300 ${sidebarCollapsed ? '' : 'lg:pl-[340px] xl:pl-[364px]'}`}>
+                <header
+                    className={`sticky top-0 z-20 border-b border-[var(--border-primary)]/60 bg-[var(--bg-primary)]/90 backdrop-blur-md px-4 sm:px-6 py-3.5 ${
+                        sidebarCollapsed ? 'block' : 'lg:hidden'
+                    }`}
+                >
+                    <div className="max-w-[1680px] mx-auto flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-3">
+                                {sidebarCollapsed && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setSidebarCollapsed(false)}
+                                        className="hidden lg:inline-flex items-center justify-center h-9 w-9 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-all active:scale-95"
+                                        title="Expand sidebar ([)"
+                                        aria-label="Expand sidebar"
+                                    >
+                                        <PanelLeftOpen className="w-4 h-4" />
+                                    </button>
+                                )}
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img
                                     src="/tuxmate.png"
-                                    alt="TuxMate Logo"
-                                    className="w-16 h-16 sm:w-[72px] sm:h-[72px] object-contain shrink-0"
+                                    alt="TuxMate"
+                                    className="w-10 h-10 object-contain shrink-0"
                                 />
-                                <div className="flex flex-col justify-center">
-                                    <h1 className="text-xl sm:text-2xl font-bold tracking-tight" style={{ transition: 'color 0.5s' }}>
+                                <div>
+                                    <span className="text-lg font-extrabold tracking-tight text-[var(--text-primary)] block leading-none">
                                         TuxMate
-                                    </h1>
-                                    <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mt-0.5">
-                                        <p className="text-xs sm:text-sm text-[var(--text-muted)] tracking-widest uppercase opacity-80" style={{ transition: 'color 0.5s' }}>
-                                            The Linux Bulk App Installer.
-                                        </p>
-                                        <span className="hidden sm:inline text-[var(--text-muted)] opacity-30 text-[10px]">•</span>
-                                        <div className="hidden sm:block">
-                                            <HowItWorks />
-                                        </div>
-                                    </div>
+                                    </span>
+                                    <span className="text-[10px] text-[var(--text-muted)] tracking-[0.12em] uppercase mt-1 block leading-none">
+                                        Linux Bulk App Installer
+                                    </span>
                                 </div>
                             </div>
-                        </div>
 
-                        <div className="header-controls flex items-center justify-between sm:justify-end gap-3 sm:gap-4">
-                            {/* Left side on mobile: Help + Links */}
-                            <div className="flex items-center gap-3 sm:gap-4">
-                                <div className="sm:hidden">
-                                    <HowItWorks />
-                                </div>
-                                <GitHubLink />
-                                <ContributeLink />
-                            </div>
-
-                            <div className="flex items-center gap-2 pl-2 sm:pl-3 border-l border-[var(--border-primary)]">
-                                <ThemeToggle />
+                            <div className="flex sm:hidden items-center gap-1.5">
+                                <button
+                                    type="button"
+                                    onClick={handleTriggerImport}
+                                    className="inline-flex items-center justify-center w-8 h-8 rounded-lg hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+                                    title="Import JSON profile"
+                                    aria-label="Import JSON profile"
+                                >
+                                    <Upload className="w-4 h-4" />
+                                </button>
+                                <HowItWorks />
                                 <DistroSelector selectedDistro={selectedDistro} onSelect={setSelectedDistro} />
                             </div>
                         </div>
+
+                        <div className="flex items-center gap-2 flex-1 sm:max-w-sm lg:max-w-md">
+                            <div className="flex-1 flex items-center gap-2.5 px-3.5 h-9 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)]/70 focus-within:border-[var(--accent)] transition-colors">
+                                <Search className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
+                                <input
+                                    ref={headerSearchRef}
+                                    type="text"
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Escape' || e.key === 'Enter') {
+                                            e.preventDefault();
+                                            e.currentTarget.blur();
+                                        }
+                                    }}
+                                    placeholder="Search apps..."
+                                    aria-label="Search applications"
+                                    className="flex-1 min-w-0 bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]/55 outline-none"
+                                />
+                                {searchQuery ? (
+                                    <button
+                                        type="button"
+                                        onClick={() => setSearchQuery('')}
+                                        className="text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                                        aria-label="Clear search"
+                                    >
+                                        <X className="w-3.5 h-3.5" />
+                                    </button>
+                                ) : (
+                                    <kbd className="hidden sm:inline text-[10px] text-[var(--text-muted)]/60 border border-[var(--border-primary)] rounded px-1.5 py-px font-mono">
+                                        /
+                                    </kbd>
+                                )}
+                            </div>
+                        </div>
+
+                        <div className="hidden sm:flex items-center gap-2 shrink-0">
+                            <button
+                                type="button"
+                                onClick={handleTriggerImport}
+                                className="inline-flex items-center justify-center w-8 h-8 rounded-lg hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+                                title="Import JSON profile"
+                                aria-label="Import JSON profile"
+                            >
+                                <Upload className="w-4 h-4" />
+                            </button>
+                            <GitHubLink iconOnly />
+                            <ContributeLink iconOnly />
+                            <HowItWorks />
+                            <ThemeToggle />
+                            <DistroSelector selectedDistro={selectedDistro} onSelect={setSelectedDistro} />
+                        </div>
                     </div>
-                </div>
-            </header>
+                </header>
 
-            <main className="main-with-sidebar px-4 sm:px-6 pb-40 relative" style={{ zIndex: 1 }}>
-                <div className="max-w-7xl mx-auto lg:pt-8">
-                    <div className="grid grid-cols-2 gap-x-4 lg:hidden items-start">
-                        {(() => {
-                            const mobileColumns: Array<typeof allCategoriesWithApps> = [[], []];
-                            const heights = [0, 0];
-                            allCategoriesWithApps.forEach(catData => {
-                                const minIdx = heights[0] <= heights[1] ? 0 : 1;
-                                mobileColumns[minIdx].push(catData);
-                                heights[minIdx] += catData.apps.length + 2;
-                            });
-                            return mobileColumns.map((columnCategories, colIdx) => (
-                                <div key={`mobile-col-${colIdx}`}>
-                                    {columnCategories.map(({ category, apps: categoryApps }, catIdx) => (
-                                        <CategorySection
-                                            key={`${category}-${categoryApps.length}`}
-                                            category={category}
-                                            categoryApps={categoryApps}
-                                            selectedApps={selectedApps}
-                                            isAppAvailable={isAppAvailable}
-                                            selectedDistro={selectedDistro}
-                                            toggleApp={toggleApp}
-                                            isExpanded={expandedCategories.has(category)}
-                                            onToggleExpanded={() => toggleCategoryExpanded(category)}
-                                            focusedId={isKeyboardNavigating ? focusedItem?.id : undefined}
-                                            focusedType={isKeyboardNavigating ? focusedItem?.type : undefined}
-                                            onTooltipEnter={showTooltip}
-                                            onTooltipLeave={hideTooltip}
-                                            categoryIndex={catIdx}
-                                            onCategoryFocus={() => setFocusByItem('category', category)}
-                                            onAppFocus={(appId) => setFocusByItem('app', appId)}
-                                            isVerified={isVerified}
-                                            getVerificationSource={getVerificationSource}
-                                        />
-                                    ))}
-                                </div>
-                            ));
-                        })()}
+                <main className="flex-1 px-4 sm:px-7 lg:px-10 pt-6 lg:pt-8 pb-32">
+                    <div className="max-w-[1640px] mx-auto">
+                        {allCategoriesWithApps.length === 0 ? (
+                            <div className="py-24 text-center space-y-3 animate-fade-in">
+                                <p className="text-base text-[var(--text-secondary)]">
+                                    No applications matched <code className="px-2 py-0.5 rounded-md bg-[var(--bg-secondary)] font-mono text-sm">{searchQuery}</code>
+                                </p>
+                                <button
+                                    type="button"
+                                    onClick={() => setSearchQuery('')}
+                                    className="px-4 py-2 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] hover:bg-[var(--bg-hover)] text-sm font-medium text-[var(--text-primary)] transition-all active:scale-95"
+                                >
+                                    Clear search
+                                </button>
+                            </div>
+                        ) : (
+                            <div
+                                className="grid gap-x-6 lg:gap-x-8 items-start"
+                                style={{ gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))` }}
+                            >
+                                {columns.map((columnCategories, colIdx) => {
+                                    let globalOffset = 0;
+                                    for (let i = 0; i < colIdx; i++) {
+                                        globalOffset += columns[i].length;
+                                    }
+
+                                    return (
+                                        <div key={`col-${colIdx}`} className="min-w-0">
+                                            {columnCategories.map(({ category, apps: categoryApps }, catIdx) => (
+                                                <CategorySection
+                                                    key={category}
+                                                    category={category}
+                                                    categoryApps={categoryApps}
+                                                    selectedApps={selectedApps}
+                                                    isAppAvailable={isAppAvailable}
+                                                    selectedDistro={selectedDistro}
+                                                    toggleApp={toggleApp}
+                                                    isExpanded={expandedCategories.has(category)}
+                                                    onToggleExpanded={() => toggleCategoryExpanded(category)}
+                                                    focusedId={isKeyboardNavigating ? focusedItem?.id : undefined}
+                                                    focusedType={isKeyboardNavigating ? focusedItem?.type : undefined}
+                                                    onTooltipEnter={showTooltip}
+                                                    onTooltipLeave={hideTooltip}
+                                                    categoryIndex={globalOffset + catIdx}
+                                                    onCategoryFocus={() => setFocusByItem('category', category)}
+                                                    onAppFocus={(appId) => setFocusByItem('app', appId)}
+                                                    isVerified={isVerified}
+                                                    getVerificationSource={getVerificationSource}
+                                                />
+                                            ))}
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        )}
                     </div>
-
-                    <div className="hidden lg:grid lg:grid-cols-3 xl:grid-cols-4 gap-x-8 items-start">
-                        {columns.map((columnCategories, colIdx) => {
-                            let globalIdx = 0;
-                            for (let c = 0; c < colIdx; c++) {
-                                globalIdx += columns[c].length;
-                            }
-
-                            const columnKey = `col-${colIdx}-${columnCategories.map(c => c.category).join('-')}`;
-
-                            return (
-                                <div key={columnKey}>
-                                    {columnCategories.map(({ category, apps: categoryApps }, catIdx) => (
-                                        <CategorySection
-                                            key={`${category}-${categoryApps.length}`}
-                                            category={category}
-                                            categoryApps={categoryApps}
-                                            selectedApps={selectedApps}
-                                            isAppAvailable={isAppAvailable}
-                                            selectedDistro={selectedDistro}
-                                            toggleApp={toggleApp}
-                                            isExpanded={expandedCategories.has(category)}
-                                            onToggleExpanded={() => toggleCategoryExpanded(category)}
-                                            focusedId={isKeyboardNavigating ? focusedItem?.id : undefined}
-                                            focusedType={isKeyboardNavigating ? focusedItem?.type : undefined}
-                                            onTooltipEnter={showTooltip}
-                                            onTooltipLeave={hideTooltip}
-                                            categoryIndex={globalIdx + catIdx}
-                                            onCategoryFocus={() => setFocusByItem('category', category)}
-                                            onAppFocus={(appId) => setFocusByItem('app', appId)}
-                                            isVerified={isVerified}
-                                            getVerificationSource={getVerificationSource}
-                                        />
-                                    ))}
-                                </div>
-                            );
-                        })}
-                    </div>
-                </div>
-            </main>
+                </main>
+            </div>
 
             <CommandFooter
                 command={generatedCommand}
                 selectedCount={selectedCount}
                 selectedDistro={selectedDistro}
+                copied={copied}
+                onCopy={handleCopy}
+                onDownload={handleDownload}
+                onOpenDrawer={() => setDrawerOpen(true)}
+                clearAll={clearAll}
+                showOnDesktop={sidebarCollapsed}
+            />
+
+            <CommandDrawer
+                isOpen={drawerOpen}
+                onClose={() => setDrawerOpen(false)}
+                command={generatedCommand}
                 selectedApps={selectedApps}
+                selectedCount={selectedCount}
+                copied={copied}
+                linkCopied={linkCopied}
+                onCopyCommand={handleCopy}
+                onDownload={handleDownload}
+                onShareLink={handleShareLink}
+                onExportProfile={handleExportProfile}
+                onImportProfile={handleTriggerImport}
+                distroColor={distroColor}
+                distroId={selectedDistro}
                 hasAurPackages={hasAurPackages}
                 aurAppNames={aurAppNames}
                 hasYayInstalled={hasYayInstalled}
                 setHasYayInstalled={setHasYayInstalled}
-                searchQuery={searchQuery}
-                onSearchChange={setSearchQuery}
-                searchInputRef={searchInputRef}
-                clearAll={clearAll}
                 selectedHelper={selectedHelper}
                 setSelectedHelper={setSelectedHelper}
+                hasRpmFusionPackages={hasRpmFusionPackages}
+                rpmFusionAppNames={rpmFusionAppNames}
+                hasRpmFusionInstalled={hasRpmFusionInstalled}
+                setHasRpmFusionInstalled={setHasRpmFusionInstalled}
                 hasUnfreePackages={hasUnfreePackages}
                 unfreeAppNames={unfreeAppNames}
-                drawerOpen={drawerOpen}
-                drawerClosing={drawerClosing}
-                onDrawerOpen={() => setDrawerOpen(true)}
-                onDrawerClose={closeDrawer}
-                activeShortcut={activeShortcut}
             />
         </div>
     );

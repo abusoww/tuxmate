@@ -35,11 +35,13 @@
 ## Project Overview
 
 *   `src/lib/apps/*.json`: Main registry for applications (split by category).
-*   `src/lib/data.ts`: Main registry for distributions, categories, and Typescript types.
-*   `src/lib/aur-packages.json`: Whitelist for AUR packages that lack standard suffixes.
-*   `src/lib/nix-unfree.json`: Registry for unfree Nix packages.
-*   `src/lib/verified-flatpaks.json`: Auto-generated list of verified Flathub apps. **Do not edit.**
-*   `src/lib/verified-snaps.json`: Manual whitelist of verified Snap publishers.
+*   `src/lib/data.ts`: Main registry for distributions, categories, and TypeScript types.
+*   `src/lib/aur-packages.json`: Allowlist for AUR packages that lack standard `-bin`/`-git`/`-appimage` suffixes.
+*   `src/lib/fedora-rpmfusion.json`: Registry for Fedora packages requiring RPM Fusion (`free` or `nonfree`).
+*   `src/lib/nix-unfree.json`: Registry for unfree Nixpkgs attributes.
+*   `src/lib/verified-flatpaks.json`: Deterministically synced list of verified Flathub apps (`npm run sync:flatpaks`).
+*   `src/lib/verified-snaps.json`: Manual allowlist of verified Snap publishers.
+*   `scripts/verify-packages.mts`: Automated upstream index verifier (`npm run verify:pkgs`).
 
 ---
 
@@ -72,8 +74,10 @@ docker run -p 3000:80 ghcr.io/abusoww/tuxmate:latest
 
 Always run these before pushing:
 *   `npm run lint`: Check for code style issues.
-*   `npm run test`: Run unit test suite.
-*   `npm run build`: Verify production build.
+*   `npm run typecheck`: Run strict TypeScript check (`tsc --noEmit`).
+*   `npm test`: Run unit and Bash syntax test suite.
+*   `npm run build`: Verify production static export build.
+*   `npm run verify:pkgs`: Verify all package targets against live upstream indexes (required when editing `src/lib/apps/*.json` or metadata JSONs).
 </details>
 
 <a id="verifying-install-scripts"></a>
@@ -185,16 +189,19 @@ Nixpkgs requires explicit user consent for unfree software.
 2.  If the license is unfree, add it to `src/lib/nix-unfree.json` if missing.
 3.  Add the package to the appropriate JSON file in `src/lib/apps/` normally.
 
+#### Fedora & openSUSE
+*   **Fedora Official + RPM Fusion**: Packages in official Fedora repositories (`releases` / `updates`) and **RPM Fusion (`free` / `nonfree`)** are allowed. If a Fedora package requires RPM Fusion (e.g., `steam`, `ffmpeg`, `discord`, `kodi`), **you must add the package name to** `src/lib/fedora-rpmfusion.json`. COPR and Terra repositories are not allowed.
+*   **openSUSE Tumbleweed**: Only official `oss` and `non-oss` repositories are allowed (no Packman or OBS user repositories).
+
 #### Ubuntu/Debian
-**Strict Repository Policy**: The generation scripts do **not** enable extra repositories (like PPAs or `non-free` by default). Packages must be available in the standard enabled repositories.
+**Strict Repository Policy**: Generated scripts do **not** add third-party PPAs or external `.deb` repositories.
 
 *   **Allowed**:
-    *   **Ubuntu**: Main, Restricted
-    *   **Debian**: Main
+    *   **Ubuntu (latest LTS, `26.04`)**: `main`, `universe`, `multiverse` (enabled automatically by TuxMate's Ubuntu script when `add-apt-repository` is present).
+    *   **Debian (Stable, `trixie`)**: `main` only.
 *   **Prohibited**:
     *   PPAs (Personal Package Archives).
-    *   External `.deb` URLs.
-    *   Packages requiring manual `sources.list` modification (unless detailed in `unavailableReason`).
+    *   External `.deb` URLs or `curl | sudo bash` vendor repo scripts.
 
 #### Flatpak
 *   **ID Format**: Always use the full **Application ID** (reverse-DNS style).

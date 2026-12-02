@@ -1,7 +1,7 @@
 import { generateAsciiHeader, generateSharedUtils, escapeShellString, type PackageInfo } from './shared';
 
-export function generateSnapScript(packages: PackageInfo[]): string {
-    return generateAsciiHeader('Snap', packages.length) + generateSharedUtils('snap', packages.length) + `
+export function generateSnapScript(packages: PackageInfo[], totalCount = packages.length): string {
+    return generateAsciiHeader('Snap', totalCount) + generateSharedUtils('snap', totalCount) + `
 is_installed() {
     local snap_name
     snap_name=$(echo "$1" | awk '{print $1}')
@@ -20,7 +20,6 @@ install_pkg() {
 
     local start=$(date +%s)
 
-    # pkg is intentionally unquoted: it may contain flags like --classic
     with_retry sudo snap install $pkg &
     local pid=$!
 
@@ -40,7 +39,7 @@ install_pkg() {
 
 command -v snap &>/dev/null || {
     error "Snap not installed"
-    info "Install: sudo apt/dnf/pacman install snapd" >&3
+    info "Install: sudo apt/dnf/pacman install snapd"
     exit 1
 }
 

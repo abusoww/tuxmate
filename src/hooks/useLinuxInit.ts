@@ -4,8 +4,18 @@ import { useState, useMemo, useCallback, useEffect } from 'react';
 import { distros, apps, type DistroId, isAppAvailable as globalIsAppAvailable } from '@/lib/data';
 import { isAurPackage } from '@/lib/aur';
 import { isUnfreePackage } from '@/lib/nixUnfree';
+import { isRpmFusionPackage } from '@/lib/rpmFusion';
+import { generateCommandline } from '@/lib/generateInstallScript';
+import {
+    createProfile,
+    serializeProfile,
+    encodeShareSearchParams,
+    parseShareSearchParams,
+    type TuxMateProfile,
+} from '@/lib/profiles';
 
 export { isAurPackage, AUR_PATTERNS, KNOWN_AUR_PACKAGES } from '@/lib/aur';
+
 export interface UseLinuxInitReturn {
     selectedDistro: DistroId;
     selectedApps: Set<string>;
@@ -27,51 +37,88 @@ export interface UseLinuxInitReturn {
     aurAppNames: string[];
     hasUnfreePackages: boolean;
     unfreeAppNames: string[];
+    hasRpmFusionPackages: boolean;
+    rpmFusionAppNames: string[];
+    hasRpmFusionInstalled: boolean;
+    setHasRpmFusionInstalled: (value: boolean) => void;
+    applyProfile: (profile: TuxMateProfile) => number;
+    buildShareUrl: () => string;
+    exportProfileJson: () => string;
+    sharedRestoredCount: number | null;
     isHydrated: boolean;
 }
 
-const STORAGE_KEY_DISTRO = 'linuxinit_distro';
-const STORAGE_KEY_APPS = 'linuxinit_apps';
-const STORAGE_KEY_YAY = 'linuxinit_yay_installed';
-const STORAGE_KEY_HELPER = 'linuxinit_selected_helper';
+const STORAGE_KEY_DISTRO = 'tuxmate_distro';
+const STORAGE_KEY_APPS = 'tuxmate_apps';
+const STORAGE_KEY_YAY = 'tuxmate_aur_helper_installed';
+const STORAGE_KEY_HELPER = 'tuxmate_selected_helper';
+const STORAGE_KEY_RPMFUSION = 'tuxmate_rpmfusion_installed';
+
+const LEGACY_KEYS = {
+    distro: 'linuxinit_distro',
+    apps: 'linuxinit_apps',
+    yay: 'linuxinit_yay_installed',
+    helper: 'linuxinit_selected_helper',
+};
 
 export function useLinuxInit(): UseLinuxInitReturn {
     const [selectedDistro, setSelectedDistroState] = useState<DistroId>('ubuntu');
     const [selectedApps, setSelectedApps] = useState<Set<string>>(new Set());
     const [hasYayInstalled, setHasYayInstalled] = useState(false);
     const [selectedHelper, setSelectedHelper] = useState<'yay' | 'paru'>('yay');
+    const [hasRpmFusionInstalled, setHasRpmFusionInstalled] = useState(false);
+    const [sharedRestoredCount, setSharedRestoredCount] = useState<number | null>(null);
     const [hydrated, setHydrated] = useState(false);
 
     useEffect(() => {
         try {
-            const savedDistro = localStorage.getItem(STORAGE_KEY_DISTRO) as DistroId | null;
-            const savedApps = localStorage.getItem(STORAGE_KEY_APPS);
-            const savedYay = localStorage.getItem(STORAGE_KEY_YAY);
-            const savedHelper = localStorage.getItem(STORAGE_KEY_HELPER) as 'yay' | 'paru' | null;
+            const urlProfile =
+                typeof window !== 'undefined' ? parseShareSearchParams(window.location.search) : null;
 
-            if (savedDistro && distros.some(d => d.id === savedDistro)) {
+            if (urlProfile) {
                 // eslint-disable-next-line react-hooks/set-state-in-effect
-                setSelectedDistroState(savedDistro);
+                setSelectedDistroState(urlProfile.distro);
+                setSelectedApps(new Set(urlProfile.apps));
+                if (urlProfile.settings?.aurHelper) {
+                    setSelectedHelper(urlProfile.settings.aurHelper);
+                }
+                if (typeof urlProfile.settings?.hasAurHelperInstalled === 'boolean') {
+                    setHasYayInstalled(urlProfile.settings.hasAurHelperInstalled);
+                }
+                if (typeof urlProfile.settings?.hasRpmFusionInstalled === 'boolean') {
+                    setHasRpmFusionInstalled(urlProfile.settings.hasRpmFusionInstalled);
+                }
+                setSharedRestoredCount(urlProfile.apps.length);
+                window.history.replaceState({}, '', window.location.pathname);
+                setHydrated(true);
+                return;
+            }
+
+            const savedDistro = (localStorage.getItem(STORAGE_KEY_DISTRO) ?? localStorage.getItem(LEGACY_KEYS.distro)) as DistroId | null;
+            const savedApps = localStorage.getItem(STORAGE_KEY_APPS) ?? localStorage.getItem(LEGACY_KEYS.apps);
+            const savedYay = localStorage.getItem(STORAGE_KEY_YAY) ?? localStorage.getItem(LEGACY_KEYS.yay);
+            const savedHelper = (localStorage.getItem(STORAGE_KEY_HELPER) ?? localStorage.getItem(LEGACY_KEYS.helper)) as 'yay' | 'paru' | null;
+            const savedRpmFusion = localStorage.getItem(STORAGE_KEY_RPMFUSION);
+
+            const resolvedDistro = savedDistro && distros.some(d => d.id === savedDistro) ? savedDistro : 'ubuntu';
+            if (savedDistro && distros.some(d => d.id === savedDistro)) {
+                setSelectedDistroState(resolvedDistro);
             }
 
             if (savedApps) {
                 const appIds = JSON.parse(savedApps) as string[];
                 const validApps = appIds.filter(id => {
                     const app = apps.find(a => a.id === id);
-                    if (!app) return false;
-                    return globalIsAppAvailable(app, savedDistro || 'ubuntu');
+                    return !!app && globalIsAppAvailable(app, resolvedDistro);
                 });
                 setSelectedApps(new Set(validApps));
             }
 
-            if (savedYay === 'true') {
-                setHasYayInstalled(true);
-            }
-
-            if (savedHelper === 'paru') {
-                setSelectedHelper('paru');
-            }
+            if (savedYay === 'true') setHasYayInstalled(true);
+            if (savedHelper === 'paru') setSelectedHelper('paru');
+            if (savedRpmFusion === 'true') setHasRpmFusionInstalled(true);
         } catch {
+            // Ignore storage access errors in restricted contexts
         }
         setHydrated(true);
     }, []);
@@ -83,9 +130,11 @@ export function useLinuxInit(): UseLinuxInitReturn {
             localStorage.setItem(STORAGE_KEY_APPS, JSON.stringify([...selectedApps]));
             localStorage.setItem(STORAGE_KEY_YAY, hasYayInstalled.toString());
             localStorage.setItem(STORAGE_KEY_HELPER, selectedHelper);
+            localStorage.setItem(STORAGE_KEY_RPMFUSION, hasRpmFusionInstalled.toString());
         } catch {
+            // Ignore storage quota/access errors
         }
-    }, [selectedDistro, selectedApps, hasYayInstalled, selectedHelper, hydrated]);
+    }, [selectedDistro, selectedApps, hasYayInstalled, selectedHelper, hasRpmFusionInstalled, hydrated]);
 
     const aurPackageInfo = useMemo(() => {
         if (selectedDistro !== 'arch') {
@@ -96,12 +145,10 @@ export function useLinuxInit(): UseLinuxInitReturn {
         const aurAppNames: string[] = [];
         selectedApps.forEach(appId => {
             const app = apps.find(a => a.id === appId);
-            if (app) {
-                const pkg = app.targets['arch'];
-                if (pkg && isAurPackage(pkg)) {
-                    aurPkgs.push(pkg);
-                    aurAppNames.push(app.name);
-                }
+            const pkg = app?.targets.arch;
+            if (app && pkg && isAurPackage(pkg)) {
+                aurPkgs.push(pkg);
+                aurAppNames.push(app.name);
             }
         });
 
@@ -116,56 +163,65 @@ export function useLinuxInit(): UseLinuxInitReturn {
         const unfreeAppNames: string[] = [];
         selectedApps.forEach(appId => {
             const app = apps.find(a => a.id === appId);
-            if (app) {
-                const pkg = app.targets['nix'];
-                if (pkg && isUnfreePackage(pkg)) {
-                    unfreeAppNames.push(app.name);
-                }
+            const pkg = app?.targets.nix;
+            if (app && pkg && isUnfreePackage(pkg)) {
+                unfreeAppNames.push(app.name);
             }
         });
 
         return { hasUnfree: unfreeAppNames.length > 0, appNames: unfreeAppNames };
     }, [selectedDistro, selectedApps]);
 
+    const rpmFusionInfo = useMemo(() => {
+        if (selectedDistro !== 'fedora') {
+            return { hasRpmFusion: false, appNames: [] as string[] };
+        }
+
+        const rpmFusionAppNames: string[] = [];
+        selectedApps.forEach(appId => {
+            const app = apps.find(a => a.id === appId);
+            const pkg = app?.targets.fedora;
+            if (app && pkg && isRpmFusionPackage(pkg)) {
+                rpmFusionAppNames.push(app.name);
+            }
+        });
+
+        return { hasRpmFusion: rpmFusionAppNames.length > 0, appNames: rpmFusionAppNames };
+    }, [selectedDistro, selectedApps]);
+
     const isAppAvailable = useCallback((appId: string): boolean => {
         const app = apps.find(a => a.id === appId);
-        if (!app) return false;
-        return globalIsAppAvailable(app, selectedDistro);
+        return !!app && globalIsAppAvailable(app, selectedDistro);
     }, [selectedDistro]);
 
     const getPackageName = useCallback((appId: string): string | null => {
         const app = apps.find(a => a.id === appId);
-        if (!app) return null;
-        return app.targets[selectedDistro] ?? null;
+        return app?.targets[selectedDistro] ?? null;
     }, [selectedDistro]);
 
     const setSelectedDistro = useCallback((distroId: DistroId) => {
         setSelectedDistroState(distroId);
         setSelectedApps(prevSelected => {
-            const newSelected = new Set<string>();
+            const next = new Set<string>();
             prevSelected.forEach(appId => {
                 const app = apps.find(a => a.id === appId);
                 if (app && globalIsAppAvailable(app, distroId)) {
-                    newSelected.add(appId);
+                    next.add(appId);
                 }
             });
-            return newSelected;
+            return next;
         });
     }, []);
 
     const toggleApp = useCallback((appId: string) => {
         const app = apps.find(a => a.id === appId);
-        if (!app) return;
-        if (!globalIsAppAvailable(app, selectedDistro)) return;
+        if (!app || !globalIsAppAvailable(app, selectedDistro)) return;
 
         setSelectedApps(prev => {
-            const newSet = new Set(prev);
-            if (newSet.has(appId)) {
-                newSet.delete(appId);
-            } else {
-                newSet.add(appId);
-            }
-            return newSet;
+            const next = new Set(prev);
+            if (next.has(appId)) next.delete(appId);
+            else next.add(appId);
+            return next;
         });
     }, [selectedDistro]);
 
@@ -180,98 +236,58 @@ export function useLinuxInit(): UseLinuxInitReturn {
         setSelectedApps(new Set());
     }, []);
 
+    const applyProfile = useCallback((profile: TuxMateProfile): number => {
+        setSelectedDistroState(profile.distro);
+        setSelectedApps(new Set(profile.apps));
+        if (profile.settings?.aurHelper) {
+            setSelectedHelper(profile.settings.aurHelper);
+        }
+        if (typeof profile.settings?.hasAurHelperInstalled === 'boolean') {
+            setHasYayInstalled(profile.settings.hasAurHelperInstalled);
+        }
+        if (typeof profile.settings?.hasRpmFusionInstalled === 'boolean') {
+            setHasRpmFusionInstalled(profile.settings.hasRpmFusionInstalled);
+        }
+        return profile.apps.length;
+    }, []);
+
+    const buildShareUrl = useCallback((): string => {
+        const profile = createProfile({
+            distro: selectedDistro,
+            selectedApps,
+            aurHelper: selectedHelper,
+            hasAurHelperInstalled: hasYayInstalled,
+            hasRpmFusionInstalled,
+        });
+        const query = encodeShareSearchParams(profile);
+        if (typeof window === 'undefined') return query;
+        return `${window.location.origin}${window.location.pathname}${query}`;
+    }, [selectedDistro, selectedApps, selectedHelper, hasYayInstalled, hasRpmFusionInstalled]);
+
+    const exportProfileJson = useCallback((): string => {
+        const profile = createProfile({
+            distro: selectedDistro,
+            selectedApps,
+            aurHelper: selectedHelper,
+            hasAurHelperInstalled: hasYayInstalled,
+            hasRpmFusionInstalled,
+        });
+        return serializeProfile(profile);
+    }, [selectedDistro, selectedApps, selectedHelper, hasYayInstalled, hasRpmFusionInstalled]);
+
     const availableCount = useMemo(() => {
         return apps.filter(app => globalIsAppAvailable(app, selectedDistro)).length;
     }, [selectedDistro]);
 
     const generatedCommand = useMemo(() => {
-        if (selectedApps.size === 0) {
-            return '# Select apps above to generate command';
-        }
-
-        const distro = distros.find(d => d.id === selectedDistro);
-        if (!distro) return '';
-
-        const packageNames: string[] = [];
-        const npmPkgs: string[] = [];
-        const scriptPkgs: string[] = [];
-
-        selectedApps.forEach(appId => {
-            const app = apps.find(a => a.id === appId);
-            if (app) {
-                const pkg = app.targets[selectedDistro];
-                if (pkg) {
-                    packageNames.push(pkg);
-                } else {
-                    if (app.targets.npm) npmPkgs.push(app.targets.npm);
-                    if (app.targets.script) scriptPkgs.push(app.targets.script);
-                }
-            }
+        return generateCommandline({
+            distroId: selectedDistro,
+            selectedAppIds: selectedApps,
+            helper: selectedHelper,
+            hasAurHelperInstalled: hasYayInstalled,
+            hasRpmFusionInstalled,
         });
-
-        const extras: string[] = [];
-        if (npmPkgs.length > 0) extras.push(`npm install -g ${npmPkgs.join(' ')}`);
-        
-        const extrasStr = extras.join(' && ');
-
-        const appendExtras = (cmd: string) => {
-            if (!cmd || cmd.startsWith('#')) return extrasStr || cmd;
-            return extrasStr ? `${cmd} && ${extrasStr}` : cmd;
-        };
-        
-        const appendScripts = (cmd: string) => {
-            if (scriptPkgs.length === 0) return cmd;
-            const scriptsStr = scriptPkgs.join(' && ');
-            return cmd ? `${cmd} && ${scriptsStr}` : scriptsStr;
-        };
-
-        if (packageNames.length === 0 && extras.length === 0 && scriptPkgs.length === 0) {
-            return '# No packages selected';
-        }
-
-        let baseCmd = '';
-
-        if (packageNames.length > 0) {
-            if (selectedDistro === 'nix') {
-                const sortedPkgs = packageNames.filter(p => p.trim()).sort();
-                const pkgList = sortedPkgs.map(p => `    ${p}`).join('\\n');
-                baseCmd = `environment.systemPackages = with pkgs; [\\n${pkgList}\\n];`;
-            } else if (selectedDistro === 'snap') {
-                if (packageNames.length === 1) {
-                    baseCmd = `${distro.installPrefix} ${packageNames[0]}`;
-                } else {
-                    baseCmd = packageNames.map(p => `sudo snap install ${p}`).join(' && ');
-                }
-            } else if (selectedDistro === 'arch' && aurPackageInfo.hasAur) {
-                if (!hasYayInstalled) {
-                    const helperName = selectedHelper; // yay or paru
-                    const installHelperCmd = `sudo pacman -S --needed git base-devel && git clone https://aur.archlinux.org/${helperName}.git /tmp/${helperName} && cd /tmp/${helperName} && makepkg -si --noconfirm && cd - && rm -rf /tmp/${helperName}`;
-                    const installCmd = `${helperName} -S --needed --noconfirm ${packageNames.join(' ')}`;
-                    baseCmd = `${installHelperCmd} && ${installCmd}`;
-                } else {
-                    baseCmd = `${selectedHelper} -S --needed --noconfirm ${packageNames.join(' ')}`;
-                }
-            } else if (selectedDistro === 'homebrew') {
-                const formulae = packageNames.filter(p => !p.startsWith('--cask '));
-                const casks = packageNames.filter(p => p.startsWith('--cask ')).map(p => p.replace('--cask ', ''));
-                const parts: string[] = [];
-                if (formulae.length > 0) parts.push(`brew install ${formulae.join(' ')}`);
-                if (casks.length > 0) parts.push(`brew install --cask ${casks.join(' ')}`);
-                baseCmd = parts.join(' && ');
-            } else {
-                baseCmd = `${distro.installPrefix} ${packageNames.join(' ')}`;
-            }
-        }
-
-        if (selectedDistro === 'nix') {
-            let combined = baseCmd;
-            if (extrasStr) combined += '\\n# NPM limits:\\n# ' + extrasStr;
-            if (scriptPkgs.length > 0) combined += '\\n# Custom scripts:\\n# ' + scriptPkgs.join('\\n# ');
-            return combined;
-        }
-
-        return appendScripts(appendExtras(baseCmd));
-    }, [selectedDistro, selectedApps, aurPackageInfo.hasAur, hasYayInstalled, selectedHelper]);
+    }, [selectedDistro, selectedApps, selectedHelper, hasYayInstalled, hasRpmFusionInstalled]);
 
     return {
         selectedDistro,
@@ -294,7 +310,14 @@ export function useLinuxInit(): UseLinuxInitReturn {
         aurAppNames: aurPackageInfo.appNames,
         hasUnfreePackages: unfreePackageInfo.hasUnfree,
         unfreeAppNames: unfreePackageInfo.appNames,
+        hasRpmFusionPackages: rpmFusionInfo.hasRpmFusion,
+        rpmFusionAppNames: rpmFusionInfo.appNames,
+        hasRpmFusionInstalled,
+        setHasRpmFusionInstalled,
+        applyProfile,
+        buildShareUrl,
+        exportProfileJson,
+        sharedRestoredCount,
         isHydrated: hydrated,
     };
 }
-

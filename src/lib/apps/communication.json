@@ -10,7 +10,8 @@
       "nix": "discord",
       "flatpak": "com.discordapp.Discord",
       "snap": "discord",
-      "homebrew": "--cask discord"
+      "homebrew": "--cask discord",
+      "fedora": "discord"
     },
     "unavailableReason": "Not in official repos. Install via [Flatpak](https://flathub.org/en/apps/com.discordapp.Discord) or download from [discord.com/download](https://discord.com/download).",
     "icon": {
@@ -63,7 +64,8 @@
       "nix": "telegram-desktop",
       "flatpak": "org.telegram.desktop",
       "snap": "telegram-desktop",
-      "homebrew": "--cask telegram"
+      "homebrew": "--cask telegram",
+      "fedora": "telegram-desktop"
     },
     "unavailableReason": "Recommended to use [Flatpak](https://flathub.org/apps/org.telegram.desktop) for the latest version. Debian 12 (Bookworm) has an older version (4.6.5) via `sudo apt install -y telegram-desktop`. Debian 13 (Trixie) removed the package entirely. Ubuntu 24.04/25.04 repos have outdated versions — use Flatpak or Snap for current releases. Fedora requires [RPM Fusion](https://rpmfusion.org/) repos.",
     "icon": {
@@ -80,7 +82,6 @@
     "category": "Communication",
     "targets": {
       "arch": "signal-desktop",
-      "opensuse": "signal-desktop",
       "nix": "signal-desktop",
       "flatpak": "org.signal.Signal",
       "snap": "signal-desktop",
@@ -146,7 +147,7 @@
       "fedora": "thunderbird",
       "opensuse": "MozillaThunderbird",
       "nix": "thunderbird",
-      "flatpak": "org.mozilla.Thunderbird",
+      "flatpak": "org.mozilla.thunderbird",
       "snap": "thunderbird",
       "homebrew": "--cask thunderbird"
     },
@@ -164,7 +165,6 @@
     "category": "Communication",
     "targets": {
       "arch": "element-desktop",
-      "opensuse": "element-desktop",
       "nix": "element-desktop",
       "flatpak": "im.riot.Riot",
       "snap": "element-desktop",
@@ -205,7 +205,7 @@
     "description": "A refined Matrix client focusing purely on user experience",
     "category": "Communication",
     "targets": {
-      "arch": "cinny-desktop-bin",
+      "arch": "cinny-desktop",
       "nix": "cinny-desktop",
       "flatpak": "in.cinny.Cinny"
     },

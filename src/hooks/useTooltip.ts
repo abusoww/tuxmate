@@ -8,7 +8,6 @@ export interface TooltipState {
     y: number;
 }
 
-// Tooltip hook.
 export function useTooltip() {
     const [tooltip, setTooltip] = useState<TooltipState | null>(null);
     const showTimeout = useRef<NodeJS.Timeout | null>(null);
@@ -38,10 +37,11 @@ export function useTooltip() {
             if (!isOverTrigger.current && !isOverTooltip.current) {
                 setTooltip(null);
             }
-        }, 100);
+        }, 90);
     }, [cancel]);
 
     const show = useCallback((content: string, e: React.MouseEvent) => {
+        if (!content) return;
         const target = e.currentTarget as HTMLElement;
         isOverTrigger.current = true;
         cancel();
@@ -49,15 +49,13 @@ export function useTooltip() {
         const rect = target.getBoundingClientRect();
         const clientX = e.clientX;
 
-        const zoom = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
-
         showTimeout.current = setTimeout(() => {
             setTooltip({
                 content,
-                x: clientX / zoom,
-                y: rect.top / zoom,
+                x: clientX,
+                y: rect.top,
             });
-        }, 450);
+        }, 320);
     }, [cancel]);
 
     const hide = useCallback(() => {
@@ -86,7 +84,7 @@ export function useTooltip() {
             setTooltip(null);
         };
 
-        const dismissOnScroll = () => {
+        const dismissImmediate = () => {
             cancel();
             isOverTrigger.current = false;
             isOverTooltip.current = false;
@@ -94,17 +92,17 @@ export function useTooltip() {
         };
 
         const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') dismissOnScroll();
+            if (e.key === 'Escape') dismissImmediate();
         };
 
         window.addEventListener('mousedown', dismiss, true);
-        window.addEventListener('scroll', dismissOnScroll, true);
+        window.addEventListener('scroll', dismissImmediate, true);
         window.addEventListener('keydown', handleKeyDown);
 
         return () => {
             cancel();
             window.removeEventListener('mousedown', dismiss, true);
-            window.removeEventListener('scroll', dismissOnScroll, true);
+            window.removeEventListener('scroll', dismissImmediate, true);
             window.removeEventListener('keydown', handleKeyDown);
         };
     }, [cancel]);

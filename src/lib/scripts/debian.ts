@@ -1,7 +1,7 @@
 import { generateAsciiHeader, generateSharedUtils, escapeShellString, type PackageInfo } from './shared';
 
-export function generateDebianScript(packages: PackageInfo[]): string {
-    return generateAsciiHeader('Debian', packages.length) + generateSharedUtils('debian', packages.length) + `
+export function generateDebianScript(packages: PackageInfo[], totalCount = packages.length): string {
+    return generateAsciiHeader('Debian', totalCount) + generateSharedUtils('debian', totalCount) + `
 export DEBIAN_FRONTEND=noninteractive
 
 is_installed() { dpkg -l "$1" 2>/dev/null | grep -q "^ii"; }

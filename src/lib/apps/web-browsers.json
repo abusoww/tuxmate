@@ -35,8 +35,7 @@
       "opensuse": "chromium",
       "nix": "chromium",
       "flatpak": "org.chromium.Chromium",
-      "snap": "chromium",
-      "homebrew": "--cask chromium"
+      "snap": "chromium"
     },
     "icon": {
       "type": "url",
@@ -50,7 +49,6 @@
     "category": "Web Browsers",
     "targets": {
       "arch": "brave-bin",
-      "opensuse": "brave-browser",
       "nix": "brave",
       "flatpak": "com.brave.Browser",
       "snap": "brave",
@@ -70,7 +68,7 @@
     "description": "Privacy-hardened Firefox fork with telemetry removed",
     "category": "Web Browsers",
     "targets": {
-      "arch": "librewolf-bin",
+      "arch": "librewolf",
       "nix": "librewolf",
       "flatpak": "io.gitlab.librewolf-community",
       "homebrew": "--cask librewolf"
@@ -318,7 +316,7 @@
       "arch": "floorp-bin",
       "flatpak": "one.ablaze.floorp",
       "homebrew": "--cask floorp",
-      "nix": "floorp"
+      "nix": "floorp-bin"
     },
     "unavailableReason": "Not in most official repos. Use [Flatpak](https://flathub.org/en/apps/one.ablaze.floorp) or see [floorp.app](https://floorp.app/download) for installation instructions",
     "icon": {

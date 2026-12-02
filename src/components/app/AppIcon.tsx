@@ -7,7 +7,7 @@ export function AppIcon({ url, name }: { url: string; name: string }) {
 
     if (error) {
         return (
-            <div className="w-[22px] h-[22px] rounded bg-[var(--accent)] flex items-center justify-center text-[11px] font-bold">
+            <div className="w-[21px] h-[21px] rounded bg-[var(--bg-tertiary)] flex items-center justify-center text-[11px] font-bold text-[var(--text-secondary)] shrink-0">
                 {name[0]}
             </div>
         );
@@ -19,9 +19,9 @@ export function AppIcon({ url, name }: { url: string; name: string }) {
             src={url}
             alt=""
             aria-hidden="true"
-            width={22}
-            height={22}
-            className="w-[22px] h-[22px] object-contain opacity-75"
+            width={21}
+            height={21}
+            className="w-[21px] h-[21px] object-contain opacity-85 shrink-0 transition-transform duration-200 group-hover:scale-105"
             onError={() => setError(true)}
             loading="lazy"
         />

@@ -1,43 +1,37 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { HelpCircle, X } from 'lucide-react';
 import { analytics } from '@/lib/analytics';
 
-// Help modal.
 export function HowItWorks() {
     const [isOpen, setIsOpen] = useState(false);
     const [isClosing, setIsClosing] = useState(false);
     const [mounted, setMounted] = useState(false);
-    const triggerRef = useRef<HTMLButtonElement>(null);
-
-    const handleOpen = () => {
-        setIsClosing(false);
-        setIsOpen(true);
-        analytics.helpOpened();
-    };
-
-    const handleClose = () => {
-        setIsClosing(true);
-        analytics.helpClosed();
-        setTimeout(() => {
-            setIsOpen(false);
-            setIsClosing(false);
-        }, 200);
-    };
 
     useEffect(() => {
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setMounted(true);
     }, []);
 
+    const handleOpen = useCallback(() => {
+        setIsClosing(false);
+        setIsOpen(true);
+        analytics.helpOpened();
+    }, []);
+
+    const handleClose = useCallback(() => {
+        setIsClosing(true);
+        analytics.helpClosed();
+        setTimeout(() => {
+            setIsOpen(false);
+            setIsClosing(false);
+        }, 180);
+    }, []);
+
     useEffect(() => {
-        if (isOpen) {
-            document.body.style.overflow = 'hidden';
-        } else {
-            document.body.style.overflow = '';
-        }
+        document.body.style.overflow = isOpen ? 'hidden' : '';
         return () => {
             document.body.style.overflow = '';
         };
@@ -45,159 +39,120 @@ export function HowItWorks() {
 
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-
+            if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return;
             if (e.ctrlKey || e.altKey || e.metaKey) return;
 
             if (e.key === '?' || (e.shiftKey && e.key === '/')) {
                 e.preventDefault();
-                if (isOpen) {
-                    handleClose();
-                } else {
-                    handleOpen();
-                }
-            }
-
-            if (e.key === 'Escape' && isOpen) {
+                if (isOpen) handleClose();
+                else handleOpen();
+            } else if (e.key === 'Escape' && isOpen) {
                 handleClose();
             }
         };
 
         document.addEventListener('keydown', handleKeyDown);
         return () => document.removeEventListener('keydown', handleKeyDown);
-    }, [isOpen]);
+    }, [isOpen, handleOpen, handleClose]);
 
     const modal = (
-        <>
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
             <div
-                className="fixed inset-0 bg-black/30 backdrop-blur-sm z-[99998]"
+                className={`fixed inset-0 bg-black/45 backdrop-blur-xs ${isClosing ? 'animate-fade-out' : 'animate-fade-in'}`}
                 onClick={handleClose}
-                style={{
-                    animation: isClosing
-                        ? 'fadeOut 0.2s ease-out forwards'
-                        : 'fadeIn 0.25s ease-out'
-                }}
             />
 
             <div
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="how-it-works-title"
-                className="fixed bg-[var(--bg-primary)] border border-[var(--border-primary)]/30 rounded-xl z-[99999]"
-                style={{
-                    top: '50%',
-                    left: '50%',
-                    transform: 'translate(-50%, -50%)',
-                    width: '620px',
-                    maxWidth: 'calc(100vw - 32px)',
-                    maxHeight: 'min(85vh, 720px)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    animation: isClosing
-                        ? 'modalSlideOut 0.2s ease-out forwards'
-                        : 'modalSlideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
-                    overflow: 'hidden',
-                    boxShadow: '0 16px 48px -8px rgba(0, 0, 0, 0.3)',
-                }}
+                className={`relative z-10 w-full max-w-xl max-h-[85vh] flex flex-col bg-[var(--bg-primary)] border border-[var(--border-primary)] rounded-2xl shadow-2xl overflow-hidden ${
+                    isClosing ? 'animate-modal-exit' : 'animate-modal-enter'
+                }`}
             >
-                <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border-primary)]/15">
+                <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border-primary)]">
                     <h3 id="how-it-works-title" className="text-base font-semibold text-[var(--text-primary)]">
-                        Help
+                        How TuxMate Works
                     </h3>
                     <button
+                        type="button"
                         onClick={handleClose}
-                        className="p-1.5 -mr-1 hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+                        className="p-1.5 rounded-lg hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+                        aria-label="Close help"
                     >
                         <X className="w-4 h-4" />
                     </button>
                 </div>
 
-                <div className="flex-1 overflow-y-auto px-6 py-6 space-y-6" style={{ scrollbarGutter: 'stable' }}>
-
+                <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6 text-sm scrollbar-thin">
                     <section>
-                        <h4 className="text-sm font-medium text-[var(--text-primary)] mb-4 pl-3 border-l-2 border-[var(--text-muted)]/30">Keyboard Shortcuts</h4>
-                        <div className="grid grid-cols-2 gap-x-8 gap-y-2">
+                        <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-3 pl-2.5 border-l-2 border-[var(--accent)]">
+                            Keyboard Shortcuts
+                        </h4>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2">
                             {[
-                                ['↑↓←→', 'Navigate through apps'],
-                                ['hjkl', 'Vim-style navigation'],
-                                ['Space', 'Select or deselect app'],
-                                ['/', 'Focus search box'],
+                                ['↑↓←→ / hjkl', 'Navigate apps & categories'],
+                                ['Space', 'Toggle focused item'],
+                                ['/', 'Focus search bar'],
+                                ['Tab', 'Preview command & full script'],
                                 ['y', 'Copy install command'],
-                                ['d', 'Download install script'],
+                                ['d', 'Download shell script'],
+                                ['s', 'Copy shareable setup URL'],
                                 ['c', 'Clear all selections'],
-                                ['t', 'Toggle light/dark theme'],
-                                ['Tab', 'Preview current selection'],
-                                ['Esc', 'Close this modal'],
-                                ['?', 'Show this help'],
+                                ['[', 'Collapse / expand sidebar'],
                                 ['1 / 2', 'Switch AUR helper (yay/paru)'],
+                                ['t', 'Toggle light / dark theme'],
+                                ['?', 'Open or close help'],
                             ].map(([key, desc]) => (
-                                <div key={key} className="flex items-center gap-3 text-sm">
-                                    <kbd className="inline-flex items-center justify-center min-w-[52px] px-2 py-1 bg-[var(--bg-secondary)] border border-[var(--border-primary)]/20 rounded text-xs font-mono text-[var(--text-secondary)]">
+                                <div key={key} className="flex items-center justify-between gap-2 py-1">
+                                    <span className="text-[13px] text-[var(--text-muted)]">{desc}</span>
+                                    <kbd className="px-2 py-0.5 bg-[var(--bg-secondary)] border border-[var(--border-primary)] rounded-md text-[11px] font-mono text-[var(--text-primary)] shrink-0">
                                         {key}
                                     </kbd>
-                                    <span className="text-[var(--text-muted)]">{desc}</span>
                                 </div>
                             ))}
                         </div>
                     </section>
 
                     <section>
-                        <h4 className="text-sm font-medium text-[var(--text-primary)] mb-3 pl-3 border-l-2 border-[var(--text-muted)]/30">Getting Started</h4>
-                        <ol className="space-y-2 text-sm text-[var(--text-muted)] leading-relaxed">
+                        <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-3 pl-2.5 border-l-2 border-[var(--accent)]">
+                            Sharing & Repository Guarantees
+                        </h4>
+                        <ul className="space-y-2.5 text-[13.5px] text-[var(--text-muted)] leading-relaxed">
                             <li>
-                                <strong className="text-[var(--text-secondary)]">1. Pick your distro</strong> — Select your Linux distribution from the dropdown at the top. This determines which package manager commands TuxMate generates for you.
+                                <strong className="text-[var(--text-secondary)]">Shareable setups & JSON profiles:</strong> Press <kbd className="px-1.5 py-0.5 bg-[var(--bg-secondary)] border border-[var(--border-primary)] rounded text-xs font-mono text-[var(--text-primary)]">s</kbd> to copy a shareable setup link, or export/import <code className="font-mono text-xs text-[var(--text-primary)]">.json</code> profiles from the Command bar.
                             </li>
                             <li>
-                                <strong className="text-[var(--text-secondary)]">2. Select apps</strong> — Browse the categories and click on apps to add them to your selection. Selected apps are highlighted. Use keyboard shortcuts to navigate faster.
+                                <strong className="text-[var(--text-secondary)]">Official-first mappings:</strong> Every package target is verified against live upstream indexes — zero untrusted PPAs or COPRs.
                             </li>
                             <li>
-                                <strong className="text-[var(--text-secondary)]">3. Copy or download</strong> — Copy the generated install command to your clipboard, or download a complete shell script. Downloaded scripts include error handling and can install multiple apps at once.
+                                <strong className="text-[var(--text-secondary)]">Arch AUR & Fedora RPM Fusion:</strong> AUR packages (<code className="font-mono text-xs text-[var(--text-primary)]">yay</code>/<code className="font-mono text-xs text-[var(--text-primary)]">paru</code>) and Fedora RPM Fusion packages are explicitly badged, with toggles if you already have them configured.
                             </li>
                             <li>
-                                <strong className="text-[var(--text-secondary)]">4. Run in terminal</strong> — Open your terminal, paste the command (Ctrl+Shift+V), and press Enter. The script will handle the rest.
-                            </li>
-                        </ol>
-                    </section>
-
-                    <section>
-                        <h4 className="text-sm font-medium text-[var(--text-primary)] mb-3 pl-3 border-l-2 border-[var(--text-muted)]/30">Good to Know</h4>
-                        <ul className="space-y-2 text-sm text-[var(--text-muted)] leading-relaxed">
-                            <li>
-                                <strong className="text-[var(--text-secondary)]">Greyed out apps</strong> aren&apos;t available in your distro&apos;s official repositories. Try switching to Flatpak or Snap in the dropdown, or hover the info icon next to the app for alternative installation methods.
-                            </li>
-                            <li>
-                                <strong className="text-[var(--text-secondary)]">Arch Linux users</strong> — Some packages come from the AUR. TuxMate uses yay or paru as the AUR helper. Press 1 or 2 anytime to switch between them.
-                            </li>
-                            <li>
-                                <strong className="text-[var(--text-secondary)]">Homebrew users</strong> — Works on both macOS and Linux. GUI apps (Casks) are macOS-only and will be automatically skipped on Linux. The script handles this check for you.
-                            </li>
-                            <li>
-                                <strong className="text-[var(--text-secondary)]">Auto-save</strong> — Your app selections are saved automatically in your browser. Come back anytime and your selections will still be there.
-                            </li>
-                            <li>
-                                <strong className="text-[var(--text-secondary)]">NixOS</strong> — Generates `environment.systemPackages`. If you pick unfree apps, the download includes comments showing exactly what to whitelist with `allowUnfree`.
-                            </li>
-                            <li>
-                                <strong className="text-[var(--text-secondary)]">Script Safety</strong> — Downloaded scripts are robust and idempotent. They include error handling, network retries, and system checks. Run them with <code className="px-1 py-0.5 bg-[var(--bg-secondary)] border border-[var(--border-primary)]/20 rounded text-xs font-mono">bash tuxmate-*.sh</code> to safely install your selection.
+                                <strong className="text-[var(--text-secondary)]">Inspect full scripts before running:</strong> Press <kbd className="px-1.5 py-0.5 bg-[var(--bg-secondary)] border border-[var(--border-primary)] rounded text-xs font-mono text-[var(--text-primary)]">Tab</kbd> anytime to switch between the one-liner and the complete shell script.
                             </li>
                         </ul>
                     </section>
                 </div>
             </div>
-        </>
+        </div>
     );
 
     return (
         <>
             <button
-                ref={triggerRef}
+                type="button"
                 onClick={handleOpen}
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs sm:text-sm transition-all duration-200 hover:scale-105 ${isOpen
-                    ? 'bg-[var(--accent)]/20 text-[var(--text-primary)]'
-                    : 'bg-[var(--bg-tertiary)] text-[var(--text-muted)] hover:text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]'}`}
+                aria-label="Help and shortcuts"
+                title="Help & Shortcuts (?)"
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${
+                    isOpen
+                        ? 'bg-[var(--bg-hover)] text-[var(--text-primary)]'
+                        : 'bg-[var(--bg-tertiary)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
+                }`}
             >
-                <HelpCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                <span className="whitespace-nowrap">Help</span>
+                <HelpCircle className="w-3.5 h-3.5" />
+                <span>Help</span>
             </button>
             {isOpen && mounted && typeof document !== 'undefined' && createPortal(modal, document.body)}
         </>
