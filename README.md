@@ -37,15 +37,15 @@
 
 ## Features
 
-- Cross-distro generation: apt (Ubuntu/Debian), pacman + AUR helpers (yay/paru), dnf (Fedora), zypper (openSUSE), nix config output, Flatpak, Snap, and Homebrew.
+- Cross-distro generation: apt (Ubuntu/Debian), pacman + AUR helpers (yay/paru), dnf + RPM Fusion (Fedora), zypper (openSUSE), nix config output, Flatpak, Snap, and Homebrew.
 - Native-first resolution with npm/script fallbacks only when a distro target is missing.
-- Safe generation: inspectable output, installed-package checks, and retry with exponential backoff.
-- Faster setup: parallel Flatpak installs.
-- Homebrew-aware output with correct formula/cask separation.
+- Safe generation: inspectable one-liner and full script tabs, installed-package checks, and retry with exponential backoff.
+- Faster setup: idempotent checks and automated repo prerequisites (AUR helpers, Fedora RPM Fusion, Ubuntu universe/multiverse).
+- Homebrew-aware output with correct formula/cask separation and prefix auto-detection.
 - Clean terminal UX: colored logs, progress, ETA, and final summaries.
-- Verification built in: AUR detection + allowlist, Nix unfree checks, and verified Flatpak/Snap badges.
-- Productive UI: copy/download drawer, yay/paru switch, unfree warnings, and distro-aware context.
-- Keyboard-first flow: Vim/arrow navigation, `/` search focus, and fast clear.
+- Verification built in: live upstream package index verifier (`npm run verify:pkgs`), AUR detection, Fedora RPM Fusion badges, Nix unfree checks, and verified Flatpak/Snap badges.
+- Productive UI: collapsible control rail, responsive multi-column layout, script inspector modal, shareable setup URLs, JSON profile import/export, and distro-aware context.
+- Keyboard-first flow: Vim (`hjkl`)/arrow navigation, `/` search focus, `s` share URL, `[` rail toggle, and `Tab` script inspector.
 - PWA support with network-first service worker for resilient loading.
 
 
@@ -153,8 +153,8 @@ docker run -p 3000:3000 \
 <summary><h3>Tech Stack</h3></summary>
 
 - Core: [Next.js](https://nextjs.org/) 16 (App Router), [React](https://react.dev/) 19, [TypeScript](https://www.typescriptlang.org/)
-- UI: [Tailwind CSS](https://tailwindcss.com/) 4, [Framer Motion](https://www.framer.com/motion/), [GSAP](https://gsap.com/), [Lucide React](https://lucide.dev/)
-- Testing: [Vitest](https://vitest.dev/)
+- UI: [Tailwind CSS](https://tailwindcss.com/) 4, [Lucide React](https://lucide.dev/)
+- Verification & Testing: [Vitest](https://vitest.dev/), `bash -n` syntax checks, live upstream package index verifier (`scripts/verify-packages.mts`)
 
 </details>
 
@@ -168,8 +168,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
 
 ### Completed
 - [x] Multi-distro support (Ubuntu, Debian, Arch, Fedora, openSUSE)
+- [x] Fedora RPM Fusion support with opt-in repo setup toggle
 - [x] Nix, Flatpak & Snap universal package support
-- [x] 180+ applications across 15 categories
+- [x] 210+ applications across 16 categories
+- [x] Automated upstream package index verifier (`npm run verify:pkgs`)
 - [x] Smart script generation with error handling
 - [x] Dark / Light theme toggle with smooth animations
 - [x] Copy command & Download script
@@ -183,19 +185,15 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
 - [x] Homebrew support (macOS + Linux)
 - [x] PWA support for offline use
 - [x] Nix configuration.nix download with unfree package detection
-
-
-
+- [x] Share configurations via URL & JSON profile import/export
 
 ### Planned
 
 - [ ] Winget support (Windows)
-- [ ] Custom presets / profiles
-- [ ] Share configurations via URL
+- [ ] Built-in curated starter presets
 - [ ] More distros (FreeBSD, Gentoo, Void, Alpine)
 - [ ] i18n / Multi-language support
 - [ ] Companion CLI tool
-- [ ] Expand application catalog (200+)
 - [ ] Dotfiles integration
 - [ ] Declarative NixOS options support (programs.*) [Issue #36]
 

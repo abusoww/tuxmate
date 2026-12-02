@@ -24,6 +24,3 @@ npm-debug.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
-
-# local notes
-AGENT.md
