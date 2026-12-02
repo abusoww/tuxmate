@@ -1,0 +1,10 @@
+{
+  "packages": [
+    "VirtualBox",
+    "discord",
+    "ffmpeg",
+    "kodi",
+    "steam",
+    "telegram-desktop"
+  ]
+}

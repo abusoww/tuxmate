@@ -29,7 +29,6 @@ export function getUniversalPackages(selectedAppIds: Set<string>, target: Univer
 }
 
 export function generateUniversalScript(selectedAppIds: Set<string>, distroId?: DistroId): string {
-    let script = '';
     const npmPkgs = getUniversalPackages(selectedAppIds, 'npm', distroId);
     const scriptPkgs = getUniversalPackages(selectedAppIds, 'script', distroId);
 
@@ -37,15 +36,60 @@ export function generateUniversalScript(selectedAppIds: Set<string>, distroId?: 
         return '';
     }
 
+    const blocks: string[] = [];
+
     if (npmPkgs.length > 0) {
-        script += `if command -v npm >/dev/null 2>&1; then\\n    info "Installing Node.js (npm) packages..."\\n${npmPkgs.map(p => `    with_retry npm install -g ${escapeShellString(p.pkg)}`).join('\\n')}\\nelse\\n    warn "npm is not installed. Skipping: ${npmPkgs.map(p => escapeShellString(p.app.name)).join(', ')}"\\nfi\\n\\n`;
+        const npmLines = npmPkgs.map(({ app, pkg }) => {
+            const safeName = escapeShellString(app.name);
+            const safePkg = escapeShellString(pkg);
+            return [
+                '    CURRENT=$((CURRENT + 1))',
+                `    if with_retry npm install -g "${safePkg}"; then`,
+                `        success "${safeName}"`,
+                `        SUCCEEDED+=("${safeName}")`,
+                '    else',
+                `        error "${safeName}"`,
+                `        FAILED+=("${safeName}")`,
+                '    fi',
+            ].join('\n');
+        }).join('\n');
+
+        const skipLines = npmPkgs.map(({ app }) => {
+            const safeName = escapeShellString(app.name);
+            return `    CURRENT=$((CURRENT + 1))\n    skip "${safeName}" "npm not installed"\n    SKIPPED+=("${safeName}")`;
+        }).join('\n');
+
+        blocks.push(
+`if command -v npm >/dev/null 2>&1; then
+    info "Installing global npm packages..."
+${npmLines}
+else
+    warn "npm is not installed; skipping npm packages."
+${skipLines}
+fi`
+        );
     }
 
     if (scriptPkgs.length > 0) {
-        script += `info "Running custom install scripts..."\\n${scriptPkgs.map(p => `info "Running script for ${escapeShellString(p.app.name)}..."\\n${p.pkg}`).join('\\n')}\\n\\n`;
+        const scriptLines = scriptPkgs.map(({ app, pkg }) => {
+            const safeName = escapeShellString(app.name);
+            return [
+                'CURRENT=$((CURRENT + 1))',
+                `info "Running installer for ${safeName}..."`,
+                `if ( ${pkg} ); then`,
+                `    success "${safeName}"`,
+                `    SUCCEEDED+=("${safeName}")`,
+                'else',
+                `    error "${safeName}"`,
+                `    FAILED+=("${safeName}")`,
+                'fi',
+            ].join('\n');
+        }).join('\n');
+
+        blocks.push(scriptLines);
     }
 
-    return script;
+    return blocks.join('\n\n') + '\n';
 }
 
 export function generateAsciiHeader(distroName: string, pkgCount: number): string {
@@ -78,14 +122,13 @@ umask 077
 }
 
 export function generateSharedUtils(distroName: string, total: number): string {
+    const safeTotal = Math.max(total, 1);
     return `# ---------------------------------------------------------------------------
 #  Logging & Colors
 # ---------------------------------------------------------------------------
 
 LOG="/tmp/tuxmate-${distroName.toLowerCase().replace(/\s+/g, '-')}-$(date +%Y%m%d-%H%M%S).log"
-# Save original stdout to FD 3
 exec 3>&1
-# Redirect script's stdout & stderr to the log file to keep TTY clean
 exec > "$LOG" 2>&1
 
 if [ -t 3 ]; then
@@ -95,7 +138,6 @@ else
     RED='' GREEN='' YELLOW='' BLUE='' CYAN='' BOLD='' DIM='' NC=''
 fi
 
-# Print visually to FD 3 (the user's terminal)
 info()    { echo -e "\${BLUE}::\${NC} $1" >&3; echo ":: $1"; }
 success() {
     if [ -n "\${2:-}" ]; then
@@ -117,6 +159,7 @@ skip()    {
 trap 'printf "\\n" >&3; warn "Cancelled by user"; print_summary; exit 130' INT
 
 TOTAL=${total}
+SAFE_TOTAL=${safeTotal}
 CURRENT=0
 FAILED=()
 SUCCEEDED=()
@@ -128,21 +171,21 @@ animate_progress() {
     local start=$(date +%s)
     local spinstr='|/-\\'
     local spin_idx=0
-    
+
     while kill -0 $pid 2>/dev/null; do
         local elapsed=$(($(date +%s) - start))
-        local percent=$((CURRENT * 100 / TOTAL))
+        local percent=$((CURRENT * 100 / SAFE_TOTAL))
         local filled=$((percent / 5))
         local empty=$((20 - filled))
-        
+
         local hash="####################"
         local dash="--------------------"
         local bar="\${CYAN}\${hash:0:filled}\${NC}\${dash:0:empty}"
         local spin_char="\${spinstr:$spin_idx:1}"
         spin_idx=$(( (spin_idx + 1) % 4 ))
-        
+
         printf "\\r\\033[K[%b] %3d%% (%d/%d) \${BOLD}%s\${NC} [%c] %ds" "$bar" "$percent" "$CURRENT" "$TOTAL" "$name" "$spin_char" "$elapsed" >&3
-        
+
         sleep 0.1
     done
     wait $pid

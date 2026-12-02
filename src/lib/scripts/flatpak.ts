@@ -1,7 +1,7 @@
 import { generateAsciiHeader, generateSharedUtils, escapeShellString, type PackageInfo } from './shared';
 
-export function generateFlatpakScript(packages: PackageInfo[]): string {
-    return generateAsciiHeader('Flatpak', packages.length) + generateSharedUtils('flatpak', packages.length) + `
+export function generateFlatpakScript(packages: PackageInfo[], totalCount = packages.length): string {
+    return generateAsciiHeader('Flatpak', totalCount) + generateSharedUtils('flatpak', totalCount) + `
 is_installed() { flatpak list --app --columns=application 2>/dev/null | grep -Fxq "$1"; }
 
 install_pkg() {
@@ -39,12 +39,11 @@ command -v flatpak &>/dev/null || {
     exit 1
 }
 
-# We only ask for sudo if we need to add the repo, since user flatpak installs generally don't need root
 if ! flatpak remotes 2>/dev/null | grep -q flathub; then
     info "Caching sudo credentials to add Flathub..."
     sudo -v || exit 1
     while true; do sudo -n true; sleep 60; kill -0 "$$" || exit; done 2>/dev/null &
-    
+
     info "Adding Flathub..."
     flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo >/dev/null 2>&1
     success "Flathub added"
@@ -58,6 +57,6 @@ ${packages.map(({ app, pkg }) => `install_pkg "${escapeShellString(app.name)}" "
 
 print_summary
 echo >&3
-info "Restart session for new apps to appear in menu." >&3
+info "Restart session for new apps to appear in menu."
 `;
 }

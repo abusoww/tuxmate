@@ -1,7 +1,7 @@
 import { generateAsciiHeader, generateSharedUtils, escapeShellString, type PackageInfo } from './shared';
 
-export function generateHomebrewScript(packages: PackageInfo[]): string {
-    return generateAsciiHeader('Homebrew', packages.length) + generateSharedUtils('homebrew', packages.length) + `
+export function generateHomebrewScript(packages: PackageInfo[], totalCount = packages.length): string {
+    return generateAsciiHeader('Homebrew', totalCount) + generateSharedUtils('homebrew', totalCount) + `
 export HOMEBREW_NO_AUTO_UPDATE=1
 
 IS_MACOS=false
@@ -59,7 +59,6 @@ install_pkg() {
 
 # ---------------------------------------------------------------------------
 
-# PATH is reset above, so load Homebrew from its default prefixes
 for brew_bin in /opt/homebrew/bin/brew /usr/local/bin/brew /home/linuxbrew/.linuxbrew/bin/brew "$HOME/.linuxbrew/bin/brew"; do
     if [ -x "$brew_bin" ]; then
         eval "$("$brew_bin" shellenv)"
@@ -73,9 +72,9 @@ command -v brew &>/dev/null || {
 }
 
 if [ "$IS_MACOS" = true ]; then
-    info "Detected macOS" >&3
+    info "Detected macOS"
 else
-    info "Detected Linux (casks will be skipped)" >&3
+    info "Detected Linux (casks will be skipped)"
 fi
 
 info "Updating Homebrew..."

@@ -1,7 +1,7 @@
 import { generateAsciiHeader, generateSharedUtils, escapeShellString, type PackageInfo } from './shared';
 
-export function generateOpenSUSEScript(packages: PackageInfo[]): string {
-    return generateAsciiHeader('openSUSE', packages.length) + generateSharedUtils('opensuse', packages.length) + `
+export function generateOpenSUSEScript(packages: PackageInfo[], totalCount = packages.length): string {
+    return generateAsciiHeader('openSUSE', totalCount) + generateSharedUtils('opensuse', totalCount) + `
 is_installed() { rpm -q "$1" &>/dev/null; }
 
 install_pkg() {

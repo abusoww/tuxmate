@@ -1,7 +1,7 @@
 import { generateAsciiHeader, generateSharedUtils, escapeShellString, type PackageInfo } from './shared';
 
-export function generateUbuntuScript(packages: PackageInfo[]): string {
-    return generateAsciiHeader('Ubuntu', packages.length) + generateSharedUtils('ubuntu', packages.length) + `
+export function generateUbuntuScript(packages: PackageInfo[], totalCount = packages.length): string {
+    return generateAsciiHeader('Ubuntu', totalCount) + generateSharedUtils('ubuntu', totalCount) + `
 export DEBIAN_FRONTEND=noninteractive
 
 is_installed() { dpkg -l "$1" 2>/dev/null | grep -q "^ii"; }
@@ -29,7 +29,7 @@ install_pkg() {
     else
         printf "\\r\\033[K" >&3
         if tail -n 50 "$LOG" | grep -q "unmet dependencies"; then
-            warn "Fixing dependencies for $name..." >&3
+            warn "Fixing dependencies for $name..."
             if sudo apt-get -o DPkg::Lock::Timeout=60 --fix-broken install -y >/dev/null 2>&1; then
                 sudo apt-get -o DPkg::Lock::Timeout=60 install -y "$pkg" &
                 if animate_progress "$name (retry)" $!; then
@@ -54,6 +54,11 @@ sudo -v || exit 1
 while true; do sudo -n true; sleep 60; kill -0 "$$" || exit; done 2>/dev/null &
 
 sudo dpkg --configure -a >/dev/null 2>&1 || true
+
+if command -v add-apt-repository &>/dev/null; then
+    sudo add-apt-repository -y universe >/dev/null 2>&1 || true
+    sudo add-apt-repository -y multiverse >/dev/null 2>&1 || true
+fi
 
 info "Updating package lists..."
 with_retry sudo apt-get -o DPkg::Lock::Timeout=60 update -qq &
