@@ -176,7 +176,7 @@
       "homebrew": "--cask free-download-manager",
       "flatpak": "org.freedownloadmanager.Manager"
     },
-    "unavailableReason": "Not in official repos. Use [Flatpak version](https://flathub.org/en/apps/org.freedownloadmanager.Manager) or see [the official website](https://www.freedownloadmanager.org/) or  for other methods.",
+    "unavailableReason": "Download directly from [freedownloadmanager.org](https://www.freedownloadmanager.org/).",
     "icon": {
       "type": "url",
       "url": "https://hexmos.com/freedevtools/svg_icons/reader/free_download_manager.svg"

@@ -111,12 +111,15 @@
       "flatpak": "org.torproject.torbrowser-launcher",
       "homebrew": "--cask tor-browser"
     },
-    "unavailableReason": "Debian requires editing /etc/apt/sources.list adding \"contrib\" to the end of the line that starts with \"deb\" or \"deb-src\" and `sudo apt update` before installing `sudo apt install -y torbrowser-launcher`. Or just download from [torproject.org](https://www.torproject.org/download/).",
+    "unavailableReason": "Download directly from [torproject.org](https://www.torproject.org/download/).",
     "icon": {
       "type": "iconify",
       "set": "simple-icons",
       "name": "torbrowser",
       "color": "#7D4698"
+    },
+    "unavailableReasons": {
+      "debian": "Enable `contrib` in `/etc/apt/sources.list`, run `sudo apt update`, then `sudo apt install -y torbrowser-launcher`."
     }
   },
   {
@@ -130,7 +133,7 @@
       "flatpak": "com.google.Chrome",
       "homebrew": "--cask google-chrome"
     },
-    "unavailableReason": "Not in official repos for Debian/Ubuntu due to licensing. Install via [Flatpak](https://flathub.org/apps/com.google.Chrome), or download the .deb/.rpm directly from [google.com/chrome](https://www.google.com/chrome/).",
+    "unavailableReason": "Not in official Linux repositories due to proprietary licensing. Download from [google.com/chrome](https://www.google.com/chrome/).",
     "icon": {
       "type": "iconify",
       "set": "logos",
@@ -354,7 +357,7 @@
       "homebrew": "--cask microsoft-edge",
       "flatpak": "com.microsoft.Edge"
     },
-    "unavailableReason": "Not in most official repos. Use [Flatpak](https://flathub.org/en/apps/com.microsoft.Edge) or download the .deb from [microsoft.com](https://www.microsoft.com/en-us/edge/)",
+    "unavailableReason": "Not in official Linux repositories. Download official packages from [microsoft.com/edge](https://www.microsoft.com/en-us/edge/).",
     "icon": {
       "type": "iconify",
       "set": "logos",

@@ -123,7 +123,7 @@ export function HowItWorks() {
                                 <strong className="text-[var(--text-secondary)]">Shareable setups & JSON profiles:</strong> Press <kbd className="px-1.5 py-0.5 bg-[var(--bg-secondary)] border border-[var(--border-primary)] rounded text-xs font-mono text-[var(--text-primary)]">s</kbd> to copy a shareable setup link, or export/import <code className="font-mono text-xs text-[var(--text-primary)]">.json</code> profiles from the Command bar.
                             </li>
                             <li>
-                                <strong className="text-[var(--text-secondary)]">Official-first mappings:</strong> Every package target is verified against live upstream indexes — zero untrusted PPAs or COPRs.
+                                <strong className="text-[var(--text-secondary)]">Official-first mappings:</strong> Every package target is verified against live upstream indexes with zero untrusted PPAs or COPRs.
                             </li>
                             <li>
                                 <strong className="text-[var(--text-secondary)]">Arch AUR & Fedora RPM Fusion:</strong> AUR packages (<code className="font-mono text-xs text-[var(--text-primary)]">yay</code>/<code className="font-mono text-xs text-[var(--text-primary)]">paru</code>) and Fedora RPM Fusion packages are explicitly badged, with toggles if you already have them configured.

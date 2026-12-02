@@ -212,7 +212,7 @@
       "snap": "handbrake-jz",
       "homebrew": "handbrake"
     },
-    "unavailableReason": "HandBrake is not in official Fedora repos. Use [Flatpak](https://flathub.org/apps/details/fr.handbrake.ghb) or [Snap](https://snapcraft.io/handbrake-jz) instead.",
+    "unavailableReason": "Download directly from [handbrake.fr](https://handbrake.fr/downloads.php).",
     "icon": {
       "type": "iconify",
       "set": "mdi",
@@ -312,7 +312,7 @@
       "nix": "parabolic",
       "flatpak": "org.nickvision.tubeconverter"
     },
-    "unavailableReason": "Not in most official repos. Use [Flatpak](https://flathub.org/apps/org.nickvision.tubeconverter) or [Snap](https://snapcraft.io/tube-converter).",
+    "unavailableReason": "See [github.com/NickvisionApps/Parabolic](https://github.com/NickvisionApps/Parabolic) for official builds.",
     "icon": {
       "type": "url",
       "url": "https://dl.flathub.org/media/org/nickvision/tubeconverter/fdcc995607100afabed728e47cfd5d99/icons/128x128/org.nickvision.tubeconverter.png"

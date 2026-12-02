@@ -36,7 +36,7 @@
       "snap": "node --classic",
       "homebrew": "node"
     },
-    "unavailableReason": "Node.js is not available as a Flatpak or Snap.",
+    "unavailableReason": "Runtime package, not available as a Flatpak.",
     "icon": {
       "type": "iconify",
       "set": "simple-icons",
@@ -80,12 +80,16 @@
       "snap": "rustup --classic",
       "homebrew": "rust"
     },
-    "unavailableReason": "Install via [rustup.rs](https://rustup.rs) on Ubuntu and Debian.",
+    "unavailableReason": "System toolchain; install directly via [rustup.rs](https://rustup.rs).",
     "icon": {
       "type": "iconify",
       "set": "simple-icons",
       "name": "rust",
       "color": "#F74C00"
+    },
+    "unavailableReasons": {
+      "ubuntu": "Install the latest Rust toolchain directly via [rustup.rs](https://rustup.rs).",
+      "debian": "Install the latest Rust toolchain directly via [rustup.rs](https://rustup.rs)."
     }
   },
   {
@@ -103,7 +107,7 @@
       "snap": "ruby --classic",
       "homebrew": "ruby"
     },
-    "unavailableReason": "Ruby is a system package and not available via Flatpak or Snap.",
+    "unavailableReason": "Runtime package, not available as a Flatpak.",
     "icon": {
       "type": "iconify",
       "set": "simple-icons",
@@ -147,7 +151,7 @@
       "nix": "openjdk",
       "homebrew": "openjdk"
     },
-    "unavailableReason": "System package — not available via Flatpak or Snap. Debian 12 (Bookworm) only has OpenJDK 17: `sudo apt install -y openjdk-17-jdk`. Debian 13 (Trixie) has OpenJDK 21 and 25: `sudo apt install -y openjdk-21-jdk`. Ubuntu 24.04 has versions 8, 11, 17, 21, and 25 available.",
+    "unavailableReason": "System JDK package, not available via Flatpak or Snap.",
     "icon": {
       "type": "iconify",
       "set": "simple-icons",

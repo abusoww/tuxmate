@@ -145,7 +145,7 @@
       "snap": "arduino",
       "homebrew": "--cask arduino-ide"
     },
-    "unavailableReason": "Arduino IDE is not in official openSUSE repos. Use [Flatpak](https://flathub.org/en/apps/cc.arduino.IDE2) or [Snap](https://snapcraft.io/arduino) instead.",
+    "unavailableReason": "Download directly from [arduino.cc/en/software](https://www.arduino.cc/en/software).",
     "icon": {
       "type": "iconify",
       "set": "simple-icons",
@@ -276,12 +276,16 @@
       "snap": "helix --classic",
       "homebrew": "helix"
     },
-    "unavailableReason": "Not in official Debian/Ubuntu repos. For Ubuntu, add the PPA: `sudo add-apt-repository ppa:maveonair/helix-editor && sudo apt update && sudo apt install helix`. For Debian, download .deb from [GitHub releases](https://github.com/helix-editor/helix/releases).",
+    "unavailableReason": "Download release builds from [GitHub releases](https://github.com/helix-editor/helix/releases).",
     "icon": {
       "type": "iconify",
       "set": "mdi",
       "name": "dna",
       "color": "#4E2F7F"
+    },
+    "unavailableReasons": {
+      "ubuntu": "Not in official Ubuntu repos. Add the community PPA (`sudo add-apt-repository ppa:maveonair/helix-editor`) or download from [GitHub releases](https://github.com/helix-editor/helix/releases).",
+      "debian": "Not in official Debian repos. Download a release build from [GitHub releases](https://github.com/helix-editor/helix/releases)."
     }
   },
   {

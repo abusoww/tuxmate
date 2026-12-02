@@ -5,7 +5,8 @@ import { useState, useCallback, useRef, useEffect } from 'react';
 export interface TooltipState {
     content: string;
     x: number;
-    y: number;
+    top: number;
+    bottom: number;
 }
 
 export function useTooltip() {
@@ -37,7 +38,7 @@ export function useTooltip() {
             if (!isOverTrigger.current && !isOverTooltip.current) {
                 setTooltip(null);
             }
-        }, 90);
+        }, 150);
     }, [cancel]);
 
     const show = useCallback((content: string, e: React.MouseEvent) => {
@@ -47,15 +48,16 @@ export function useTooltip() {
         cancel();
 
         const rect = target.getBoundingClientRect();
-        const clientX = e.clientX;
+        const anchorX = rect.left + rect.width / 2;
 
         showTimeout.current = setTimeout(() => {
             setTooltip({
                 content,
-                x: clientX,
-                y: rect.top,
+                x: anchorX,
+                top: rect.top,
+                bottom: rect.bottom,
             });
-        }, 320);
+        }, 160);
     }, [cancel]);
 
     const hide = useCallback(() => {

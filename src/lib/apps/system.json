@@ -270,7 +270,7 @@
       "type": "iconify",
       "set": "mdi",
       "name": "monitor-dashboard",
-      "color": "#FFFFFF"
+      "color": "#38BDF8"
     }
   },
   {
@@ -285,10 +285,12 @@
       "nix": "fsearch",
       "flatpak": "io.github.cboxdoerfer.FSearch"
     },
-    "unavailableReason": "Not in Fedora official repos. Available via [COPR](https://copr.fedorainfracloud.org/coprs/cboxdoerfer/fsearch/) but may have dependency issues on Fedora 41+.",
     "icon": {
       "type": "url",
       "url": "https://dl.flathub.org/media/io/github/cboxdoerfer.FSearch/5dfcd05a3d0147745dccd8477b238210/icons/128x128/io.github.cboxdoerfer.FSearch.png"
+    },
+    "unavailableReasons": {
+      "fedora": "Not in official Fedora repos. A third-party [COPR](https://copr.fedorainfracloud.org/coprs/cboxdoerfer/fsearch/) exists."
     }
   },
   {
@@ -335,7 +337,7 @@
       "flatpak": "io.missioncenter.MissionCenter",
       "snap": "mission-center"
     },
-    "unavailableReason": "Not in most official repos. Use [Flatpak](https://flathub.org/apps/io.github.MissionCenter.MissionCenter) or see [Mission Center](https://gitlab.com/mission-center-devs/mission-center/) for more information.",
+    "unavailableReason": "See [Mission Center](https://gitlab.com/mission-center-devs/mission-center/) for installation methods.",
     "icon": {
       "type": "url",
       "url": "https://gitlab.com/mission-center-devs/mission-center/-/raw/main/data/icons/hicolor/scalable/apps/io.missioncenter.MissionCenter.svg"
@@ -353,10 +355,14 @@
       "nix": "openrgb",
       "flatpak": "org.openrgb.OpenRGB"
     },
-    "unavailableReason": "Not in available in Snap. Use the [Flatpak version](https://flathub.org/en/apps/org.openrgb.OpenRGB) instead. Available on Debian 14/Sid and Ubuntu 25.11 or later Official repos as `openrgb`",
+    "unavailableReason": "Download directly from [openrgb.org](https://openrgb.org/).",
     "icon": {
       "type": "url",
       "url": "https://avatars.githubusercontent.com/u/1051772?s=48&v=4"
+    },
+    "unavailableReasons": {
+      "ubuntu": "Available in newer Ubuntu releases as `openrgb`, or download from [openrgb.org](https://openrgb.org/).",
+      "debian": "Available in Debian Sid as `openrgb`, or download from [openrgb.org](https://openrgb.org/)."
     }
   }
 ]
