@@ -1,5 +1,3 @@
-// Command bar components
-
 export { CommandFooter } from './CommandFooter';
-export { AurPopover } from './AurPopover';
-export { ShortcutsBar } from './ShortcutsBar';
+export { CommandDrawer } from './CommandDrawer';
+export { DistroRepoOptions } from './DistroRepoOptions';

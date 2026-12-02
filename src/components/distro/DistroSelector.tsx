@@ -3,13 +3,17 @@
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown } from 'lucide-react';
-import { distros, type DistroId } from '@/lib/data';
+import { distros, apps, isAppAvailable, type DistroId } from '@/lib/data';
 import { analytics } from '@/lib/analytics';
 import { DistroIcon } from './DistroIcon';
 
+const DISTRO_COUNTS: Record<DistroId, number> = Object.fromEntries(
+    distros.map(d => [d.id, apps.filter(a => isAppAvailable(a, d.id)).length])
+) as Record<DistroId, number>;
+
 export function DistroSelector({
     selectedDistro,
-    onSelect
+    onSelect,
 }: {
     selectedDistro: DistroId;
     onSelect: (id: DistroId) => void;
@@ -30,70 +34,70 @@ export function DistroSelector({
             const rect = buttonRef.current.getBoundingClientRect();
             setDropdownPos({
                 top: rect.bottom + 8,
-                right: window.innerWidth - rect.right,
+                right: Math.max(12, window.innerWidth - rect.right),
             });
         }
     }, [isOpen]);
 
-    const handleOpen = () => {
-        setIsOpen(!isOpen);
-    };
+    useEffect(() => {
+        if (!isOpen) return;
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') setIsOpen(false);
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [isOpen]);
 
     const dropdown = isOpen && mounted ? (
         <>
             <div
                 onClick={() => setIsOpen(false)}
-                className="backdrop-blur-[2px]"
-                style={{
-                    position: 'fixed',
-                    inset: 0,
-                    zIndex: 99998,
-                    background: 'rgba(0,0,0,0.05)',
-                }}
+                className="fixed inset-0 z-[9998] bg-black/15 backdrop-blur-[1px]"
             />
             <div
-                className="distro-dropdown bg-[var(--bg-secondary)] border-l-4 rounded-md"
+                role="listbox"
+                aria-label="Distributions"
+                className="fixed z-[9999] min-w-[235px] py-1.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-primary)] border-l-4 shadow-2xl dropdown-spring overflow-hidden"
                 style={{
-                    position: 'fixed',
                     top: dropdownPos.top,
                     right: dropdownPos.right,
-                    zIndex: 99999,
                     borderLeftColor: currentDistro?.color || 'var(--accent)',
-                    padding: '8px 0',
-                    minWidth: '220px',
-                    boxShadow: '0 8px 32px rgba(0,0,0,0.2)',
-                    transformOrigin: 'top right',
-                    animation: 'distroDropdownOpen 0.25s ease-out',
                 }}
             >
-                <div>
-                    {distros.map((distro, i) => (
+                {distros.map((distro, i) => {
+                    const active = selectedDistro === distro.id;
+                    return (
                         <button
                             key={distro.id}
-                            onClick={() => { onSelect(distro.id); setIsOpen(false); analytics.distroSelected(distro.name); }}
-                            className={`group w-full flex items-center gap-3 py-3 px-4 cursor-pointer text-left transition-colors duration-100 ${selectedDistro === distro.id
-                                ? 'border-l-2 -ml-[2px] pl-[18px]'
-                                : 'hover:bg-[var(--bg-hover)]'
-                                }`}
+                            type="button"
+                            role="option"
+                            aria-selected={active}
+                            onClick={() => {
+                                onSelect(distro.id);
+                                setIsOpen(false);
+                                analytics.distroSelected(distro.name);
+                            }}
+                            className={`w-full flex items-center gap-3 py-2.5 px-4 text-left text-sm transition-colors duration-150 ${
+                                active ? 'font-semibold text-[var(--text-primary)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
+                            }`}
                             style={{
-                                animation: `distroItemSlide 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) ${i * 0.03}s both`,
-                                backgroundColor: selectedDistro === distro.id ? `color-mix(in srgb, ${distro.color}, transparent 85%)` : undefined,
-                                borderColor: selectedDistro === distro.id ? distro.color : undefined
+                                animation: `distroItemSlide 0.28s cubic-bezier(0.16, 1, 0.3, 1) ${i * 22}ms both`,
+                                backgroundColor: active ? `color-mix(in srgb, ${distro.color}, transparent 85%)` : undefined,
                             }}
                         >
-                            <div className="w-6 h-6 flex items-center justify-center">
-                                <DistroIcon url={distro.iconUrl} name={distro.name} size={22} />
-                            </div>
-                            <span className={`flex-1 text-[15px] ${selectedDistro === distro.id
-                                ? 'text-[var(--text-primary)] font-medium'
-                                : 'text-[var(--text-secondary)]'
-                                }`}>{distro.name}</span>
-                            {selectedDistro === distro.id && (
-                                <Check className="w-5 h-5" style={{ color: distro.color }} strokeWidth={2.5} />
+                            <DistroIcon url={distro.iconUrl} name={distro.name} size={19} />
+                            <span className="flex-1">{distro.name}</span>
+                            <span className="text-[11px] font-mono text-[var(--text-muted)]">
+                                {DISTRO_COUNTS[distro.id]}
+                            </span>
+                            {active ? (
+                                <Check className="w-4 h-4 shrink-0" style={{ color: distro.color }} strokeWidth={2.5} />
+                            ) : (
+                                <span className="w-4 shrink-0" />
                             )}
                         </button>
-                    ))}
-                </div>
+                    );
+                })}
             </div>
         </>
     ) : null;
@@ -102,20 +106,17 @@ export function DistroSelector({
         <>
             <button
                 ref={buttonRef}
-                onClick={handleOpen}
+                type="button"
+                onClick={() => setIsOpen(prev => !prev)}
                 aria-haspopup="listbox"
                 aria-expanded={isOpen}
                 aria-label={`Select distribution, current: ${currentDistro?.name}`}
-                className={`group flex items-center gap-2.5 h-10 pl-3 pr-3.5 border-l-4 bg-[var(--bg-secondary)] rounded-md transition-all duration-150 ${isOpen ? 'bg-[var(--bg-tertiary)]' : 'hover:bg-[var(--bg-hover)]'}`}
-                style={{
-                    borderColor: currentDistro?.color || 'var(--accent)'
-                }}
+                className="inline-flex items-center gap-2.5 h-9 pl-3 pr-3 border border-[var(--border-primary)] border-l-4 bg-[var(--bg-secondary)] hover:bg-[var(--bg-hover)] rounded-lg text-sm font-medium text-[var(--text-primary)] transition-all duration-150 active:scale-[0.98]"
+                style={{ borderLeftColor: currentDistro?.color || 'var(--accent)' }}
             >
-                <div className="w-6 h-6 flex items-center justify-center">
-                    <DistroIcon url={currentDistro?.iconUrl || ''} name={currentDistro?.name || ''} size={20} />
-                </div>
-                <span className="text-[15px] font-medium text-[var(--text-primary)]">{currentDistro?.name}</span>
-                <ChevronDown className={`w-4 h-4 text-[var(--text-muted)] transition-transform duration-150 ${isOpen ? 'rotate-180' : ''}`} />
+                <DistroIcon url={currentDistro?.iconUrl || ''} name={currentDistro?.name || ''} size={18} />
+                <span>{currentDistro?.name}</span>
+                <ChevronDown className={`w-4 h-4 text-[var(--text-muted)] chevron-spring ${isOpen ? 'rotate-180' : ''}`} />
             </button>
             {mounted && typeof document !== 'undefined' && createPortal(dropdown, document.body)}
         </>

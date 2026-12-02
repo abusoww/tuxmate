@@ -22,32 +22,26 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "TuxMate - LINUX BULK APP INSTALLER",
-  description: "TuxMate helps you generate terminal commands to install your favorite apps on any Linux distribution. Select your distro, pick your apps, and get your install command.",
+  title: "TuxMate — Linux Bulk App Installer",
+  description: "Generate inspectable cross-distro install commands and shell scripts for 210+ Linux applications across Ubuntu, Debian, Arch, Fedora, openSUSE, NixOS, Flatpak, Snap, and Homebrew.",
   openGraph: {
-    title: "TuxMate - Linux Bulk App Installer",
-    description: "Generate install commands for 180+ apps on Ubuntu, Debian, Arch, Fedora, and more.",
+    title: "TuxMate — Linux Bulk App Installer",
+    description: "Generate inspectable install commands and scripts for 210+ apps across 9 Linux package ecosystems.",
     type: "website",
-    url: "https://tuxmate.com",
+    url: "https://tuxmate.abusov.com",
   },
   twitter: {
     card: "summary_large_image",
-    title: "TuxMate - Linux Bulk App Installer",
-    description: "Generate install commands for 180+ apps on any Linux distro.",
+    title: "TuxMate — Linux Bulk App Installer",
+    description: "Generate inspectable install commands and scripts for 210+ apps across 9 Linux package ecosystems.",
   },
 };
 
-// Script to run before React hydrates to prevent theme flash
 const themeScript = `
   (function() {
     try {
       var theme = localStorage.getItem('theme');
-      var isDark = false;
-      if (theme) {
-        isDark = theme === 'dark';
-      } else {
-        isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      }
+      var isDark = theme ? theme === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
       if (!isDark) {
         document.documentElement.classList.add('light');
       }
@@ -66,25 +60,19 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        {/* PWA manifest and meta tags */}
         <link rel="manifest" href="/manifest.json" />
-        <meta name="theme-color" content="#8B5CF6" />
+        <meta name="theme-color" content="#262522" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <link rel="apple-touch-icon" href="/icon-192.png" />
 
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
 
-        {/* Register service worker for offline support */}
         <script dangerouslySetInnerHTML={{
           __html: `
           if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-              navigator.serviceWorker.register('/sw.js').then(function(reg) {
-                console.log('SW registered:', reg.scope);
-              }).catch(function(err) {
-                console.log('SW registration failed:', err);
-              });
+              navigator.serviceWorker.register('/sw.js').catch(function() {});
             });
           }
         `}} />
