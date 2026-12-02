@@ -1,7 +1,7 @@
 <!-- markdownlint-disable MD041 -->
 
 <div align="center">
-  <h1><a href="https://tuxmate.abusov.com/"><img alt="TuxMate" src="TUXMATE.png" width=600/></a></h1>
+  <h1><a href="https://tuxmate.abusov.com/"><img alt="TuxMate" src="TUXMATE.png" width="600" /></a></h1>
 
 ![Linux](https://img.shields.io/badge/Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black)
 ![Website](https://img.shields.io/website?url=https://tuxmate.abusov.com&style=for-the-badge)
@@ -13,44 +13,30 @@
 </div>
 
 <div align="center">
-  <h2>🐧 The only Mate you need for setup</h2>
-  <p><strong>TuxMate is a cross-distro install command generator built for real Linux workflows.</strong></p>
-  <p>Choose apps once, generate inspectable commands/scripts for your distro, and run only what you understand.</p>
+  <h2>The bulk package command and script generator for Linux</h2>
+  <p><strong>Select applications once and generate inspectable install commands or shell scripts for your distribution.</strong></p>
 </div>
 
-> [!NOTE]
-> Package mappings are verified against official distro registries and reviewed under strict contribution rules. Repositories evolve over time, so some entries can become outdated or unavailable later. If you spot an issue, please report it so we can fix it quickly.
-
-> [!WARNING]
-> Security notice: TuxMate is a command generator (a wrapper around install logic), not a background installer. You copy and run commands yourself, so always inspect the generated command/script in the UI before executing. Downloadable scripts are produced with strict project rules, but no automation tool can replace user review. Confirm package names, flags, and targets for your distro before execution, and proceed at your own risk.
-
-
-
+> [!IMPORTANT]
+> TuxMate generates terminal commands and standalone shell scripts; nothing runs on your machine until you execute it yourself. Package targets are verified against live upstream indexes, but you should always inspect the generated one-liner or full `.sh` script in the preview drawer (`Tab`) before running it.
 
 <div align="center">
 
-## Supported Package Managers
+## Supported Package Ecosystems
 
-[Ubuntu (apt)](https://packages.ubuntu.com/) · [Debian (apt)](https://packages.debian.org/) · [Arch (pacman)](https://archlinux.org/packages/) · [AUR](https://aur.archlinux.org/) · [Fedora (dnf)](https://packages.fedoraproject.org/) · [openSUSE (zypper)](https://software.opensuse.org/) · [Nix (nixpkgs)](https://search.nixos.org/packages) · [Flatpak (Flathub)](https://flathub.org/) · [Snap (Snapcraft)](https://snapcraft.io/) · [Homebrew](https://formulae.brew.sh/)
+[Ubuntu (apt)](https://packages.ubuntu.com/) · [Debian (apt)](https://packages.debian.org/) · [Arch (pacman)](https://archlinux.org/packages/) · [AUR](https://aur.archlinux.org/) · [Fedora (dnf + RPM Fusion)](https://packages.fedoraproject.org/) · [openSUSE (zypper)](https://software.opensuse.org/) · [NixOS (nixpkgs)](https://search.nixos.org/packages) · [Flatpak (Flathub)](https://flathub.org/) · [Snap (Snapcraft)](https://snapcraft.io/) · [Homebrew](https://formulae.brew.sh/)
 
 </div>
 
 ## Features
 
-- Cross-distro generation: apt (Ubuntu/Debian), pacman + AUR helpers (yay/paru), dnf + RPM Fusion (Fedora), zypper (openSUSE), nix config output, Flatpak, Snap, and Homebrew.
-- Native-first resolution with npm/script fallbacks only when a distro target is missing.
-- Safe generation: inspectable one-liner and full script tabs, installed-package checks, and retry with exponential backoff.
-- Faster setup: idempotent checks and automated repo prerequisites (AUR helpers, Fedora RPM Fusion, Ubuntu universe/multiverse).
-- Homebrew-aware output with correct formula/cask separation and prefix auto-detection.
-- Clean terminal UX: colored logs, progress, ETA, and final summaries.
-- Verification built in: live upstream package index verifier (`npm run verify:pkgs`), AUR detection, Fedora RPM Fusion badges, Nix unfree checks, and verified Flatpak/Snap badges.
-- Productive UI: collapsible control rail, responsive multi-column layout, script inspector modal, shareable setup URLs, JSON profile import/export, and distro-aware context.
-- Keyboard-first flow: Vim (`hjkl`)/arrow navigation, `/` search focus, `s` share URL, `[` rail toggle, and `Tab` script inspector.
-- PWA support with network-first service worker for resilient loading.
-
-
-
-
+- **9 ecosystems, 235+ verified applications:** Generates commands for `apt` (Ubuntu/Debian), `pacman` + `yay`/`paru` (Arch/AUR), `dnf` + RPM Fusion (Fedora), `zypper` (openSUSE), declarative `configuration.nix` snippets (NixOS), Flatpak, Snap, and Homebrew across 16 categories.
+- **Cross-distro Flatpak fallback:** Optional toggle on Ubuntu, Debian, Arch, Fedora, and openSUSE unlocks Flathub targets for apps missing in official distro repositories and appends Flatpak setup automatically.
+- **Inspectable shell scripts:** Switch between a copyable one-liner and a full Bash script (`set -euo pipefail`, installed-package checks, lock handling, retries with backoff, progress output, and summary logs).
+- **Live upstream verification:** Automated index verifier (`npm run verify:pkgs`) checks Arch `.db` + AUR RPC, Ubuntu/Debian `Packages.gz`, Fedora + RPM Fusion `primary.xml`, openSUSE `primary.xml`, Nixpkgs `packages.json.br`, Flathub, Snapcraft, and Homebrew APIs.
+- **Source & license badges:** Clear pills for `AUR`, Fedora `RPMF`, Nix `UNFREE`, `FLATPAK` fallbacks, and verified Flathub/Snap publishers, paired with distro-specific unavailability tooltips.
+- **Portable setups:** Share selections via URL query parameters (`s`) or export and import validated JSON profiles.
+- **Keyboard-driven & offline-ready:** Vim (`hjkl`)/arrow navigation, `/` search, `[` sidebar toggle, `Tab` script preview, locally bundled icons, and a service worker for offline use.
 
 ## Screenshots
 
@@ -58,179 +44,139 @@
 ![2](src/screenshots/2.png)
 ![3](src/screenshots/3.png)
 
-
-
-
 <details>
-<summary><h3>Development</h3></summary>
+<summary><h3>Development & Verification</h3></summary>
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000)
+Open [http://localhost:3000](http://localhost:3000).
 
-### Build
+### Verification & Static Export
+
+TuxMate builds as a static Next.js export into `./out`:
 
 ```bash
-npm run build
-npm start
+npm run lint          # ESLint
+npm run typecheck     # tsc --noEmit
+npm test              # Vitest + GNU bash -n script validation
+npm run build         # Static export (./out)
+npm run sync:icons    # Bundle local app and distro icons into public/icons/
+npm run verify:pkgs   # Live check against all 9 upstream package indexes
 ```
 
 </details>
-
 
 <details>
 <summary><h3>Project Structure</h3></summary>
 
-- `src/app/`: App Router entrypoints, layout, globals, and error boundary.
-- `src/components/`: UI modules (catalog, command drawer, distro selector, search, shared UI primitives).
-- `src/hooks/`: App interaction hooks (state orchestration, keyboard navigation, theme, tooltips).
-- `src/lib/apps/`: Source-of-truth app registry (category JSON files).
-- `src/lib/scripts/`: Distro-specific script generators and shared shell helpers.
-- `src/lib/generateInstallScript.ts`: Main orchestration for native targets + universal fallbacks.
-- `src/lib/verification.ts`: Verified source badges (Flathub/Snap).
-- `src/__tests__/`: Unit tests for data, script behavior, and utilities.
+- `src/app/`: Next.js App Router layout, main catalog view, and CSS animations.
+- `src/components/`: Catalog rows, collapsible sidebar, script preview drawer, distro selector, and hover tooltips.
+- `src/hooks/`: Selection state, profile/URL persistence, keyboard navigation, and theme hooks.
+- `src/lib/apps/`: Category-partitioned application catalog (`*.json`).
+- `src/lib/scripts/`: Per-ecosystem script generators and shared POSIX/Bash helpers.
+- `src/lib/generateInstallScript.ts`: Single entry point for `generateInstallScript()` and `generateCommandline()`.
+- `src/lib/tooltips.ts` & `src/lib/profiles.ts`: Distro-scoped tooltip builder and profile/URL serialization.
+- `public/icons/` & `src/lib/icon-manifest.json`: Self-hosted SVG/PNG icons for all distros and apps.
+- `scripts/`: Live package verifier (`verify-packages.mts`), icon bundler (`sync-icons.mts`), and Flathub verified sync (`fetch-verified-flatpaks.mjs`).
+- `src/__tests__/`: Unit and `bash -n` syntax test suite.
 
 </details>
-
 
 <details>
 <summary><h3>Docker Deployment</h3></summary>
 
-### Build and Run
+The production image compiles the static export and serves `./out` with Nginx on container port `80`.
+
+### Build Locally
 
 ```bash
-docker build -t tuxmate:latest .
-docker run -p 3000:3000 tuxmate:latest
+docker build -t tuxmate:local .
+docker run --rm -p 3000:80 tuxmate:local
 ```
 
-### Use Prebuilt Image (GHCR)
+### Prebuilt Image (GHCR)
 
 ```bash
 docker pull ghcr.io/abusoww/tuxmate:latest
-docker run -p 3000:3000 ghcr.io/abusoww/tuxmate:latest
-
-# Version pinning example
-docker pull ghcr.io/abusoww/tuxmate:v1.0.0
-docker run -p 3000:3000 ghcr.io/abusoww/tuxmate:v1.0.0
+docker run --rm -p 3000:80 ghcr.io/abusoww/tuxmate:latest
 ```
 
 ### Docker Compose
 
 ```bash
-docker-compose up -d
-docker-compose logs -f
-docker-compose down
+docker compose up -d
+docker compose logs -f
+docker compose down
 ```
 
-Open [http://localhost:3000](http://localhost:3000)
-
-### Port Mapping
-
-```bash
-docker run -p 8080:3000 tuxmate:latest
-```
-
-### Environment Variables
-
-- `NODE_ENV=production` - Run in production mode
-- `PORT=3000` - Application port
-- `NEXT_TELEMETRY_DISABLED=1` - Disable Next.js anonymous telemetry
-
-```bash
-docker run -p 3000:3000 \
-  -e PORT=3000 \
-  -e NEXT_TELEMETRY_DISABLED=1 \
-  tuxmate:latest
-```
+Open [http://localhost:3000](http://localhost:3000) (or map any host port such as `-p 8080:80`).
 
 </details>
-
 
 <details>
 <summary><h3>Tech Stack</h3></summary>
 
-- Core: [Next.js](https://nextjs.org/) 16 (App Router), [React](https://react.dev/) 19, [TypeScript](https://www.typescriptlang.org/)
-- UI: [Tailwind CSS](https://tailwindcss.com/) 4, [Lucide React](https://lucide.dev/)
-- Verification & Testing: [Vitest](https://vitest.dev/), `bash -n` syntax checks, live upstream package index verifier (`scripts/verify-packages.mts`)
+- **Framework:** [Next.js](https://nextjs.org/) 16 (App Router, static export), [React](https://react.dev/) 19, [TypeScript](https://www.typescriptlang.org/)
+- **Styling & Icons:** [Tailwind CSS](https://tailwindcss.com/) 4, [Lucide React](https://lucide.dev/), locally bundled Iconify SVG assets
+- **Testing & Tooling:** [Vitest](https://vitest.dev/), GNU `bash -n`, live multi-distro repository verifier (`scripts/verify-packages.mts`)
 
 </details>
 
-## 🤝 Contribution
+## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Package additions and script changes must pass `npm test` and `npm run verify:pkgs`.
 
-
-
-## 🎯 Roadmap
+## Roadmap
 
 ### Completed
-- [x] Multi-distro support (Ubuntu, Debian, Arch, Fedora, openSUSE)
-- [x] Fedora RPM Fusion support with opt-in repo setup toggle
-- [x] Nix, Flatpak & Snap universal package support
-- [x] 210+ applications across 16 categories
-- [x] Automated upstream package index verifier (`npm run verify:pkgs`)
-- [x] Smart script generation with error handling
-- [x] Dark / Light theme toggle with smooth animations
-- [x] Copy command & Download script
-- [x] Custom domain
-- [x] Docker support
-- [x] CI/CD shortcuts & workflow
-- [x] Search & filter applications (Real-time)
-- [x] AUR Helper selection (yay/paru) + Auto-detection
-- [x] Keyboard navigation (Vim keys, Arrows, Space, Esc, Enter)
-- [x] Package availability indicators (including AUR badges)
-- [x] Homebrew support (macOS + Linux)
-- [x] PWA support for offline use
-- [x] Nix configuration.nix download with unfree package detection
-- [x] Share configurations via URL & JSON profile import/export
+- [x] 9 package ecosystems (Ubuntu, Debian, Arch/AUR, Fedora/RPM Fusion, openSUSE, NixOS, Flatpak, Snap, Homebrew)
+- [x] Cross-distro Flatpak fallback on Linux distributions
+- [x] 235+ verified applications across 16 categories with locally bundled icons
+- [x] Live upstream repository verifier (`npm run verify:pkgs`)
+- [x] Tabbed one-liner and full `.sh` / `configuration.nix` script inspector
+- [x] AUR helper (`yay`/`paru`), Fedora RPM Fusion, and Nix unfree package handling
+- [x] Shareable setup URLs and JSON profile import/export
+- [x] Keyboard navigation (`hjkl`, arrows, `/`, `Space`, `Tab`, `[`, `s`)
+- [x] Dark and light themes with offline PWA support
 
 ### Planned
-
-- [ ] Winget support (Windows)
-- [ ] Built-in curated starter presets
-- [ ] More distros (FreeBSD, Gentoo, Void, Alpine)
-- [ ] i18n / Multi-language support
-- [ ] Companion CLI tool
-- [ ] Dotfiles integration
-- [ ] Declarative NixOS options support (programs.*) [Issue #36]
-
+- [ ] Curated starter presets
+- [ ] Declarative NixOS module options (`programs.*`) ([#36](https://github.com/abusoww/tuxmate/issues/36))
+- [ ] Chimera Linux (`apk`) evaluation ([#70](https://github.com/abusoww/tuxmate/issues/70))
+- [ ] Companion CLI tool integration
 
 <details>
 <summary><h4>Related Projects</h4></summary>
-	
-- **[LinuxToys](https://github.com/psygreg/linuxtoys)** – User-friendly collection of tools for Linux with an intuitive interface
-- **[Nixite](https://github.com/aspizu/nixite)** – Generates bash scripts to install Linux software, inspired by Ninite
-- **[tuxmate-cli](https://github.com/Gururagavendra/tuxmate-cli)** – CLI companion for tuxmate, uses tuxmate's package database
+
+- **[LinuxToys](https://github.com/psygreg/linuxtoys):** Collection of Linux setup utilities with a graphical interface.
+- **[Nixite](https://github.com/aspizu/nixite):** Ninite-style Bash script generator for Linux software.
+- **[tuxmate-cli](https://github.com/Gururagavendra/tuxmate-cli):** Community CLI companion built on TuxMate's package catalog.
 
 </details>
-
 
 <details>
-<summary><h4>Monetary Contributions</h4></summary>
+<summary><h4>Supporting Upstream Projects</h4></summary>
 
-No tips jar here. I’m happy just knowing you’re using Linux.
+TuxMate does not accept donations. If you find it useful, consider supporting upstream free software organizations:
 
-If you want to earn some real life karma points, consider donating to the following organizations:
-
-* [KDE e.V.](https://kde.org/community/donations/)
-* [Gnome Foundation](https://www.gnome.org/donate/)
-* [Arch Linux](https://archlinux.org/donate/)
-* [The Tor Project](https://donate.torproject.org/)
-
-Comments, suggestions, bug reports and contributions are welcome.
+- [KDE e.V.](https://kde.org/community/donations/)
+- [GNOME Foundation](https://www.gnome.org/donate/)
+- [Arch Linux](https://archlinux.org/donate/)
+- [The Tor Project](https://donate.torproject.org/)
 
 </details>
-
 
 <div align="right">
 
-## 📜 License
-Licensed under the [GPL-3.0 License](LICENSE) <br>
-Free software — you can redistribute and modify it under the terms of the GNU General Public License.
+## License
+Licensed under the [GPL-3.0 License](LICENSE). <br>
+Free software: you can redistribute and modify it under the terms of the GNU General Public License.
 
 <p align="center">
-	<img src="https://raw.githubusercontent.com/catppuccin/catppuccin/main/assets/footers/gray0_ctp_on_line.svg?sanitize=true" />
+  <img src="https://raw.githubusercontent.com/catppuccin/catppuccin/main/assets/footers/gray0_ctp_on_line.svg?sanitize=true" alt="" />
 </p>
+
+</div>
