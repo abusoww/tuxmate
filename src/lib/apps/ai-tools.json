@@ -43,7 +43,6 @@
     "category": "AI Tools",
     "targets": {
       "npm": "@google/gemini-cli",
-      "homebrew": "gemini-cli",
       "nix": "gemini-cli"
     },
     "note": "Requires Node.js runtime. Installed globally via npm where native packages are unavailable.",

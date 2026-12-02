@@ -35,8 +35,7 @@
       "opensuse": "chromium",
       "nix": "chromium",
       "flatpak": "org.chromium.Chromium",
-      "snap": "chromium",
-      "homebrew": "--cask chromium"
+      "snap": "chromium"
     },
     "icon": {
       "type": "url",
@@ -50,7 +49,6 @@
     "category": "Web Browsers",
     "targets": {
       "arch": "brave-bin",
-      "opensuse": "brave-browser",
       "nix": "brave",
       "flatpak": "com.brave.Browser",
       "snap": "brave",

@@ -1,20 +1,20 @@
 {
   "_comment": "List of known AUR packages that do NOT have standard suffixes (-bin, -git, -appimage). Suffixes are automatically handled in aur.ts",
   "packages": [
+    "android-studio",
+    "clion",
+    "cura",
+    "dropbox",
     "google-chrome",
+    "intellij-idea-ultimate-edition",
+    "ivpn-ui",
+    "opera",
+    "pycharm",
     "slack-desktop",
-    "zoom",
-    "sublime-text-4",
-    "vagrant",
     "spotify",
     "stremio",
-    "dropbox",
-    "cura",
-    "davinci-resolve",
-    "intellij-idea-ultimate-edition",
-    "pycharm",
-    "clion",
-    "ivpn-ui",
-    "opera"
+    "sublime-text-4",
+    "vagrant",
+    "zoom"
   ]
 }
