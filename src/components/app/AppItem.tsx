@@ -17,11 +17,12 @@ interface AppItemProps {
     isFlatpakFallback?: boolean;
     useFlatpakFallback?: boolean;
     isFocused: boolean;
+    isTabStop: boolean;
     selectedDistro: DistroId;
     onToggle: () => void;
     onTooltipEnter: (t: string, e: React.MouseEvent) => void;
     onTooltipLeave: () => void;
-    onFocus?: () => void;
+    onFocus?: (fromKeyboard?: boolean) => void;
     color?: string;
     isVerified?: boolean;
     verificationSource?: 'flathub' | 'snap' | null;
@@ -34,6 +35,7 @@ export const AppItem = memo(function AppItem({
     isFlatpakFallback = false,
     useFlatpakFallback = false,
     isFocused,
+    isTabStop,
     selectedDistro,
     onToggle,
     onTooltipEnter,
@@ -68,7 +70,9 @@ export const AppItem = memo(function AppItem({
             aria-checked={isSelected}
             aria-label={`${app.name}${!isAvailable ? ' (unavailable)' : isFlatpakFallback ? ' (Flatpak fallback)' : ''}`}
             aria-disabled={!isAvailable}
-            className={`group w-full flex items-center gap-3 py-[7px] px-3 rounded-r-md border-l-2 transition-all duration-150 select-none outline-none ${
+            tabIndex={isTabStop ? 0 : -1}
+            onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) onFocus?.(true); }}
+            className={`group w-full flex items-center gap-3 py-[7px] px-3 rounded-r-md border-l-2 transition-all duration-150 select-none outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--item-color)] ${
                 !isAvailable
                     ? 'opacity-40 grayscale-[25%] cursor-default'
                     : 'cursor-pointer hover:bg-[color-mix(in_srgb,var(--item-color),transparent_90%)] active:scale-[0.99]'

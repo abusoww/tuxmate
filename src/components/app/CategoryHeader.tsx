@@ -48,6 +48,7 @@ export function CategoryHeader({
     category,
     isExpanded,
     isFocused,
+    isTabStop,
     onToggle,
     selectedCount,
     onFocus,
@@ -57,9 +58,10 @@ export function CategoryHeader({
     category: string;
     isExpanded: boolean;
     isFocused: boolean;
+    isTabStop: boolean;
     onToggle: () => void;
     selectedCount: number;
-    onFocus?: () => void;
+    onFocus?: (fromKeyboard?: boolean) => void;
     color?: string;
     staggerIndex?: number;
 }) {
@@ -72,13 +74,14 @@ export function CategoryHeader({
             data-nav-id={`category:${category}`}
             onClick={(e) => {
                 e.stopPropagation();
-                onFocus?.();
+                onFocus?.(e.detail === 0);
                 onToggle();
             }}
-            tabIndex={-1}
+            onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) onFocus?.(true); }}
+            tabIndex={isTabStop ? 0 : -1}
             aria-expanded={isExpanded}
             aria-label={`${category} category, ${selectedCount} apps selected`}
-            className="category-header category-sweep group w-full py-2 px-3 mb-1.5 flex items-center gap-2.5 text-[15.5px] font-semibold border-l-4 transition-colors duration-200 outline-none cursor-pointer hover:bg-[color-mix(in_srgb,var(--header-color),transparent_82%)]"
+            className="category-header category-sweep group w-full py-2 px-3 mb-1.5 flex items-center gap-2.5 text-[15.5px] font-semibold border-l-4 transition-colors duration-200 outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--header-color)] cursor-pointer hover:bg-[color-mix(in_srgb,var(--header-color),transparent_82%)]"
             style={{
                 color: 'var(--text-primary)',
                 borderColor: hexColor,

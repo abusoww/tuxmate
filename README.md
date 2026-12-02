@@ -40,7 +40,7 @@
 - **Live upstream verification:** Automated index verifier (`npm run verify:pkgs`) checks Arch `.db` + AUR RPC, Ubuntu/Debian `Packages.gz`, Fedora + RPM Fusion `primary.xml`, openSUSE `primary.xml`, Nixpkgs `packages.json.br`, Flathub, Snapcraft, and Homebrew APIs.
 - **Source & license badges:** Clear pills for `AUR`, Fedora `RPMF`, Nix `UNFREE`, `FLATPAK` fallbacks, and verified Flathub/Snap publishers, paired with distro-specific unavailability tooltips.
 - **Portable setups:** Share selections via URL query parameters (`s`) or export and import validated JSON profiles.
-- **Keyboard-driven & offline-ready:** Vim (`hjkl`)/arrow navigation, `/` search, `[` sidebar toggle, `Tab` script preview, locally bundled icons, and a service worker for offline use.
+- **Keyboard-driven & offline-ready:** Vim (`hjkl`)/arrow navigation, `/` search, `[` sidebar toggle, `p` script preview, locally bundled icons, and a service worker for offline use.
 
 ## Screenshots
 
@@ -143,7 +143,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
 - [x] Tabbed one-liner and full `.sh` / `configuration.nix` script inspector
 - [x] AUR helper (`yay`/`paru`), Fedora RPM Fusion, and Nix unfree package handling
 - [x] Shareable setup URLs and JSON profile import/export
-- [x] Keyboard navigation (`hjkl`, arrows, `/`, `Space`, `Tab`, `[`, `s`)
+- [x] Keyboard navigation (`hjkl`, arrows, `/`, `Space`, `p`, `[`, `s`)
 - [x] Dark and light themes with offline PWA support
 
 ### Planned
