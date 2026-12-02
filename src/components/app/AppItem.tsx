@@ -109,14 +109,7 @@ export const AppItem = memo(function AppItem({
                                 ? 'text-[var(--text-primary)]'
                                 : 'text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] group-hover:translate-x-[1.5px]'
                     }`}
-                    onMouseEnter={(e) => {
-                        e.stopPropagation();
-                        onTooltipEnter(buildAppDescriptionTooltip(app), e);
-                    }}
-                    onMouseLeave={(e) => {
-                        e.stopPropagation();
-                        onTooltipLeave();
-                    }}
+                    title={buildAppDescriptionTooltip(app)}
                 >
                     {app.name}
                 </span>

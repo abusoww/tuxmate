@@ -1,451 +1,234 @@
 # Contributing to TuxMate
 
-## Quick Navigation
+TuxMate generates cross-distro Linux package install commands and shell scripts across 9 package ecosystems. Every mapping and script template runs on real user machines, so contributions are held to strict repository, security, and code-quality rules.
 
-1.  [Project Overview](#project-overview)
-2.  [Development Workflow](#development-workflow)
-    *   [Initial Setup](#initial-setup)
-    *   [Running with Docker](#running-with-docker)
-    *   [Quality Assurance](#quality-assurance)
-    *   [Verifying Install Scripts](#verifying-install-scripts)
-3.  [Adding Applications](#adding-applications)
-    *   [Research Protocol](#1-mandatory-research-protocol)
-    *   [Entry Structure](#2-entry-structure)
-    *   [Unavailable Reason](#3-unavailable-reason-guidelines)
-    *   [Platform Rules](#4-platform-specific-rules)
-        *   [Arch Linux](#arch-linux)
-        *   [NixOS](#nixos)
-        *   [Ubuntu/Debian](#ubuntudebian)
-        *   [Flatpak](#flatpak)
-        *   [Snap](#snap)
-        *   [Homebrew](#homebrew)
-    *   [Universal Targets](#universal-targets-npm--script)
-    *   [Icon System](#5-icon-system)
-    *   [Valid Categories](#6-valid-categories)
-4.  [Adding Distributions](#adding-distributions)
-5.  [Pull Request Checklist](#pull-request-checklist)
-    *   [Core Principles](#core-principles)
-    *   [Verification Steps](#verification-steps)
-6.  [Templates](#templates)
-    *   [Pull Request](#pull-request-template)
-    *   [Bug Report](#issue-template-bug-report)
+## Contents
+
+1. [Review & Engineering Standards](#1-review--engineering-standards)
+2. [Architecture & Sources of Truth](#2-architecture--sources-of-truth)
+3. [Local Development & Verification](#3-local-development--verification)
+4. [Package Repository Policy](#4-package-repository-policy)
+5. [Adding or Updating Applications](#5-adding-or-updating-applications)
+6. [Shell Script & Frontend Invariants](#6-shell-script--frontend-invariants)
+7. [Adding a Package Ecosystem](#7-adding-a-package-ecosystem)
+8. [Pull Request Checklist](#8-pull-request-checklist)
 
 ---
 
-## Project Overview
+## 1. Review & Engineering Standards
 
-*   `src/lib/apps/*.json`: Main registry for applications (split by category).
-*   `src/lib/data.ts`: Main registry for distributions, categories, and TypeScript types.
-*   `src/lib/aur-packages.json`: Allowlist for AUR packages that lack standard `-bin`/`-git`/`-appimage` suffixes.
-*   `src/lib/fedora-rpmfusion.json`: Registry for Fedora packages requiring RPM Fusion (`free` or `nonfree`).
-*   `src/lib/nix-unfree.json`: Registry for unfree Nixpkgs attributes.
-*   `src/lib/verified-flatpaks.json`: Deterministically synced list of verified Flathub apps (`npm run sync:flatpaks`).
-*   `src/lib/verified-snaps.json`: Manual allowlist of verified Snap publishers.
-*   `scripts/verify-packages.mts`: Automated upstream index verifier (`npm run verify:pkgs`).
+- **Technical correctness first:** Pull requests are evaluated strictly on package accuracy, shell safety, maintainability, and architectural fit. Unverified package names, band-aid workarounds over root causes, destructive refactors, and unrequested distro expansions will be closed without merge.
+- **No dead code or filler:** Do not leave unused files, unreferenced exports, extra runtime dependencies, duplicate state logic, or explanatory filler comments. Comments are only for non-obvious invariants such as POSIX file-descriptor redirection or shell word-splitting behavior.
+- **Branch and commit discipline:** Work on focused branches (`feat/*`, `fix/*`, `refactor/*`, `ci/*`, `chore/*`) with imperative Conventional Commits (`feat(catalog): add jq and yq`, `fix(fedora): pass --allowerasing for ffmpeg`). Reference related issues explicitly in commit bodies or PR descriptions (`Closes #123`).
 
 ---
 
-## Development Workflow
+## 2. Architecture & Sources of Truth
 
-### Initial Setup
+| Path | Responsibility |
+| :--- | :--- |
+| `src/lib/apps/*.json` | Category-partitioned application catalog (16 category JSON files). |
+| `src/lib/data.ts` | `DistroId` definitions, `AppData` types, icon URL resolver, and availability predicates. |
+| `src/lib/generateInstallScript.ts` | Entry point for both `generateInstallScript()` (full Bash/Nix output) and `generateCommandline()` (one-liner output). Do not duplicate command-building logic in hooks or components. |
+| `src/lib/scripts/*.ts` | Per-ecosystem script generators (`ubuntu`, `debian`, `arch`, `fedora`, `opensuse`, `nix`, `flatpak`, `snap`, `homebrew`) and `shared.ts` POSIX/Bash helpers. |
+| `src/lib/tooltips.ts` | Distro-scoped unavailability tooltip builder and cross-distro filter. |
+| `src/lib/profiles.ts` | Shareable URL query encoder/decoder and JSON profile import/export validation. |
+| `src/lib/aur-packages.json` | Arch AUR package names that do not end in `-bin`, `-git`, or `-appimage`. |
+| `src/lib/fedora-rpmfusion.json` | Fedora package names requiring RPM Fusion (`free` or `nonfree`). |
+| `src/lib/nix-unfree.json` | Nixpkgs attribute names marked `meta.unfree = true`. |
+| `src/lib/verified-flatpaks.json` | Synced Flathub verified application IDs (`npm run sync:flatpaks`). |
+| `src/lib/verified-snaps.json` | Verified Snap Store publisher allowlist. |
+| `public/icons/` & `src/lib/icon-manifest.json` | Locally bundled distro and application icons synced via `npm run sync:icons`. |
+| `scripts/verify-packages.mts` | Live upstream repository index verifier across all 9 ecosystems. |
+| `scripts/sync-icons.mts` | Deterministic local icon bundler using `@iconify-json/*` sets and verified upstream image URLs. |
+
+---
+
+## 3. Local Development & Verification
+
+### Setup
 
 ```bash
 git clone https://github.com/abusoww/tuxmate.git
 cd tuxmate
-npm install
+npm ci
 npm run dev
 ```
-The app will be available at `http://localhost:3000`.
 
-<a id="running-with-docker"></a>
-<details>
-<summary>Running with Docker</summary>
+Open `http://localhost:3000`.
 
-You can run the full application using the official Docker image:
+To run the production static export via Docker (Nginx on port `80`):
 
 ```bash
-docker run -p 3000:80 ghcr.io/abusoww/tuxmate:latest
+docker build -t tuxmate:local .
+docker run --rm -p 3000:80 tuxmate:local
 ```
-</details>
 
-<a id="quality-assurance"></a>
-<details>
-<summary>Quality Assurance</summary>
+### Mandatory Pre-PR Verification
 
-Always run these before pushing:
-*   `npm run lint`: Check for code style issues.
-*   `npm run typecheck`: Run strict TypeScript check (`tsc --noEmit`).
-*   `npm test`: Run unit and Bash syntax test suite.
-*   `npm run build`: Verify production static export build.
-*   `npm run sync:icons`: Sync local bundled SVG/image icons into `public/icons/` and `src/lib/icon-manifest.json` (required when adding or changing app icons).
-*   `npm run verify:pkgs`: Verify all package targets against live upstream indexes (required when editing `src/lib/apps/*.json` or metadata JSONs).
-</details>
-
-<a id="verifying-install-scripts"></a>
-<details>
-<summary>Verifying Install Scripts</summary>
-
-To verify that the *scripts generated by TuxMate* work correctly, run them in a clean container environment. This prevents messing up your local system.
-
-1.  Generate a script in the TuxMate UI (Dev mode).
-2.  Copy the script.
-3.  Run the corresponding distro container commands below and paste the script.
+Run every check before opening or updating a pull request:
 
 ```bash
+npm run lint          # ESLint static analysis
+npm run typecheck     # Strict TypeScript check (tsc --noEmit)
+npm test              # Vitest unit tests + GNU bash -n syntax validation
+npm run build         # Next.js static export build (./out)
+npm run sync:icons    # Required when adding or changing application/distro icons
+npm run verify:pkgs   # Live check across all 9 upstream package indexes (required when editing src/lib/apps/*.json or metadata JSONs)
+```
+
+Targeted verification flags for `verify:pkgs`:
+
+```bash
+npm run verify:pkgs -- --distro=arch,fedora,nix
+npm run verify:pkgs -- --json
+```
+
+### Testing Generated Scripts in Clean Containers
+
+When modifying `src/lib/scripts/*.ts` or `src/lib/generateInstallScript.ts`, test generated scripts inside disposable containers rather than on your host system:
+
+```bash
+# Ubuntu
+docker run -it --rm ubuntu:latest bash -c "apt-get update && bash"
+
 # Arch Linux
 docker run -it --rm archlinux:latest bash -c "pacman -Sy && bash"
 
-# Ubuntu
-docker run -it --rm ubuntu:latest bash -c "apt update && bash"
-
 # Fedora
-docker run -it --rm fedora:latest bash -c "dnf check-update; bash"
+docker run -it --rm fedora:latest bash -c "dnf makecache && bash"
 ```
-</details>
 
 ---
 
-## Adding Applications
+## 4. Package Repository Policy
 
-All applications are defined in category-specific JSON files within [`src/lib/apps/`](src/lib/apps/).
+Every target in `src/lib/apps/*.json` must install unattended on a clean setup of that ecosystem. Never add third-party PPAs, COPRs, Terra repos, Packman, OBS home repos, external `.deb`/`.rpm` URLs, or vendor `curl | sudo bash` repository setup scripts.
 
-### 1. Mandatory Research Protocol
+| Ecosystem (`DistroId`) | Allowed Sources & Metadata Rules |
+| :--- | :--- |
+| `ubuntu` | Ubuntu latest LTS (`26.04` `main`, `universe`, `multiverse` on `amd64`). Use `steam-installer` for Steam. |
+| `debian` | Debian Stable (`trixie` `main` on `amd64`). Omit packages that require `contrib` or `non-free` and document manual steps in `unavailableReasons.debian`. |
+| `arch` | Official (`core`, `extra`, `multilib`) + AUR. Prefer `-bin` AUR packages when prebuilt upstream binaries exist. Any AUR package without `-bin`, `-git`, or `-appimage` **must** be added to `src/lib/aur-packages.json`. |
+| `fedora` | Fedora latest stable (`44` `releases` + `updates`) + RPM Fusion (`free` and `nonfree`). Any target requiring RPM Fusion **must** be listed in `src/lib/fedora-rpmfusion.json`. No COPR or Terra packages. |
+| `opensuse` | openSUSE Tumbleweed official `oss` and `non-oss` repositories only. Package names are case-sensitive (for example, `OpenRGB`). |
+| `nix` | `nixos-unstable` exact attribute path (for example, `kdePackages.kdenlive`, not removed top-level aliases). Any `meta.unfree` package **must** match `src/lib/nix-unfree.json`. |
+| `flatpak` | Exact case-sensitive reverse-DNS Flathub Application ID (for example, `org.mozilla.firefox`) verified against `flathub.org/api/v2/appstream`. |
+| `snap` | Published Snap Store package with an active `stable` channel on `amd64`. Classic-confinement snaps **must** include `--classic` (for example, `code --classic`). |
+| `homebrew` | Active, non-disabled, non-deprecated Homebrew formula (`jq`) or cask (`--cask firefox`) verified on `formulae.brew.sh`. Do not add Gatekeeper-disabled casks. |
 
-**You MUST verify every package on these official sources before submitting:**
+Always verify candidate package names and descriptions because ecosystems frequently reuse short names for unrelated software (for example, `delta` vs `git-delta` on Debian/Ubuntu, or Python `yq` vs Go `yq` across APT, Arch, and Nixpkgs).
 
-| Source | Scope | URL |
-| :--- | :--- | :--- |
-| **Repology** | Global Index | [repology.org](https://repology.org/) |
-| **Arch Linux** | Official Repos | [archlinux.org/packages](https://archlinux.org/packages/) |
-| **AUR** | User Repo | [aur.archlinux.org](https://aur.archlinux.org/) |
-| **Debian** | Official Repos | [packages.debian.org](https://packages.debian.org/) |
-| **Ubuntu** | Official Repos | [packages.ubuntu.com](https://packages.ubuntu.com/) |
-| **Fedora** | Official Repos | [packages.fedoraproject.org](https://packages.fedoraproject.org/) |
-| **OpenSUSE** | Official Repos | [software.opensuse.org](https://software.opensuse.org/) |
-| **Nix** | Nixpkgs | [search.nixos.org](https://search.nixos.org/packages) |
-| **Flathub** | Flatpaks | [flathub.org](https://flathub.org/) |
-| **Snapcraft** | Snaps | [snapcraft.io](https://snapcraft.io/) |
-| **Homebrew** | CLI & Casks | [formulae.brew.sh](https://formulae.brew.sh/) |
+---
 
-### 2. Entry Structure
+## 5. Adding or Updating Applications
+
+### Entry Schema
+
+Add entries to the matching category file under `src/lib/apps/*.json`:
 
 ```json
 {
-  "id": "app-id",                      // Unique, lowercase, kebab-case
-  "name": "App Name",                  // Official display name
-  "description": "Short description",  // Max ~60 characters
-  "category": "Category",              // Must match valid categories
-  "icon": {                            // See Icon System section
+  "id": "signal",
+  "name": "Signal",
+  "description": "Private messenger with end-to-end encryption",
+  "category": "Communication",
+  "targets": {
+    "arch": "signal-desktop",
+    "nix": "signal-desktop",
+    "flatpak": "org.signal.Signal",
+    "snap": "signal-desktop",
+    "homebrew": "--cask signal"
+  },
+  "unavailableReason": "Download official builds from [signal.org/download/linux](https://signal.org/download/linux/).",
+  "unavailableReasons": {
+    "debian": "Not in Debian main repositories. Follow the official APT guide at [signal.org/download/linux](https://signal.org/download/linux/)."
+  },
+  "icon": {
     "type": "iconify",
     "set": "simple-icons",
-    "name": "python",
-    "color": "#3776AB"
-  },
-  "targets": {
-    "ubuntu": "exact-package-name",    // apt package (official repos ONLY)
-    "arch": "exact-package-name",      // pacman OR AUR package name
-    "flatpak": "com.vendor.AppId",     // FULL Flatpak App ID (reverse DNS)
-    "snap": "snap-name",               // Add --classic if needed
-    "homebrew": "formula-name",        // Formula (CLI) or '--cask name' (GUI)
-    "npm": "@scope/package-name",      // Global npm install (universal fallback)
-    "script": "curl -fsSL ... | bash"  // Custom install script (universal fallback)
-  },
-  "note": "Context for universal targets",  // Shown on hover for universal-fallback apps
-  "unavailableReason": "Markdown install instructions"
+    "name": "signal",
+    "color": "#3A76F0"
+  }
 }
 ```
 
-> [!NOTE]
-> **Priority system**: Native distro targets (e.g., `arch`, `ubuntu`) always take precedence over universal targets (`npm`, `script`). If an app has both `arch: "ollama"` and `script: "curl ..."`, the script is only used when the user selects a distro where no native package exists.
+### Valid Categories
 
-### 3. Unavailable Reason Guidelines
+Every entry's `category` must match one of the 16 defined categories in `src/lib/data.ts`:
 
-This field renders Markdown when a target is missing. It serves as the manual fallback instruction.
+- `Web Browsers`, `Communication`, `Media`, `Gaming`, `Office`, `Creative`
+- `System`, `File Sharing`, `Security`, `VPN & Network`
+- `Dev: Editors`, `Dev: Languages`, `Dev: Tools`
+- `Terminal`, `CLI Tools`, `AI Tools`
 
-**Requirements:**
-1.  **Actionable**: Avoid "Not available". State the alternative (e.g., "Install via Flatpak").
-2.  **Linked**: Hard-link the solution (Flathub page, upstream .deb URL, or Wiki guide).
-3.  **Format**: Use standard Markdown for links `[text](url)` and code `` `cmd` ``.
+### Target Resolution & Fallbacks
 
-**Examples:**
+1. **Native targets first:** Ecosystem targets (`ubuntu`, `debian`, `arch`, `fedora`, `opensuse`, `nix`, `flatpak`, `snap`, `homebrew`) always take priority when present.
+2. **Cross-distro Flatpak fallback:** On Linux distributions (`ubuntu`, `debian`, `arch`, `fedora`, `opensuse`), users can opt into Flatpak fallback in the UI. Any app missing a native target on that distro automatically unlocks if `targets.flatpak` is defined.
+3. **Universal targets (`npm` and `script`):** Used only when an app has no native target (and no active Flatpak fallback) for the selected distro.
+   - `npm`: global package name installed via `npm install -g <pkg>`.
+   - `script`: official upstream standalone installer using `curl -fsSL https://... | sh` from the vendor's primary domain. Never pipe untrusted third-party scripts or prepend `sudo` before `curl`.
+   - When `npm` or `script` is present, include a concise `note` explaining the runtime requirement or fallback behavior.
 
-| Status | Message | Why? |
-| :--- | :--- | :--- |
-| ❌ **Bad** | `'Not available.'` | Dead end. No solution provided. |
-| ❌ **Bad** | `'Download from website.'` | Dead end. No solution provided. |
-| ✅ **Good** | `'Not in official repos. Use the [Flatpak version](https://flathub.org/apps/com.spotify.Client) instead.'` | Directs to the preferred supported alternative. |
-| ✅ **Good** | ```'Arch requires [multilib](https://wiki.archlinux.org/title/Official_repositories#multilib) enabled: uncomment `[multilib]` in `/etc/pacman.conf`, run `sudo pacman -Syu`, then `sudo pacman -S steam`.'``` | Exact steps to enable the required repo. |
+### Writing `unavailableReason` and `unavailableReasons`
 
-### 4. Platform Specific Rules
+When an app is unavailable on the selected ecosystem, TuxMate renders a hover tooltip from `src/lib/tooltips.ts` that automatically lists compatible ecosystems on TuxMate and suggests Flatpak fallback when `targets.flatpak` exists.
 
-#### Arch Linux
-*   **Official Packages**: Use the package name directly if found in `core` or `extra` (e.g., `firefox`).
-*   **Automatic AUR Detection**: `src/lib/aur.ts` automatically detects suffixes `-bin`, `-git`, or `-appimage`. Use the name directly (e.g., `brave-bin`).
-*   **Manual AUR Detection**: For AUR packages without suffixes (e.g., `google-chrome`), **you must add the name to** `src/lib/aur-packages.json`.
-*   Prefer `-bin` suffix packages in AUR (pre-built, faster install)
+- Use `unavailableReason` for distro-neutral explanations and official upstream links (for example, `"CLI tool, not distributed via Flatpak or Snap."` or `"Download prebuilt binaries from [example.org](https://example.org/)."`).
+- Use `unavailableReasons` (`Partial<Record<DistroId, string>>`) whenever instructions apply only to specific distributions (such as enabling `contrib` on Debian or `[multilib]` on Arch). Never put Debian, Fedora, or Arch commands inside the shared `unavailableReason` string if the app is also missing on other ecosystems.
+- If `targets.homebrew` is omitted and `unavailableReason` mentions Snap unavailability, do not imply Homebrew is supported.
 
-#### NixOS
-Nixpkgs requires explicit user consent for unfree software.
-1.  Check the license on [search.nixos.org](https://search.nixos.org/packages).
-2.  If the license is unfree, add it to `src/lib/nix-unfree.json` if missing.
-3.  Add the package to the appropriate JSON file in `src/lib/apps/` normally.
+### Local Icon System
 
-#### Fedora & openSUSE
-*   **Fedora Official + RPM Fusion**: Packages in official Fedora repositories (`releases` / `updates`) and **RPM Fusion (`free` / `nonfree`)** are allowed. If a Fedora package requires RPM Fusion (e.g., `steam`, `ffmpeg`, `discord`, `kodi`), **you must add the package name to** `src/lib/fedora-rpmfusion.json`. COPR and Terra repositories are not allowed.
-*   **openSUSE Tumbleweed**: Only official `oss` and `non-oss` repositories are allowed (no Packman or OBS user repositories).
+TuxMate bundles all distro and application icons locally under `public/icons/` so browser loads never depend on external icon CDNs or hit rate limits.
 
-#### Ubuntu/Debian
-**Strict Repository Policy**: Generated scripts do **not** add third-party PPAs or external `.deb` repositories.
-
-*   **Allowed**:
-    *   **Ubuntu (latest LTS, `26.04`)**: `main`, `universe`, `multiverse` (enabled automatically by TuxMate's Ubuntu script when `add-apt-repository` is present).
-    *   **Debian (Stable, `trixie`)**: `main` only.
-*   **Prohibited**:
-    *   PPAs (Personal Package Archives).
-    *   External `.deb` URLs or `curl | sudo bash` vendor repo scripts.
-
-#### Flatpak
-*   **ID Format**: Always use the full **Application ID** (reverse-DNS style).
-    *   ✅ Correct: `org.mozilla.firefox`
-    *   ❌ Wrong: `firefox`
-*   **Verification**: Find the exact ID at the bottom of the app's [Flathub page](https://flathub.org/).
-*   **Note**: `verified-flatpaks.json` is auto-generated; do not edit it manually.
-
-#### Snap
-*   **Classic Confinement**: If the snap requires classic confinement (access to host system files), append `--classic`.
-    *   Example: `code --classic`
-    *   Check the install command on [snapcraft.io](https://snapcraft.io/) to confirm.
-*   **Verification**: If the publisher has a **"Verified" badge** on [Snapcraft](https://snapcraft.io/):
-    *   Add the **publisher name** to `src/lib/verified-snaps.json`.
-    *   This enables the "Verified" badge in the TuxMate UI.
-
-#### Homebrew
-Homebrew (macOS/Linux) has two package types. Check [formulae.brew.sh](https://formulae.brew.sh/) to find the correct one.
-
-*   **Formula**: Standard CLI tools and libraries.
-    *   Usage: Use the package name directly.
-    *   Example: `'wget'`, `'node'`, `'python@3.12'`
-*   **Cask**: GUI applications and large binaries (macOS only).
-    *   Usage: Prefix with `--cask ` (note the space).
-    *   Example: `'--cask firefox'`, `'--cask visual-studio-code'`
-*   **Validation**:
-    *   Run `brew search <name>` locally to confirm type.
-    *   We skip `--cask` targets on Linux installs automatically.
-
-#### Universal Targets (npm & script)
-
-Universal targets provide cross-distro installation via package managers or custom scripts. They serve as **fallbacks** — only used when no native distro target exists for the selected distribution.
-
-*   **`npm`**: Install via `npm install -g`. Requires Node.js runtime on the system.
-*   **`script`**: Raw shell command (typically a `curl | bash` installer). Runs directly.
-
-> [!IMPORTANT]
-> **Native targets always take priority.** If an app defines `arch: "ollama"` alongside `script: "curl ..."`, the script target is completely ignored when Arch is selected. The fallback only activates for distros without a native package.
-
-**When to use each:**
-
-| Target | Use Case | Example |
-| :--- | :--- | :--- |
-| `npm` | CLI tools distributed via npmjs.com | `"npm": "@google/gemini-cli"` |
-| `script` | Apps with official install scripts | `"script": "curl -fsSL https://ollama.com/install.sh \| sh"` |
-
-**Real examples from the codebase:**
-
-```json
-// Ollama: native on arch/fedora/nix/homebrew, falls back to script on ubuntu/debian
-{
-  "id": "ollama",
-  "targets": {
-    "fedora": "ollama",
-    "arch": "ollama",
-    "nix": "ollama",
-    "homebrew": "ollama",
-    "script": "curl -fsSL https://ollama.com/install.sh | sh"
-  },
-  "note": "Falls back to official installer (ollama.com/install.sh) on distros without a native package."
-}
-
-// Gemini CLI: npm-only (plus homebrew)
-{
-  "id": "gemini-cli",
-  "targets": {
-    "npm": "@google/gemini-cli",
-    "homebrew": "gemini-cli"
-  },
-  "note": "Requires Node.js runtime. Installed globally via npm where native packages are unavailable."
-}
-```
-
-**The `note` field:**
-*   Used to explain the universal target behavior to users (shown on hover).
-*   **Required** when using `npm` or `script` targets.
-*   Keep concise and professional. Examples:
-    *   ✅ `"Falls back to official installer (ollama.com/install.sh) on distros without a native package."`
-    *   ✅ `"Requires Node.js runtime. Installed globally via npm where native packages are unavailable."`
-    *   ❌ `"Installed globally via npm."` *(too terse, doesn't explain when or why)*
-
-**Script safety rules:**
-1.  Only use **official** installer scripts from the app's own domain.
-2.  Always use `curl -fsSL` flags (fail silently on errors, follow redirects, show errors).
-3.  Never combine multiple pipes or add `sudo` — the install script handles privileges itself.
-4.  Verify the script URL is stable and maintained by the upstream project.
-
-### 5. Icon System
-
-Every app needs an icon! Our JSON format makes it super simple to add icons using [Iconify](https://iconify.design/). 
-
-We store icons as structured objects in the JSON. You just need to provide the set, name, and color:
-```json
-"icon": {
-  "type": "iconify",
-  "set": "simple-icons",
-  "name": "python",
-  "color": "#3776AB"
-}
-```
-
-#### The 3 Main Icon Sets We Use:
-1.  **Simple Icons** (`"set": "simple-icons"`)
-    *   Used for major brands and single-color logos (like Discord or Python).
-    *   *You must provide a hex `"color"` for these.*
-2.  **Logos** (`"set": "logos"`)
-    *   Used when an app has a multi-colored, official logo. 
-    *   *You don't need a `"color"` for these.*
-3.  **Material Design** (`"set": "mdi"`)
-    *   Used for generic utilities (like a terminal or a magnifying glass).
-    *   *You must provide a hex `"color"` for these.*
-
-#### Can't find it on Iconify?
-If an app's icon isn't on Iconify, you can use a direct link to an image (SVG preferred, or a high-res PNG).
-Just change the `"type"` to `"url"`:
-```json
-"icon": {
-  "type": "url",
-  "url": "https://raw.githubusercontent.com/..."
-}
-```
-*   ✅ **DO:** Use a stable link (like the app's official GitHub repo raw image, or Wikimedia).
-*   ❌ **DON'T:** Use temporary image hosts (like Imgur) or hotlink-protected websites.
-
-### 6. Valid Categories
-
-Use **exactly** one of these:
-*   Web Browsers • Communication • Media • Creative • Gaming • Office
-*   Dev: Languages • Dev: Editors • Dev: Tools
-*   Terminal • CLI Tools • AI Tools • VPN & Network • Security • File Sharing • System
+1. Prefer `iconify` definitions from `@iconify-json/simple-icons`, `@iconify-json/mdi`, `@iconify-json/logos`, or `@iconify-json/vscode-icons`:
+   ```json
+   "icon": {
+     "type": "iconify",
+     "set": "mdi",
+     "name": "code-json",
+     "color": "#F59E0B"
+   }
+   ```
+   For monochrome sets (`simple-icons` and `mdi`), provide a hex `color` with clear contrast on both dark (`#262522`) and light (`#fbf7f0`) backgrounds. Avoid pure `#FFFFFF` or `#000000`.
+2. If an icon does not exist in those Iconify sets, use `"type": "url"` pointing to a stable upstream SVG or PNG (official repository raw asset, KDE/GNOME catalog, or Wikimedia Commons).
+3. Run `npm run sync:icons` to generate/download the local asset into `public/icons/apps/` and update `src/lib/icon-manifest.json`. Commit both the icon file and the updated manifest.
 
 ---
 
-## Adding Distributions
+## 6. Shell Script & Frontend Invariants
 
-Adding a new distribution involves three main steps:
+### Shell Script Generation
 
-### 1. Register the Distribution
-Edit [`src/lib/data.ts`](src/lib/data.ts):
-1.  Add the new ID to the `DistroId` type definition.
-2.  Add a new object to the `distros` array with:
-    *   `id`: unique identifier.
-    *   `name`: Display name.
-    *   `iconUrl`: Icon for the distro selector.
-    *   `color`: Brand color.
-    *   `installPrefix`: The default command prefix (e.g., `sudo dnf install -y`).
+- Every generated Bash script must begin with `set -euo pipefail`, `umask 077`, and an explicit system `PATH`. Ecosystems installed outside `/usr/bin` (such as Homebrew) must evaluate `shellenv` from known prefixes (`/opt/homebrew`, `/usr/local`, `/home/linuxbrew/.linuxbrew`) before checking `command -v`.
+- Interpolate application display names strictly via `escapeShellString()`.
+- Logging helpers in `src/lib/scripts/shared.ts` (`info`, `warn`, `success`, `error`, `skip`) already write formatted output to file descriptor `3` (user TTY) and plain output to stdout/stderr (log file). Do not append redundant `>&3` to calls to those functions.
+- Always emit real `\n` newlines in TypeScript string and template literals; generated scripts are validated with `bash -n` in `src/__tests__/scripts.test.ts`.
 
-### 2. Create the Generator Script
-Create a new file `src/lib/scripts/<distroId>.ts`. This file must export a function (e.g., `generateFedoraScript`) that takes `PackageInfo[]` and returns the generated shell script string.
-*   Use helpers from `shared.ts` like `generateAsciiHeader` and `PackageInfo`.
-*   Implement logic to check if a package is already installed.
-*   Implement the installation command loop using `with_retry` for robustness.
-*   See `src/lib/scripts/fedora.ts` or `ubuntu.ts` for clean examples.
+### Frontend & UI
 
-### 3. Integrate the Generator
-1.  Export your new function in [`src/lib/scripts/index.ts`](src/lib/scripts/index.ts).
-2.  Import it in [`src/lib/generateInstallScript.ts`](src/lib/generateInstallScript.ts).
-3.  Add a case for your `distroId` in the `switch` statement inside `generateInstallScript`.
-4.  Also add the simple one-liner command logic in `generateSimpleCommand` within the same file.
+- Trigger all UI actions and keyboard shortcuts directly through typed React state handlers. Never use `document.querySelector(...).click()` or global CSS `zoom` overrides.
+- Keep animations in GPU-composited CSS (`transform`, `opacity`, `grid-template-rows`) without adding JavaScript animation libraries.
 
 ---
 
-## 🔀 Pull Request Checklist
+## 7. Adding a Package Ecosystem
 
-### Core Principles
+Open an issue to align on scope and repository policy before building support for a new package manager. Once approved:
 
-> [!IMPORTANT]
-> **Your PR will be rejected if you violate these rules:**
->
-> 1.  **Verify Everything**: Submit only verified package names. Guessing is prohibited.
-> 2.  **Official First**: Use official repository packages over third-party options.
-> 3.  **No Unofficial Repos**: Do not include PPAs, COPRs, or unofficial repositories.
-> 4.  **Full IDs**: Use full IDs for Flatpaks (e.g., `org.mozilla.firefox`).
-> 5.  **Strict Casing**: Package names are case-sensitive.
-> 6.  **Link Integrity**: Ensure all links in `unavailableReason` are direct and working.
-
-### Verification Steps
-**Verify before submitting:**
-- [ ] Package names verified on official search pages (Repology, Arch, etc).
-- [ ] Case sensitivity checked (especially openSUSE).
-- [ ] Arch packages verified (Official vs AUR).
-- [ ] No PPAs used for Debian/Ubuntu; Main/Universe only.
-- [ ] Flatpak IDs are full reverse-DNS style.
-- [ ] Snap `--classic` flag verification.
-- [ ] Nix unfree packages added to JSON.
-- [ ] Homebrew Casks prefixed correctly.
-- [ ] Universal targets: `npm`/`script` only used as fallbacks, `note` field provided.
-- [ ] Script URLs verified as official, stable endpoints.
-- [ ] `npm run lint` & `npm run test` passed.
+1. Add the new ID to `DistroId` and register its `Distro` metadata in `src/lib/data.ts`, plus its icon specification in `scripts/sync-icons.mts`.
+2. Implement `src/lib/scripts/<distro>.ts` using shared helpers from `src/lib/scripts/shared.ts`, and re-export it from `src/lib/scripts/index.ts`.
+3. Wire both full-script generation in `generateInstallScript()` and one-liner generation in `generateCommandline()` inside `src/lib/generateInstallScript.ts`.
+4. Add upstream repository verification to `scripts/verify-packages.mts` and `bash -n` test coverage in `src/__tests__/scripts.test.ts`.
 
 ---
 
-## 📝 Templates
+## 8. Pull Request Checklist
 
-### Pull Request Template
-
-```markdown
-## Summary
-Brief description of changes.
-
-## Changes
-| App Name | Category | Sources |
-|----------|----------|---------|
-| Example  | Dev: Tool| apt, pacman |
-
-## Verification
-> Package names verified against official sources.
-
-| Source | Link |
-|--------|------|
-| Repology | [Link](...) |
-| Arch | [Link](...) |
-| ... | ... |
-
-## Testing
-- [ ] `npm run dev` working
-- [ ] `npm run build` passed
-- [ ] `npm run test` passed
-- [ ] `npm run lint` passed
-
-
-## Screenshots (if applicable)
-
-<!-- Add screenshots for UI changes -->
-
-```
-
-### Issue Template (Bug Report)
-
-```markdown
-## 🐛 Bug Report
-
-**Environment**:
-- OS: [e.g. Arch Linux]
-- Browser: [e.g. Firefox 120]
-
-**Steps to Reproduce**:
-1. ...
-2. ...
-
-**Details**:
-
-
-**Logs/Screenshots**:
-[Paste console logs or attach screenshots]
-```
+- [ ] Package names verified against live upstream indexes (`npm run verify:pkgs` passes with 0 errors and 0 warnings).
+- [ ] AUR, RPM Fusion, and Nix unfree metadata files updated where required.
+- [ ] Local icons synced (`npm run sync:icons`) and committed alongside `src/lib/icon-manifest.json`.
+- [ ] Distro-specific unavailability instructions placed in `unavailableReasons` rather than leaked across distros.
+- [ ] `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build` all pass cleanly.
