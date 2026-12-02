@@ -19,11 +19,12 @@ interface CategorySectionProps {
     onToggleExpanded: () => void;
     focusedId: string | undefined;
     focusedType: 'category' | 'app' | undefined;
+    tabStop: string | undefined;
     onTooltipEnter: (t: string, e: React.MouseEvent) => void;
     onTooltipLeave: () => void;
     categoryIndex?: number;
-    onCategoryFocus?: () => void;
-    onAppFocus?: (appId: string) => void;
+    onCategoryFocus?: (fromKeyboard?: boolean) => void;
+    onAppFocus?: (appId: string, fromKeyboard?: boolean) => void;
     isVerified?: (distro: DistroId, packageName: string) => boolean;
     getVerificationSource?: (distro: DistroId, packageName: string) => 'flathub' | 'snap' | null;
 }
@@ -60,6 +61,7 @@ function CategorySectionComponent({
     onToggleExpanded,
     focusedId,
     focusedType,
+    tabStop,
     onTooltipEnter,
     onTooltipLeave,
     categoryIndex = 0,
@@ -78,6 +80,7 @@ function CategorySectionComponent({
                 category={category}
                 isExpanded={isExpanded}
                 isFocused={isCategoryFocused}
+                isTabStop={tabStop === `category:${category}`}
                 onToggle={() => {
                     const willExpand = !isExpanded;
                     onToggleExpanded();
@@ -118,11 +121,12 @@ function CategorySectionComponent({
                                     isFlatpakFallback={fallbackFlatpak}
                                     useFlatpakFallback={useFlatpakFallback}
                                     isFocused={focusedType === 'app' && focusedId === app.id}
+                                    isTabStop={tabStop === `app:${app.id}`}
                                     selectedDistro={selectedDistro}
                                     onToggle={() => toggleApp(app.id)}
                                     onTooltipEnter={onTooltipEnter}
                                     onTooltipLeave={onTooltipLeave}
-                                    onFocus={() => onAppFocus?.(app.id)}
+                                    onFocus={(fromKeyboard) => onAppFocus?.(app.id, fromKeyboard)}
                                     color={color}
                                     isVerified={verifyDistro ? isVerified?.(verifyDistro, verifyPkg) || false : false}
                                     verificationSource={
@@ -146,6 +150,7 @@ export const CategorySection = memo(CategorySectionComponent, (prevProps, nextPr
     if (prevProps.useFlatpakFallback !== nextProps.useFlatpakFallback) return false;
     if (prevProps.focusedId !== nextProps.focusedId) return false;
     if (prevProps.focusedType !== nextProps.focusedType) return false;
+    if (prevProps.tabStop !== nextProps.tabStop) return false;
     if (prevProps.isVerified !== nextProps.isVerified) return false;
     if (prevProps.getVerificationSource !== nextProps.getVerificationSource) return false;
 

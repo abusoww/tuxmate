@@ -33,6 +33,7 @@ interface SidebarProps {
     onExportProfile: () => void;
     onImportProfile: () => void;
     onOpenDrawer: () => void;
+    onHelpOpen: () => void;
     activeShortcut: string | null;
     searchQuery: string;
     onSearchChange: (query: string) => void;
@@ -73,6 +74,7 @@ export function Sidebar({
     onExportProfile,
     onImportProfile,
     onOpenDrawer,
+    onHelpOpen,
     activeShortcut,
     searchQuery,
     onSearchChange,
@@ -409,7 +411,7 @@ export function Sidebar({
                                 <Eye className="w-3 h-3" />
                                 <span>Click for full preview</span>
                                 <kbd className="ml-1 text-[9.5px] border border-[var(--border-primary)] rounded px-1.5 py-px font-mono opacity-65">
-                                    Tab
+                                    p
                                 </kbd>
                             </div>
                         )}
@@ -467,7 +469,7 @@ export function Sidebar({
                                     : 'text-white border-transparent shadow-md hover:brightness-110 active:scale-[0.97]'
                             }`}
                             style={{ backgroundColor: selectedCount > 0 ? distroColor : undefined }}
-                            title="Inspect command & full script (Tab)"
+                            title="Inspect command & full script (p)"
                         >
                             <Eye className="w-4 h-4" />
                             <span>Preview</span>
@@ -524,7 +526,7 @@ export function Sidebar({
                                 ['Copy', 'y'],
                                 ['Download', 'd'],
                                 ['Share URL', 's'],
-                                ['Preview', 'Tab'],
+                                ['Preview', 'p'],
                                 ['Clear All', 'c'],
                                 ['Theme', 't'],
                                 ['Sidebar', '['],
@@ -548,7 +550,7 @@ export function Sidebar({
                     <GitHubLink iconOnly />
                     <ContributeLink iconOnly />
                     <div className="ml-1">
-                        <HowItWorks />
+                        <HowItWorks onOpen={onHelpOpen} />
                     </div>
                 </div>
             </div>
