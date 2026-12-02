@@ -1,10 +1,14 @@
-import { distros, type DistroId } from './data';
+import { distros, FLATPAK_APP_ID, supportsFlatpakFallback, type DistroId } from './data';
 import { isAurPackage } from './aur';
 import { isRpmFusionPackage } from './rpmFusion';
 import {
+    FLATHUB_REPO_URL,
     getSelectedPackages,
     getUniversalPackages,
+    getFlatpakFallbackPackages,
+    getNativeFlatpakInstallCmd,
     generateUniversalScript,
+    generateFlatpakFallbackScript,
     generateAsciiHeader,
     generateSharedUtils,
     generateUbuntuScript,
@@ -27,22 +31,32 @@ export interface GenerateOptions {
     helper?: 'yay' | 'paru';
     hasAurHelperInstalled?: boolean;
     hasRpmFusionInstalled?: boolean;
+    useFlatpakFallback?: boolean;
 }
 
 export function generateInstallScript(options: GenerateOptions): string {
-    const { distroId, selectedAppIds, helper = 'yay' } = options;
+    const {
+        distroId,
+        selectedAppIds,
+        helper = 'yay',
+        useFlatpakFallback = false,
+    } = options;
     const distro = distros.find(d => d.id === distroId);
 
     if (!distro) return '#!/bin/bash\necho "Error: Unknown distribution"\nexit 1\n';
 
+    const effectiveFlatpakFallback =
+        supportsFlatpakFallback(distroId) && (useFlatpakFallback || selectedAppIds.has(FLATPAK_APP_ID));
+
     const uScript = generateUniversalScript(selectedAppIds, distroId);
     const packages = getSelectedPackages(selectedAppIds, distroId);
+    const flatpakFallbackPkgs = getFlatpakFallbackPackages(selectedAppIds, distroId, effectiveFlatpakFallback);
     const universalCount =
         getUniversalPackages(selectedAppIds, 'npm', distroId).length +
         getUniversalPackages(selectedAppIds, 'script', distroId).length;
-    const totalCount = packages.length + universalCount;
+    const totalCount = packages.length + flatpakFallbackPkgs.length + universalCount;
 
-    if (packages.length === 0 && !uScript) {
+    if (totalCount === 0) {
         return '#!/bin/bash\necho "No packages selected"\nexit 0\n';
     }
 
@@ -55,29 +69,41 @@ export function generateInstallScript(options: GenerateOptions): string {
         return `${nixCfg}\n\n/*\nUniversal packages (run manually outside configuration.nix):\n${uScript}*/\n`;
     }
 
+    const fpScript = generateFlatpakFallbackScript(flatpakFallbackPkgs, distroId, packages.length === 0);
+    const trailingBlocks = [fpScript, uScript].filter(Boolean).join('\n');
+
     if (packages.length === 0) {
         return (
-            generateAsciiHeader(distro.name, universalCount) +
-            generateSharedUtils(distro.name.toLowerCase(), universalCount) +
-            uScript +
-            '\nprint_summary\n'
+            generateAsciiHeader(distro.name, totalCount) +
+            generateSharedUtils(distro.name.toLowerCase(), totalCount) +
+            trailingBlocks +
+            '\nprint_summary\n' +
+            (flatpakFallbackPkgs.length > 0
+                ? 'echo >&3\ninfo "Restart session for new Flatpak apps to appear in menu."\n'
+                : '')
         );
     }
 
-    const injectUniversal = (script: string) => {
-        if (!uScript) return script;
-        return script.replace('\nprint_summary', `\n${uScript}\nprint_summary`);
+    const injectExtras = (script: string) => {
+        let result = script;
+        if (trailingBlocks) {
+            result = result.replace('\nprint_summary', `\n${trailingBlocks}\nprint_summary`);
+        }
+        if (flatpakFallbackPkgs.length > 0) {
+            result += 'echo >&3\ninfo "Restart session for new Flatpak apps to appear in menu."\n';
+        }
+        return result;
     };
 
     switch (distroId) {
-        case 'ubuntu': return injectUniversal(generateUbuntuScript(packages, totalCount));
-        case 'debian': return injectUniversal(generateDebianScript(packages, totalCount));
-        case 'arch': return injectUniversal(generateArchScript(packages, helper, totalCount));
-        case 'fedora': return injectUniversal(generateFedoraScript(packages, totalCount));
-        case 'opensuse': return injectUniversal(generateOpenSUSEScript(packages, totalCount));
-        case 'flatpak': return injectUniversal(generateFlatpakScript(packages, totalCount));
-        case 'snap': return injectUniversal(generateSnapScript(packages, totalCount));
-        case 'homebrew': return injectUniversal(generateHomebrewScript(packages, totalCount));
+        case 'ubuntu': return injectExtras(generateUbuntuScript(packages, totalCount));
+        case 'debian': return injectExtras(generateDebianScript(packages, totalCount));
+        case 'arch': return injectExtras(generateArchScript(packages, helper, totalCount));
+        case 'fedora': return injectExtras(generateFedoraScript(packages, totalCount));
+        case 'opensuse': return injectExtras(generateOpenSUSEScript(packages, totalCount));
+        case 'flatpak': return injectExtras(generateFlatpakScript(packages, totalCount));
+        case 'snap': return injectExtras(generateSnapScript(packages, totalCount));
+        case 'homebrew': return injectExtras(generateHomebrewScript(packages, totalCount));
         default: return '#!/bin/bash\necho "Unsupported distribution"\nexit 1\n';
     }
 }
@@ -89,6 +115,7 @@ export function generateCommandline(options: GenerateOptions): string {
         helper = 'yay',
         hasAurHelperInstalled = false,
         hasRpmFusionInstalled = false,
+        useFlatpakFallback = false,
     } = options;
 
     if (selectedAppIds.size === 0) {
@@ -98,7 +125,11 @@ export function generateCommandline(options: GenerateOptions): string {
     const distro = distros.find(d => d.id === distroId);
     if (!distro) return '';
 
+    const effectiveFlatpakFallback =
+        supportsFlatpakFallback(distroId) && (useFlatpakFallback || selectedAppIds.has(FLATPAK_APP_ID));
+
     const packages = getSelectedPackages(selectedAppIds, distroId);
+    const flatpakFallbackPkgs = getFlatpakFallbackPackages(selectedAppIds, distroId, effectiveFlatpakFallback);
     const npmPkgs = getUniversalPackages(selectedAppIds, 'npm', distroId);
     const scriptPkgs = getUniversalPackages(selectedAppIds, 'script', distroId);
 
@@ -106,19 +137,13 @@ export function generateCommandline(options: GenerateOptions): string {
         ? `npm install -g ${npmPkgs.map(p => p.pkg).join(' ')}`
         : '';
 
-    const appendExtras = (cmd: string) => {
-        if (!cmd || cmd.startsWith('#')) return extrasStr || cmd;
-        return extrasStr ? `${cmd} && ${extrasStr}` : cmd;
+    const appendPart = (base: string, part: string) => {
+        if (!part) return base;
+        if (!base || base.startsWith('#')) return part;
+        return `${base} && ${part}`;
     };
 
-    const appendScripts = (cmd: string) => {
-        if (scriptPkgs.length === 0) return cmd;
-        const scriptsStr = scriptPkgs.map(p => p.pkg).join(' && ');
-        if (!cmd || cmd.startsWith('#')) return scriptsStr;
-        return `${cmd} && ${scriptsStr}`;
-    };
-
-    if (packages.length === 0 && !extrasStr && scriptPkgs.length === 0) {
+    if (packages.length === 0 && flatpakFallbackPkgs.length === 0 && !extrasStr && scriptPkgs.length === 0) {
         return '# No packages selected';
     }
 
@@ -184,5 +209,16 @@ export function generateCommandline(options: GenerateOptions): string {
         }
     }
 
-    return appendScripts(appendExtras(baseCmd));
+    let flatpakCmd = '';
+    if (flatpakFallbackPkgs.length > 0) {
+        const fpIds = flatpakFallbackPkgs.map(p => p.pkg).join(' ');
+        const installsFlatpakNatively = pkgNames.includes('flatpak');
+        const ensureFlatpak = installsFlatpakNatively
+            ? ''
+            : `(command -v flatpak >/dev/null 2>&1 || (${getNativeFlatpakInstallCmd(distroId)})) && `;
+        flatpakCmd = `${ensureFlatpak}flatpak remote-add --if-not-exists flathub ${FLATHUB_REPO_URL} && flatpak install flathub -y ${fpIds}`;
+    }
+
+    const scriptsStr = scriptPkgs.length > 0 ? scriptPkgs.map(p => p.pkg).join(' && ') : '';
+    return appendPart(appendPart(appendPart(baseCmd, flatpakCmd), extrasStr), scriptsStr);
 }

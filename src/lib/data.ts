@@ -14,10 +14,20 @@ import security from './apps/security.json';
 import fileSharing from './apps/file-sharing.json';
 import system from './apps/system.json';
 import aiTools from './apps/ai-tools.json';
-
+import iconManifest from './icon-manifest.json';
 
 export type DistroId = 'ubuntu' | 'debian' | 'arch' | 'fedora' | 'opensuse' | 'nix' | 'flatpak' | 'snap' | 'homebrew';
 export type UniversalTargetId = 'npm' | 'script';
+
+export const FLATPAK_FALLBACK_DISTROS: ReadonlySet<DistroId> = new Set([
+    'ubuntu',
+    'debian',
+    'arch',
+    'fedora',
+    'opensuse',
+]);
+
+export const FLATPAK_APP_ID = 'flatpaksupport';
 
 export type Category =
     | 'Web Browsers'
@@ -57,10 +67,17 @@ export interface AppData {
     icon: IconDef;
     targets: Partial<Record<DistroId | UniversalTargetId, string>>;
     unavailableReason?: string;
+    unavailableReasons?: Partial<Record<DistroId, string>>;
     note?: string;
 }
 
-export const getIconUrl = (icon: IconDef): string => {
+const manifestDistros = iconManifest.distros as Record<string, string>;
+const manifestApps = iconManifest.apps as Record<string, string>;
+
+export const getIconUrl = (icon: IconDef, appId?: string): string => {
+    if (appId && manifestApps[appId]) {
+        return manifestApps[appId];
+    }
     if (icon.type === 'url') return icon.url;
     let url = `https://api.iconify.design/${icon.set}/${icon.name}.svg`;
     if (icon.color) {
@@ -69,18 +86,16 @@ export const getIconUrl = (icon: IconDef): string => {
     return url;
 };
 
-
-
 export const distros: Distro[] = [
-    { id: 'ubuntu', name: 'Ubuntu', iconUrl: 'https://api.iconify.design/simple-icons/ubuntu.svg?color=%23E95420', color: '#E95420', installPrefix: 'sudo apt install -y' },
-    { id: 'debian', name: 'Debian', iconUrl: 'https://api.iconify.design/simple-icons/debian.svg?color=%23A81D33', color: '#A81D33', installPrefix: 'sudo apt install -y' },
-    { id: 'arch', name: 'Arch', iconUrl: 'https://api.iconify.design/simple-icons/archlinux.svg?color=%231793D1', color: '#1793D1', installPrefix: 'sudo pacman -S --needed --noconfirm' },
-    { id: 'fedora', name: 'Fedora', iconUrl: 'https://api.iconify.design/simple-icons/fedora.svg?color=%2351A2DA', color: '#51A2DA', installPrefix: 'sudo dnf install -y' },
-    { id: 'opensuse', name: 'OpenSUSE', iconUrl: 'https://api.iconify.design/simple-icons/opensuse.svg?color=%2373BA25', color: '#73BA25', installPrefix: 'sudo zypper install -y' },
-    { id: 'nix', name: 'Nix', iconUrl: 'https://api.iconify.design/simple-icons/nixos.svg?color=%235277C3', color: '#5277C3', installPrefix: 'nix-env -iA nixpkgs.' },
-    { id: 'flatpak', name: 'Flatpak', iconUrl: 'https://api.iconify.design/simple-icons/flatpak.svg?color=%234A90D9', color: '#4A90D9', installPrefix: 'flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo && flatpak install flathub -y' },
-    { id: 'snap', name: 'Snap', iconUrl: 'https://api.iconify.design/simple-icons/snapcraft.svg?color=%2382BEA0', color: '#82BEA0', installPrefix: 'sudo snap install' },
-    { id: 'homebrew', name: 'Homebrew', iconUrl: 'https://api.iconify.design/simple-icons/homebrew.svg?color=%23FBB040', color: '#FBB040', installPrefix: 'brew install' },
+    { id: 'ubuntu', name: 'Ubuntu', iconUrl: manifestDistros.ubuntu ?? '/icons/distros/ubuntu.svg', color: '#E95420', installPrefix: 'sudo apt install -y' },
+    { id: 'debian', name: 'Debian', iconUrl: manifestDistros.debian ?? '/icons/distros/debian.svg', color: '#A81D33', installPrefix: 'sudo apt install -y' },
+    { id: 'arch', name: 'Arch', iconUrl: manifestDistros.arch ?? '/icons/distros/arch.svg', color: '#1793D1', installPrefix: 'sudo pacman -S --needed --noconfirm' },
+    { id: 'fedora', name: 'Fedora', iconUrl: manifestDistros.fedora ?? '/icons/distros/fedora.svg', color: '#51A2DA', installPrefix: 'sudo dnf install -y' },
+    { id: 'opensuse', name: 'OpenSUSE', iconUrl: manifestDistros.opensuse ?? '/icons/distros/opensuse.svg', color: '#73BA25', installPrefix: 'sudo zypper install -y' },
+    { id: 'nix', name: 'Nix', iconUrl: manifestDistros.nix ?? '/icons/distros/nix.svg', color: '#5277C3', installPrefix: 'nix-env -iA nixpkgs.' },
+    { id: 'flatpak', name: 'Flatpak', iconUrl: manifestDistros.flatpak ?? '/icons/distros/flatpak.svg', color: '#4A90D9', installPrefix: 'flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo && flatpak install flathub -y' },
+    { id: 'snap', name: 'Snap', iconUrl: manifestDistros.snap ?? '/icons/distros/snap.svg', color: '#82BEA0', installPrefix: 'sudo snap install' },
+    { id: 'homebrew', name: 'Homebrew', iconUrl: manifestDistros.homebrew ?? '/icons/distros/homebrew.svg', color: '#FBB040', installPrefix: 'brew install' },
 ];
 
 export const apps: AppData[] = [
@@ -125,8 +140,29 @@ export const getAppsByCategory = (category: Category): AppData[] => {
     return apps.filter(app => app.category === category);
 };
 
-export const isAppAvailable = (app: AppData, distro: DistroId): boolean => {
-    return (distro in app.targets) || 
-           ('npm' in app.targets) || 
-           ('script' in app.targets);
+export const supportsFlatpakFallback = (distro: DistroId): boolean => {
+    return FLATPAK_FALLBACK_DISTROS.has(distro);
+};
+
+export const isFlatpakFallbackApp = (
+    app: AppData,
+    distro: DistroId,
+    useFlatpakFallback = false
+): boolean => {
+    if (!useFlatpakFallback || !supportsFlatpakFallback(distro)) return false;
+    return !(distro in app.targets)
+        && !('npm' in app.targets)
+        && !('script' in app.targets)
+        && ('flatpak' in app.targets);
+};
+
+export const isAppAvailable = (
+    app: AppData,
+    distro: DistroId,
+    useFlatpakFallback = false
+): boolean => {
+    return (distro in app.targets)
+        || ('npm' in app.targets)
+        || ('script' in app.targets)
+        || isFlatpakFallbackApp(app, distro, useFlatpakFallback);
 };

@@ -1,7 +1,15 @@
 'use client';
 
 import { useState, useMemo, useCallback, useEffect } from 'react';
-import { distros, apps, type DistroId, isAppAvailable as globalIsAppAvailable } from '@/lib/data';
+import {
+    distros,
+    apps,
+    FLATPAK_APP_ID,
+    supportsFlatpakFallback,
+    isFlatpakFallbackApp,
+    type DistroId,
+    isAppAvailable as globalIsAppAvailable,
+} from '@/lib/data';
 import { isAurPackage } from '@/lib/aur';
 import { isUnfreePackage } from '@/lib/nixUnfree';
 import { isRpmFusionPackage } from '@/lib/rpmFusion';
@@ -24,10 +32,16 @@ export interface UseLinuxInitReturn {
     selectAll: () => void;
     clearAll: () => void;
     isAppAvailable: (appId: string) => boolean;
+    isFlatpakFallback: (appId: string) => boolean;
     getPackageName: (appId: string) => string | null;
     generatedCommand: string;
     selectedCount: number;
     availableCount: number;
+    flatpakFallbackUnlockCount: number;
+    useFlatpakFallback: boolean;
+    setUseFlatpakFallback: (value: boolean) => void;
+    hasFlatpakFallbackPackages: boolean;
+    flatpakFallbackAppNames: string[];
     hasYayInstalled: boolean;
     setHasYayInstalled: (value: boolean) => void;
     selectedHelper: 'yay' | 'paru';
@@ -53,6 +67,7 @@ const STORAGE_KEY_APPS = 'tuxmate_apps';
 const STORAGE_KEY_YAY = 'tuxmate_aur_helper_installed';
 const STORAGE_KEY_HELPER = 'tuxmate_selected_helper';
 const STORAGE_KEY_RPMFUSION = 'tuxmate_rpmfusion_installed';
+const STORAGE_KEY_FLATPAK_FALLBACK = 'tuxmate_flatpak_fallback';
 
 const LEGACY_KEYS = {
     distro: 'linuxinit_distro',
@@ -67,6 +82,7 @@ export function useLinuxInit(): UseLinuxInitReturn {
     const [hasYayInstalled, setHasYayInstalled] = useState(false);
     const [selectedHelper, setSelectedHelper] = useState<'yay' | 'paru'>('yay');
     const [hasRpmFusionInstalled, setHasRpmFusionInstalled] = useState(false);
+    const [useFlatpakFallbackState, setUseFlatpakFallbackState] = useState(false);
     const [sharedRestoredCount, setSharedRestoredCount] = useState<number | null>(null);
     const [hydrated, setHydrated] = useState(false);
 
@@ -76,8 +92,12 @@ export function useLinuxInit(): UseLinuxInitReturn {
                 typeof window !== 'undefined' ? parseShareSearchParams(window.location.search) : null;
 
             if (urlProfile) {
+                const urlFallback =
+                    Boolean(urlProfile.settings?.useFlatpakFallback) ||
+                    (supportsFlatpakFallback(urlProfile.distro) && urlProfile.apps.includes(FLATPAK_APP_ID));
                 // eslint-disable-next-line react-hooks/set-state-in-effect
                 setSelectedDistroState(urlProfile.distro);
+                setUseFlatpakFallbackState(urlFallback);
                 setSelectedApps(new Set(urlProfile.apps));
                 if (urlProfile.settings?.aurHelper) {
                     setSelectedHelper(urlProfile.settings.aurHelper);
@@ -99,17 +119,26 @@ export function useLinuxInit(): UseLinuxInitReturn {
             const savedYay = localStorage.getItem(STORAGE_KEY_YAY) ?? localStorage.getItem(LEGACY_KEYS.yay);
             const savedHelper = (localStorage.getItem(STORAGE_KEY_HELPER) ?? localStorage.getItem(LEGACY_KEYS.helper)) as 'yay' | 'paru' | null;
             const savedRpmFusion = localStorage.getItem(STORAGE_KEY_RPMFUSION);
+            const savedFlatpakFallback = localStorage.getItem(STORAGE_KEY_FLATPAK_FALLBACK);
 
             const resolvedDistro = savedDistro && distros.some(d => d.id === savedDistro) ? savedDistro : 'ubuntu';
             if (savedDistro && distros.some(d => d.id === savedDistro)) {
                 setSelectedDistroState(resolvedDistro);
             }
 
+            const restoredFallback = savedFlatpakFallback === 'true';
+            if (restoredFallback) setUseFlatpakFallbackState(true);
+
             if (savedApps) {
                 const appIds = JSON.parse(savedApps) as string[];
+                const effectiveFallback =
+                    supportsFlatpakFallback(resolvedDistro) && (restoredFallback || appIds.includes(FLATPAK_APP_ID));
+                if (effectiveFallback && !restoredFallback) {
+                    setUseFlatpakFallbackState(true);
+                }
                 const validApps = appIds.filter(id => {
                     const app = apps.find(a => a.id === id);
-                    return !!app && globalIsAppAvailable(app, resolvedDistro);
+                    return !!app && globalIsAppAvailable(app, resolvedDistro, effectiveFallback);
                 });
                 setSelectedApps(new Set(validApps));
             }
@@ -131,10 +160,37 @@ export function useLinuxInit(): UseLinuxInitReturn {
             localStorage.setItem(STORAGE_KEY_YAY, hasYayInstalled.toString());
             localStorage.setItem(STORAGE_KEY_HELPER, selectedHelper);
             localStorage.setItem(STORAGE_KEY_RPMFUSION, hasRpmFusionInstalled.toString());
+            localStorage.setItem(STORAGE_KEY_FLATPAK_FALLBACK, useFlatpakFallbackState.toString());
         } catch {
             // Ignore storage quota/access errors
         }
-    }, [selectedDistro, selectedApps, hasYayInstalled, selectedHelper, hasRpmFusionInstalled, hydrated]);
+    }, [
+        selectedDistro,
+        selectedApps,
+        hasYayInstalled,
+        selectedHelper,
+        hasRpmFusionInstalled,
+        useFlatpakFallbackState,
+        hydrated,
+    ]);
+
+    const useFlatpakFallback = supportsFlatpakFallback(selectedDistro) && useFlatpakFallbackState;
+
+    const setUseFlatpakFallback = useCallback((enabled: boolean) => {
+        setUseFlatpakFallbackState(enabled);
+        if (!enabled) {
+            setSelectedApps(prev => {
+                const next = new Set<string>();
+                prev.forEach(appId => {
+                    const app = apps.find(a => a.id === appId);
+                    if (app && globalIsAppAvailable(app, selectedDistro, false)) {
+                        next.add(appId);
+                    }
+                });
+                return next;
+            });
+        }
+    }, [selectedDistro]);
 
     const aurPackageInfo = useMemo(() => {
         if (selectedDistro !== 'arch') {
@@ -189,33 +245,86 @@ export function useLinuxInit(): UseLinuxInitReturn {
         return { hasRpmFusion: rpmFusionAppNames.length > 0, appNames: rpmFusionAppNames };
     }, [selectedDistro, selectedApps]);
 
+    const flatpakFallbackInfo = useMemo(() => {
+        if (!useFlatpakFallback) {
+            return { hasFallback: false, appNames: [] as string[] };
+        }
+
+        const names: string[] = [];
+        selectedApps.forEach(appId => {
+            const app = apps.find(a => a.id === appId);
+            if (app && isFlatpakFallbackApp(app, selectedDistro, true)) {
+                names.push(app.name);
+            }
+        });
+
+        return { hasFallback: names.length > 0, appNames: names };
+    }, [selectedDistro, selectedApps, useFlatpakFallback]);
+
     const isAppAvailable = useCallback((appId: string): boolean => {
         const app = apps.find(a => a.id === appId);
-        return !!app && globalIsAppAvailable(app, selectedDistro);
-    }, [selectedDistro]);
+        return !!app && globalIsAppAvailable(app, selectedDistro, useFlatpakFallback);
+    }, [selectedDistro, useFlatpakFallback]);
+
+    const isFlatpakFallback = useCallback((appId: string): boolean => {
+        const app = apps.find(a => a.id === appId);
+        return !!app && isFlatpakFallbackApp(app, selectedDistro, useFlatpakFallback);
+    }, [selectedDistro, useFlatpakFallback]);
 
     const getPackageName = useCallback((appId: string): string | null => {
         const app = apps.find(a => a.id === appId);
-        return app?.targets[selectedDistro] ?? null;
-    }, [selectedDistro]);
+        if (!app) return null;
+        if (app.targets[selectedDistro]) return app.targets[selectedDistro] ?? null;
+        if (isFlatpakFallbackApp(app, selectedDistro, useFlatpakFallback)) {
+            return app.targets.flatpak ?? null;
+        }
+        return null;
+    }, [selectedDistro, useFlatpakFallback]);
 
     const setSelectedDistro = useCallback((distroId: DistroId) => {
+        const nextFallback = supportsFlatpakFallback(distroId) && useFlatpakFallbackState;
         setSelectedDistroState(distroId);
         setSelectedApps(prevSelected => {
             const next = new Set<string>();
             prevSelected.forEach(appId => {
                 const app = apps.find(a => a.id === appId);
-                if (app && globalIsAppAvailable(app, distroId)) {
+                if (app && globalIsAppAvailable(app, distroId, nextFallback)) {
                     next.add(appId);
                 }
             });
             return next;
         });
-    }, []);
+    }, [useFlatpakFallbackState]);
 
     const toggleApp = useCallback((appId: string) => {
         const app = apps.find(a => a.id === appId);
-        if (!app || !globalIsAppAvailable(app, selectedDistro)) return;
+        if (!app || !globalIsAppAvailable(app, selectedDistro, useFlatpakFallback)) return;
+
+        if (appId === FLATPAK_APP_ID && supportsFlatpakFallback(selectedDistro)) {
+            const willSelectFlatpak = !selectedApps.has(FLATPAK_APP_ID);
+            if (willSelectFlatpak) {
+                setUseFlatpakFallbackState(true);
+                setSelectedApps(prev => {
+                    const next = new Set(prev);
+                    next.add(FLATPAK_APP_ID);
+                    return next;
+                });
+            } else {
+                setUseFlatpakFallbackState(false);
+                setSelectedApps(prev => {
+                    const next = new Set<string>();
+                    prev.forEach(id => {
+                        if (id === FLATPAK_APP_ID) return;
+                        const candidate = apps.find(a => a.id === id);
+                        if (candidate && globalIsAppAvailable(candidate, selectedDistro, false)) {
+                            next.add(id);
+                        }
+                    });
+                    return next;
+                });
+            }
+            return;
+        }
 
         setSelectedApps(prev => {
             const next = new Set(prev);
@@ -223,21 +332,25 @@ export function useLinuxInit(): UseLinuxInitReturn {
             else next.add(appId);
             return next;
         });
-    }, [selectedDistro]);
+    }, [selectedDistro, useFlatpakFallback, selectedApps]);
 
     const selectAll = useCallback(() => {
         const allAvailable = apps
-            .filter(app => globalIsAppAvailable(app, selectedDistro))
+            .filter(app => globalIsAppAvailable(app, selectedDistro, useFlatpakFallback))
             .map(app => app.id);
         setSelectedApps(new Set(allAvailable));
-    }, [selectedDistro]);
+    }, [selectedDistro, useFlatpakFallback]);
 
     const clearAll = useCallback(() => {
         setSelectedApps(new Set());
     }, []);
 
     const applyProfile = useCallback((profile: TuxMateProfile): number => {
+        const nextFallback =
+            Boolean(profile.settings?.useFlatpakFallback) ||
+            (supportsFlatpakFallback(profile.distro) && profile.apps.includes(FLATPAK_APP_ID));
         setSelectedDistroState(profile.distro);
+        setUseFlatpakFallbackState(nextFallback);
         setSelectedApps(new Set(profile.apps));
         if (profile.settings?.aurHelper) {
             setSelectedHelper(profile.settings.aurHelper);
@@ -258,11 +371,12 @@ export function useLinuxInit(): UseLinuxInitReturn {
             aurHelper: selectedHelper,
             hasAurHelperInstalled: hasYayInstalled,
             hasRpmFusionInstalled,
+            useFlatpakFallback,
         });
         const query = encodeShareSearchParams(profile);
         if (typeof window === 'undefined') return query;
         return `${window.location.origin}${window.location.pathname}${query}`;
-    }, [selectedDistro, selectedApps, selectedHelper, hasYayInstalled, hasRpmFusionInstalled]);
+    }, [selectedDistro, selectedApps, selectedHelper, hasYayInstalled, hasRpmFusionInstalled, useFlatpakFallback]);
 
     const exportProfileJson = useCallback((): string => {
         const profile = createProfile({
@@ -271,12 +385,18 @@ export function useLinuxInit(): UseLinuxInitReturn {
             aurHelper: selectedHelper,
             hasAurHelperInstalled: hasYayInstalled,
             hasRpmFusionInstalled,
+            useFlatpakFallback,
         });
         return serializeProfile(profile);
-    }, [selectedDistro, selectedApps, selectedHelper, hasYayInstalled, hasRpmFusionInstalled]);
+    }, [selectedDistro, selectedApps, selectedHelper, hasYayInstalled, hasRpmFusionInstalled, useFlatpakFallback]);
 
     const availableCount = useMemo(() => {
-        return apps.filter(app => globalIsAppAvailable(app, selectedDistro)).length;
+        return apps.filter(app => globalIsAppAvailable(app, selectedDistro, useFlatpakFallback)).length;
+    }, [selectedDistro, useFlatpakFallback]);
+
+    const flatpakFallbackUnlockCount = useMemo(() => {
+        if (!supportsFlatpakFallback(selectedDistro)) return 0;
+        return apps.filter(app => isFlatpakFallbackApp(app, selectedDistro, true)).length;
     }, [selectedDistro]);
 
     const generatedCommand = useMemo(() => {
@@ -286,8 +406,9 @@ export function useLinuxInit(): UseLinuxInitReturn {
             helper: selectedHelper,
             hasAurHelperInstalled: hasYayInstalled,
             hasRpmFusionInstalled,
+            useFlatpakFallback,
         });
-    }, [selectedDistro, selectedApps, selectedHelper, hasYayInstalled, hasRpmFusionInstalled]);
+    }, [selectedDistro, selectedApps, selectedHelper, hasYayInstalled, hasRpmFusionInstalled, useFlatpakFallback]);
 
     return {
         selectedDistro,
@@ -297,10 +418,16 @@ export function useLinuxInit(): UseLinuxInitReturn {
         selectAll,
         clearAll,
         isAppAvailable,
+        isFlatpakFallback,
         getPackageName,
         generatedCommand,
         selectedCount: selectedApps.size,
         availableCount,
+        flatpakFallbackUnlockCount,
+        useFlatpakFallback,
+        setUseFlatpakFallback,
+        hasFlatpakFallbackPackages: flatpakFallbackInfo.hasFallback,
+        flatpakFallbackAppNames: flatpakFallbackInfo.appNames,
         hasYayInstalled,
         setHasYayInstalled,
         selectedHelper,

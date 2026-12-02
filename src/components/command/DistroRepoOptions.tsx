@@ -16,6 +16,8 @@ interface DistroRepoOptionsProps {
     setHasRpmFusionInstalled: (value: boolean) => void;
     hasUnfreePackages: boolean;
     unfreeAppNames: string[];
+    hasFlatpakFallbackPackages?: boolean;
+    flatpakFallbackAppNames?: string[];
     compact?: boolean;
 }
 
@@ -33,13 +35,16 @@ export function DistroRepoOptions({
     setHasRpmFusionInstalled,
     hasUnfreePackages,
     unfreeAppNames,
+    hasFlatpakFallbackPackages = false,
+    flatpakFallbackAppNames = [],
     compact = false,
 }: DistroRepoOptionsProps) {
     const showAur = distroId === 'arch' && hasAurPackages;
     const showRpmFusion = distroId === 'fedora' && hasRpmFusionPackages;
     const showUnfree = distroId === 'nix' && hasUnfreePackages;
+    const showFlatpakFallback = hasFlatpakFallbackPackages && flatpakFallbackAppNames.length > 0;
 
-    if (!showAur && !showRpmFusion && !showUnfree) return null;
+    if (!showAur && !showRpmFusion && !showUnfree && !showFlatpakFallback) return null;
 
     return (
         <div className={compact ? 'space-y-2.5' : 'space-y-3'}>
@@ -111,6 +116,25 @@ export function DistroRepoOptions({
                             className="h-4 w-4 accent-[#51a2da] rounded cursor-pointer"
                         />
                     </label>
+                </div>
+            )}
+
+            {showFlatpakFallback && (
+                <div className="p-3.5 rounded-xl bg-[var(--bg-secondary)]/65 border border-[#4A90D9]/30 space-y-1.5 dropdown-spring">
+                    <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-[#64a8eb]">
+                            Flatpak Fallback · {flatpakFallbackAppNames.length} app{flatpakFallbackAppNames.length !== 1 ? 's' : ''}
+                        </span>
+                        <span
+                            className="text-[11px] text-[var(--text-muted)] truncate max-w-[140px]"
+                            title={flatpakFallbackAppNames.join(', ')}
+                        >
+                            {flatpakFallbackAppNames.join(', ')}
+                        </span>
+                    </div>
+                    <p className="text-[11.5px] text-[var(--text-muted)] leading-snug">
+                        Installs Flatpak if missing, configures Flathub, then installs fallback apps.
+                    </p>
                 </div>
             )}
 

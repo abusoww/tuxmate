@@ -1,4 +1,11 @@
-import { apps, distros, isAppAvailable, type DistroId } from './data';
+import {
+    apps,
+    distros,
+    FLATPAK_APP_ID,
+    isAppAvailable,
+    supportsFlatpakFallback,
+    type DistroId,
+} from './data';
 
 export interface TuxMateProfile {
     version: 1;
@@ -8,20 +15,27 @@ export interface TuxMateProfile {
         aurHelper?: 'yay' | 'paru';
         hasAurHelperInstalled?: boolean;
         hasRpmFusionInstalled?: boolean;
+        useFlatpakFallback?: boolean;
     };
 }
 
 const VALID_DISTROS = new Set<DistroId>(distros.map((d) => d.id));
 const VALID_APP_IDS = new Set<string>(apps.map((a) => a.id));
 
-function filterValidAppsForDistro(appIds: Iterable<string>, distro: DistroId): string[] {
+function filterValidAppsForDistro(
+    appIds: Iterable<string>,
+    distro: DistroId,
+    useFlatpakFallback = false
+): string[] {
+    const rawList = Array.from(appIds).filter((id): id is string => typeof id === 'string').map((s) => s.trim());
+    const effectiveFallback =
+        supportsFlatpakFallback(distro) && (useFlatpakFallback || rawList.includes(FLATPAK_APP_ID));
+
     const unique = new Set<string>();
-    for (const rawId of appIds) {
-        if (typeof rawId !== 'string') continue;
-        const id = rawId.trim();
+    for (const id of rawList) {
         if (!VALID_APP_IDS.has(id)) continue;
         const app = apps.find((a) => a.id === id);
-        if (app && isAppAvailable(app, distro)) {
+        if (app && isAppAvailable(app, distro, effectiveFallback)) {
             unique.add(id);
         }
     }
@@ -34,8 +48,13 @@ export function createProfile(input: {
     aurHelper?: 'yay' | 'paru';
     hasAurHelperInstalled?: boolean;
     hasRpmFusionInstalled?: boolean;
+    useFlatpakFallback?: boolean;
 }): TuxMateProfile {
-    const validApps = filterValidAppsForDistro(input.selectedApps, input.distro);
+    const validApps = filterValidAppsForDistro(
+        input.selectedApps,
+        input.distro,
+        Boolean(input.useFlatpakFallback)
+    );
     const settings: NonNullable<TuxMateProfile['settings']> = {};
 
     if (input.aurHelper === 'yay' || input.aurHelper === 'paru') {
@@ -46,6 +65,9 @@ export function createProfile(input: {
     }
     if (typeof input.hasRpmFusionInstalled === 'boolean') {
         settings.hasRpmFusionInstalled = input.hasRpmFusionInstalled;
+    }
+    if (supportsFlatpakFallback(input.distro) && input.useFlatpakFallback) {
+        settings.useFlatpakFallback = true;
     }
 
     return {
@@ -82,11 +104,15 @@ export function parseProfileJson(raw: string): TuxMateProfile {
         throw new Error('Profile must include an "apps" array.');
     }
 
-    const validApps = filterValidAppsForDistro(record.apps as string[], rawDistro);
     const rawSettings =
         record.settings && typeof record.settings === 'object' && !Array.isArray(record.settings)
             ? (record.settings as Record<string, unknown>)
             : {};
+
+    const useFlatpakFallback =
+        typeof rawSettings.useFlatpakFallback === 'boolean' ? rawSettings.useFlatpakFallback : undefined;
+
+    const validApps = filterValidAppsForDistro(record.apps as string[], rawDistro, Boolean(useFlatpakFallback));
 
     return createProfile({
         distro: rawDistro,
@@ -105,6 +131,7 @@ export function parseProfileJson(raw: string): TuxMateProfile {
             typeof rawSettings.hasRpmFusionInstalled === 'boolean'
                 ? rawSettings.hasRpmFusionInstalled
                 : undefined,
+        useFlatpakFallback,
     });
 }
 
@@ -124,6 +151,9 @@ export function encodeShareSearchParams(profile: TuxMateProfile): string {
     }
     if (profile.distro === 'fedora' && profile.settings?.hasRpmFusionInstalled) {
         params.set('rpmfReady', '1');
+    }
+    if (supportsFlatpakFallback(profile.distro) && profile.settings?.useFlatpakFallback) {
+        params.set('flatpak', '1');
     }
 
     return `?${params.toString().replace(/%2C/gi, ',')}`;
@@ -146,6 +176,7 @@ export function parseShareSearchParams(search: string): TuxMateProfile | null {
 
     const rawIds = appsParam ? appsParam.split(',').map((s) => s.trim()).filter(Boolean) : [];
     const helperParam = params.get('helper');
+    const useFlatpakFallback = params.get('flatpak') === '1' ? true : undefined;
 
     return createProfile({
         distro,
@@ -153,5 +184,6 @@ export function parseShareSearchParams(search: string): TuxMateProfile | null {
         aurHelper: helperParam === 'paru' ? 'paru' : helperParam === 'yay' ? 'yay' : undefined,
         hasAurHelperInstalled: params.get('aurReady') === '1' ? true : undefined,
         hasRpmFusionInstalled: params.get('rpmfReady') === '1' ? true : undefined,
+        useFlatpakFallback,
     });
 }

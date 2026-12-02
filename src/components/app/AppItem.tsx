@@ -2,10 +2,11 @@
 
 import { memo } from 'react';
 import { Check } from 'lucide-react';
-import { distros, getIconUrl, type DistroId, type AppData } from '@/lib/data';
+import { getIconUrl, type DistroId, type AppData } from '@/lib/data';
 import { isAurPackage } from '@/lib/aur';
 import { isRpmFusionPackage } from '@/lib/rpmFusion';
 import { isUnfreePackage } from '@/lib/nixUnfree';
+import { buildAppDescriptionTooltip, buildUnavailableTooltip } from '@/lib/tooltips';
 import { AppIcon } from './AppIcon';
 import { CATEGORY_COLOR_MAP } from './CategoryHeader';
 
@@ -13,6 +14,8 @@ interface AppItemProps {
     app: AppData;
     isSelected: boolean;
     isAvailable: boolean;
+    isFlatpakFallback?: boolean;
+    useFlatpakFallback?: boolean;
     isFocused: boolean;
     selectedDistro: DistroId;
     onToggle: () => void;
@@ -28,6 +31,8 @@ export const AppItem = memo(function AppItem({
     app,
     isSelected,
     isAvailable,
+    isFlatpakFallback = false,
+    useFlatpakFallback = false,
     isFocused,
     selectedDistro,
     onToggle,
@@ -38,42 +43,30 @@ export const AppItem = memo(function AppItem({
     isVerified = false,
     verificationSource = null,
 }: AppItemProps) {
-    const buildUnavailableTooltip = () => {
-        const distroName = distros.find(d => d.id === selectedDistro)?.name || selectedDistro;
-        const altNames = distros
-            .filter(d => d.id !== selectedDistro && app.targets[d.id])
-            .map(d => d.name);
-
-        const parts: string[] = [];
-        if (!isAvailable) {
-            parts.push(app.unavailableReason || `Not available in official ${distroName} repositories.`);
-            if (altNames.length > 0) {
-                parts.push(`Available on TuxMate via **${altNames.slice(0, 4).join(', ')}**`);
-            }
-        } else if (app.note) {
-            parts.push(app.note);
-        }
-        return parts.join(' — ');
-    };
-
     const nativeTarget = app.targets[selectedDistro];
     const isAur = selectedDistro === 'arch' && !!nativeTarget && isAurPackage(nativeTarget);
     const isRpmFusion = selectedDistro === 'fedora' && !!nativeTarget && isRpmFusionPackage(nativeTarget);
     const isNixUnfree = selectedDistro === 'nix' && !!nativeTarget && isUnfreePackage(nativeTarget);
 
-    const universalTarget = !nativeTarget
+    const universalTarget = !nativeTarget && !isFlatpakFallback
         ? (app.targets.npm ? 'npm' : app.targets.script ? 'script' : null)
         : null;
 
     const hexColor = CATEGORY_COLOR_MAP[color] || CATEGORY_COLOR_MAP.gray;
-    const checkboxColor = isAur ? '#1793d1' : isRpmFusion ? '#51a2da' : hexColor;
+    const checkboxColor = isAur
+        ? '#1793d1'
+        : isRpmFusion
+            ? '#51a2da'
+            : isFlatpakFallback
+                ? '#4A90D9'
+                : hexColor;
 
     return (
         <div
             data-nav-id={`app:${app.id}`}
             role="checkbox"
             aria-checked={isSelected}
-            aria-label={`${app.name}${!isAvailable ? ' (unavailable)' : ''}`}
+            aria-label={`${app.name}${!isAvailable ? ' (unavailable)' : isFlatpakFallback ? ' (Flatpak fallback)' : ''}`}
             aria-disabled={!isAvailable}
             className={`group w-full flex items-center gap-3 py-[7px] px-3 rounded-r-md border-l-2 transition-all duration-150 select-none outline-none ${
                 !isAvailable
@@ -98,14 +91,14 @@ export const AppItem = memo(function AppItem({
                     !isAvailable ? 'border-dashed' : 'group-hover:border-[var(--text-muted)]'
                 } ${isSelected ? 'checkbox-pop' : ''}`}
                 style={{
-                    borderColor: isSelected || isAur || isRpmFusion ? checkboxColor : 'var(--border-secondary)',
+                    borderColor: isSelected || isAur || isRpmFusion || isFlatpakFallback ? checkboxColor : 'var(--border-secondary)',
                     backgroundColor: isSelected ? checkboxColor : 'transparent',
                 }}
             >
                 {isSelected && <Check className="w-3.5 h-3.5 text-white check-draw" strokeWidth={3} />}
             </div>
 
-            <AppIcon url={getIconUrl(app.icon)} name={app.name} />
+            <AppIcon url={getIconUrl(app.icon, app.id)} name={app.name} />
 
             <div className="flex-1 flex items-center gap-1.5 min-w-0 overflow-hidden">
                 <span
@@ -118,8 +111,7 @@ export const AppItem = memo(function AppItem({
                     }`}
                     onMouseEnter={(e) => {
                         e.stopPropagation();
-                        const tooltipText = app.note ? `${app.description} — ${app.note}` : app.description;
-                        onTooltipEnter(tooltipText, e);
+                        onTooltipEnter(buildAppDescriptionTooltip(app), e);
                     }}
                     onMouseLeave={(e) => {
                         e.stopPropagation();
@@ -130,15 +122,12 @@ export const AppItem = memo(function AppItem({
                 </span>
 
                 {isAur && (
-                    <svg
-                        className="ml-1 w-3 h-3 shrink-0 opacity-85"
-                        viewBox="0 0 24 24"
-                        fill="#1793d1"
-                        aria-label="AUR package"
+                    <span
+                        className="ml-1 px-1.5 py-px text-[9.5px] font-mono font-bold uppercase rounded bg-[#1793d1]/15 text-[#38a8e0] border border-[#1793d1]/35 shrink-0"
+                        title="Arch User Repository (AUR)"
                     >
-                        <title>Arch User Repository (AUR)</title>
-                        <path d="M12 0c-.39 0-.77.126-1.11.365a2.22 2.22 0 0 0-.82 1.056L0 24h4.15l2.067-5.58h11.666L19.95 24h4.05L13.91 1.42A2.24 2.24 0 0 0 12 0zm0 4.542l5.77 15.548H6.23l5.77-15.548z" />
-                    </svg>
+                        AUR
+                    </span>
                 )}
 
                 {isRpmFusion && (
@@ -147,6 +136,15 @@ export const AppItem = memo(function AppItem({
                         title="Fedora RPM Fusion package"
                     >
                         RPMF
+                    </span>
+                )}
+
+                {isFlatpakFallback && (
+                    <span
+                        className="ml-1 px-1.5 py-px text-[9.5px] font-mono font-bold uppercase rounded bg-[#4A90D9]/15 text-[#64a8eb] border border-[#4A90D9]/35 shrink-0"
+                        title={`Installed via Flathub (${app.targets.flatpak})`}
+                    >
+                        FLATPAK
                     </span>
                 )}
 
@@ -195,7 +193,11 @@ export const AppItem = memo(function AppItem({
                     onClick={(e) => e.stopPropagation()}
                     onMouseEnter={(e) => {
                         e.stopPropagation();
-                        onTooltipEnter(buildUnavailableTooltip(), e);
+                        const text = buildUnavailableTooltip(app, selectedDistro, {
+                            useFlatpakFallback,
+                            isAvailable,
+                        });
+                        if (text) onTooltipEnter(text, e);
                     }}
                     onMouseLeave={(e) => {
                         e.stopPropagation();

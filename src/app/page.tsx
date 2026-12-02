@@ -8,14 +8,14 @@ import { useTooltip } from '@/hooks/useTooltip';
 import { useKeyboardNavigation, type NavItem } from '@/hooks/useKeyboardNavigation';
 import { useVerification } from '@/hooks/useVerification';
 import { useTheme } from '@/hooks/useTheme';
-import { categories, distros, getAppsByCategory } from '@/lib/data';
+import { categories, distros, getAppsByCategory, supportsFlatpakFallback } from '@/lib/data';
 import { generateInstallScript } from '@/lib/generateInstallScript';
 import { parseProfileJson } from '@/lib/profiles';
 import { analytics } from '@/lib/analytics';
 
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { HowItWorks, GitHubLink, ContributeLink } from '@/components/header';
-import { DistroSelector } from '@/components/distro';
+import { DistroSelector, DistroIcon } from '@/components/distro';
 import { CategorySection } from '@/components/app';
 import { CommandFooter, CommandDrawer } from '@/components/command';
 import { Tooltip, LoadingSkeleton } from '@/components/common';
@@ -41,9 +41,15 @@ export default function Home() {
         toggleApp,
         clearAll,
         isAppAvailable,
+        isFlatpakFallback,
         generatedCommand,
         selectedCount,
         availableCount,
+        flatpakFallbackUnlockCount,
+        useFlatpakFallback,
+        setUseFlatpakFallback,
+        hasFlatpakFallbackPackages,
+        flatpakFallbackAppNames,
         hasYayInstalled,
         setHasYayInstalled,
         hasAurPackages,
@@ -126,6 +132,7 @@ export default function Home() {
             helper: selectedHelper,
             hasAurHelperInstalled: hasYayInstalled,
             hasRpmFusionInstalled,
+            useFlatpakFallback,
         });
         const isNix = selectedDistro === 'nix';
         const blob = new Blob([script], { type: isNix ? 'text/plain' : 'text/x-shellscript' });
@@ -136,7 +143,7 @@ export default function Home() {
         anchor.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
         analytics.scriptDownloaded(currentDistro?.name || selectedDistro, selectedCount);
-    }, [selectedCount, selectedDistro, selectedApps, selectedHelper, hasYayInstalled, hasRpmFusionInstalled, currentDistro]);
+    }, [selectedCount, selectedDistro, selectedApps, selectedHelper, hasYayInstalled, hasRpmFusionInstalled, useFlatpakFallback, currentDistro]);
 
     const handleShareLink = useCallback(async () => {
         if (selectedCount === 0) return;
@@ -282,6 +289,7 @@ export default function Home() {
         });
     }, []);
 
+    // Bin-pack categories by full size so collapsing a category never shifts others across columns
     const columns = useMemo(() => {
         const cols: Array<typeof allCategoriesWithApps> = Array.from({ length: columnCount }, () => []);
         const heights = Array(columnCount).fill(0);
@@ -289,12 +297,11 @@ export default function Home() {
         allCategoriesWithApps.forEach(catData => {
             const minIdx = heights.indexOf(Math.min(...heights));
             cols[minIdx].push(catData);
-            const itemWeight = expandedCategories.has(catData.category) ? catData.apps.length + 2 : 2;
-            heights[minIdx] += itemWeight;
+            heights[minIdx] += catData.apps.length + 2;
         });
 
         return cols;
-    }, [allCategoriesWithApps, columnCount, expandedCategories]);
+    }, [allCategoriesWithApps, columnCount]);
 
     const navItems = useMemo(() => {
         return columns.map(colCategories => {
@@ -389,6 +396,11 @@ export default function Home() {
                 setHasRpmFusionInstalled={setHasRpmFusionInstalled}
                 hasUnfreePackages={hasUnfreePackages}
                 unfreeAppNames={unfreeAppNames}
+                useFlatpakFallback={useFlatpakFallback}
+                setUseFlatpakFallback={setUseFlatpakFallback}
+                flatpakFallbackUnlockCount={flatpakFallbackUnlockCount}
+                hasFlatpakFallbackPackages={hasFlatpakFallbackPackages}
+                flatpakFallbackAppNames={flatpakFallbackAppNames}
             />
 
             <div className={`flex-1 flex flex-col min-w-0 transition-[padding] duration-300 ${sidebarCollapsed ? '' : 'lg:pl-[340px] xl:pl-[364px]'}`}>
@@ -478,6 +490,23 @@ export default function Home() {
                         </div>
 
                         <div className="hidden sm:flex items-center gap-2 shrink-0">
+                            {supportsFlatpakFallback(selectedDistro) && flatpakFallbackUnlockCount > 0 && (
+                                <button
+                                    type="button"
+                                    role="switch"
+                                    aria-checked={useFlatpakFallback}
+                                    onClick={() => setUseFlatpakFallback(!useFlatpakFallback)}
+                                    className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border text-xs font-medium transition-all active:scale-95 ${
+                                        useFlatpakFallback
+                                            ? 'bg-[#4A90D9]/15 border-[#4A90D9]/45 text-[#64a8eb]'
+                                            : 'bg-[var(--bg-secondary)] border-[var(--border-primary)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
+                                    }`}
+                                    title="Allow Flathub fallback for apps missing in native repos"
+                                >
+                                    <DistroIcon url="/icons/distros/flatpak.svg" name="Flatpak" size={14} />
+                                    <span>+Flatpak</span>
+                                </button>
+                            )}
                             <button
                                 type="button"
                                 onClick={handleTriggerImport}
@@ -531,6 +560,8 @@ export default function Home() {
                                                     categoryApps={categoryApps}
                                                     selectedApps={selectedApps}
                                                     isAppAvailable={isAppAvailable}
+                                                    isFlatpakFallback={isFlatpakFallback}
+                                                    useFlatpakFallback={useFlatpakFallback}
                                                     selectedDistro={selectedDistro}
                                                     toggleApp={toggleApp}
                                                     isExpanded={expandedCategories.has(category)}
@@ -594,6 +625,9 @@ export default function Home() {
                 setHasRpmFusionInstalled={setHasRpmFusionInstalled}
                 hasUnfreePackages={hasUnfreePackages}
                 unfreeAppNames={unfreeAppNames}
+                useFlatpakFallback={useFlatpakFallback}
+                hasFlatpakFallbackPackages={hasFlatpakFallbackPackages}
+                flatpakFallbackAppNames={flatpakFallbackAppNames}
             />
         </div>
     );

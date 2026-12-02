@@ -11,6 +11,8 @@ interface CategorySectionProps {
     categoryApps: AppData[];
     selectedApps: Set<string>;
     isAppAvailable: (id: string) => boolean;
+    isFlatpakFallback: (id: string) => boolean;
+    useFlatpakFallback: boolean;
     selectedDistro: DistroId;
     toggleApp: (id: string) => void;
     isExpanded: boolean;
@@ -50,6 +52,8 @@ function CategorySectionComponent({
     categoryApps,
     selectedApps,
     isAppAvailable,
+    isFlatpakFallback,
+    useFlatpakFallback,
     selectedDistro,
     toggleApp,
     isExpanded,
@@ -96,31 +100,37 @@ function CategorySectionComponent({
                         className="pt-0.5 category-items-cascade"
                         style={{ animationDelay: `${Math.min(categoryIndex * 35 + 45, 360)}ms` }}
                     >
-                        {categoryApps.map((app) => (
-                            <AppItem
-                                key={app.id}
-                                app={app}
-                                isSelected={selectedApps.has(app.id)}
-                                isAvailable={isAppAvailable(app.id)}
-                                isFocused={focusedType === 'app' && focusedId === app.id}
-                                selectedDistro={selectedDistro}
-                                onToggle={() => toggleApp(app.id)}
-                                onTooltipEnter={onTooltipEnter}
-                                onTooltipLeave={onTooltipLeave}
-                                onFocus={() => onAppFocus?.(app.id)}
-                                color={color}
-                                isVerified={
-                                    ((selectedDistro === 'flatpak' || selectedDistro === 'snap') &&
-                                        isVerified?.(selectedDistro, app.targets?.[selectedDistro] || '')) ||
-                                    false
-                                }
-                                verificationSource={
-                                    selectedDistro === 'flatpak' || selectedDistro === 'snap'
-                                        ? getVerificationSource?.(selectedDistro, app.targets?.[selectedDistro] || '') || null
-                                        : null
-                                }
-                            />
-                        ))}
+                        {categoryApps.map((app) => {
+                            const fallbackFlatpak = isFlatpakFallback(app.id);
+                            const verifyDistro: DistroId | null = fallbackFlatpak
+                                ? 'flatpak'
+                                : selectedDistro === 'flatpak' || selectedDistro === 'snap'
+                                    ? selectedDistro
+                                    : null;
+                            const verifyPkg = verifyDistro ? app.targets?.[verifyDistro] || '' : '';
+
+                            return (
+                                <AppItem
+                                    key={app.id}
+                                    app={app}
+                                    isSelected={selectedApps.has(app.id)}
+                                    isAvailable={isAppAvailable(app.id)}
+                                    isFlatpakFallback={fallbackFlatpak}
+                                    useFlatpakFallback={useFlatpakFallback}
+                                    isFocused={focusedType === 'app' && focusedId === app.id}
+                                    selectedDistro={selectedDistro}
+                                    onToggle={() => toggleApp(app.id)}
+                                    onTooltipEnter={onTooltipEnter}
+                                    onTooltipLeave={onTooltipLeave}
+                                    onFocus={() => onAppFocus?.(app.id)}
+                                    color={color}
+                                    isVerified={verifyDistro ? isVerified?.(verifyDistro, verifyPkg) || false : false}
+                                    verificationSource={
+                                        verifyDistro ? getVerificationSource?.(verifyDistro, verifyPkg) || null : null
+                                    }
+                                />
+                            );
+                        })}
                     </div>
                 </div>
             </div>
@@ -133,6 +143,7 @@ export const CategorySection = memo(CategorySectionComponent, (prevProps, nextPr
     if (prevProps.category !== nextProps.category) return false;
     if (prevProps.isExpanded !== nextProps.isExpanded) return false;
     if (prevProps.selectedDistro !== nextProps.selectedDistro) return false;
+    if (prevProps.useFlatpakFallback !== nextProps.useFlatpakFallback) return false;
     if (prevProps.focusedId !== nextProps.focusedId) return false;
     if (prevProps.focusedType !== nextProps.focusedType) return false;
     if (prevProps.isVerified !== nextProps.isVerified) return false;
