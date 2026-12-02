@@ -551,7 +551,7 @@ async function verifySnap(apps: AppEntry[], findings: Finding[]): Promise<void> 
             headers: { 'Snap-Device-Series': '16' },
         });
 
-        if (res.status === 404 || !res.ok) {
+        if (!res.ok) {
             findings.push({
                 severity: 'error',
                 distro: 'snap',
@@ -559,7 +559,9 @@ async function verifySnap(apps: AppEntry[], findings: Finding[]): Promise<void> 
                 appName: app.name,
                 file: app.file,
                 target: raw,
-                reason: `Snap '${snapName}' does not exist in Snap Store`,
+                reason: res.status === 404
+                    ? `Snap '${snapName}' does not exist in Snap Store`
+                    : `Snap Store lookup failed with HTTP ${res.status}; not verified`,
             });
             return;
         }
@@ -610,7 +612,7 @@ async function verifyHomebrew(apps: AppEntry[], findings: Finding[]): Promise<vo
         const kind = isCask ? 'cask' : 'formula';
 
         const res = await fetchWithRetry(`https://formulae.brew.sh/api/${kind}/${encodeURIComponent(name)}.json`);
-        if (res.status === 404 || !res.ok) {
+        if (!res.ok) {
             findings.push({
                 severity: 'error',
                 distro: 'homebrew',
@@ -618,7 +620,9 @@ async function verifyHomebrew(apps: AppEntry[], findings: Finding[]): Promise<vo
                 appName: app.name,
                 file: app.file,
                 target: raw,
-                reason: `Homebrew ${kind} '${name}' not found`,
+                reason: res.status === 404
+                    ? `Homebrew ${kind} '${name}' not found`
+                    : `Homebrew API lookup failed with HTTP ${res.status}; not verified`,
             });
             return;
         }
