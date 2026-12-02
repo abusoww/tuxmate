@@ -13,18 +13,22 @@
 </div>
 
 <div align="center">
-  <h2>The bulk package command and script generator for Linux</h2>
-  <p><strong>Select applications once and generate inspectable install commands or shell scripts for your distribution.</strong></p>
+  <h2>🐧 The only Mate you need for setup</h2>
+  <p><strong>TuxMate is a cross-distro install command generator built for real Linux workflows.</strong></p>
+  <p>Choose apps once, generate inspectable commands/scripts for your distro, and run only what you understand.</p>
 </div>
 
-> [!IMPORTANT]
-> TuxMate generates terminal commands and standalone shell scripts; nothing runs on your machine until you execute it yourself. Package targets are verified against live upstream indexes, but you should always inspect the generated one-liner or full `.sh` script in the preview drawer (`Tab`) before running it.
+> [!NOTE]
+> Package mappings are verified against official distro registries and reviewed under strict contribution rules. Repositories evolve over time, so some entries can become outdated or unavailable later. If you spot an issue, please report it so we can fix it quickly.
+
+> [!WARNING]
+> Security notice: TuxMate is a command generator (a wrapper around install logic), not a background installer. You copy and run commands yourself, so always inspect the generated command/script in the UI before executing. Downloadable scripts are produced with strict project rules, but no automation tool can replace user review. Confirm package names, flags, and targets for your distro before execution, and proceed at your own risk.
 
 <div align="center">
 
-## Supported Package Ecosystems
+## Supported Package Managers
 
-[Ubuntu (apt)](https://packages.ubuntu.com/) · [Debian (apt)](https://packages.debian.org/) · [Arch (pacman)](https://archlinux.org/packages/) · [AUR](https://aur.archlinux.org/) · [Fedora (dnf + RPM Fusion)](https://packages.fedoraproject.org/) · [openSUSE (zypper)](https://software.opensuse.org/) · [NixOS (nixpkgs)](https://search.nixos.org/packages) · [Flatpak (Flathub)](https://flathub.org/) · [Snap (Snapcraft)](https://snapcraft.io/) · [Homebrew](https://formulae.brew.sh/)
+[Ubuntu (apt)](https://packages.ubuntu.com/) · [Debian (apt)](https://packages.debian.org/) · [Arch (pacman)](https://archlinux.org/packages/) · [AUR](https://aur.archlinux.org/) · [Fedora (dnf)](https://packages.fedoraproject.org/) · [openSUSE (zypper)](https://software.opensuse.org/) · [Nix (nixpkgs)](https://search.nixos.org/packages) · [Flatpak (Flathub)](https://flathub.org/) · [Snap (Snapcraft)](https://snapcraft.io/) · [Homebrew](https://formulae.brew.sh/)
 
 </div>
 
@@ -40,9 +44,9 @@
 
 ## Screenshots
 
-![1](src/screenshots/1.png)
-![2](src/screenshots/2.png)
-![3](src/screenshots/3.png)
+![1](src/screenshots/1.jpg)
+![2](src/screenshots/2.jpg)
+![3](src/screenshots/3.jpg)
 
 <details>
 <summary><h3>Development & Verification</h3></summary>
@@ -125,11 +129,11 @@ Open [http://localhost:3000](http://localhost:3000) (or map any host port such a
 
 </details>
 
-## Contributing
+## 🤝 Contribution
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Package additions and script changes must pass `npm test` and `npm run verify:pkgs`.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
 
-## Roadmap
+## 🎯 Roadmap
 
 ### Completed
 - [x] 9 package ecosystems (Ubuntu, Debian, Arch/AUR, Fedora/RPM Fusion, openSUSE, NixOS, Flatpak, Snap, Homebrew)
@@ -151,29 +155,33 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Package a
 <details>
 <summary><h4>Related Projects</h4></summary>
 
-- **[LinuxToys](https://github.com/psygreg/linuxtoys):** Collection of Linux setup utilities with a graphical interface.
-- **[Nixite](https://github.com/aspizu/nixite):** Ninite-style Bash script generator for Linux software.
-- **[tuxmate-cli](https://github.com/Gururagavendra/tuxmate-cli):** Community CLI companion built on TuxMate's package catalog.
+- **[LinuxToys](https://github.com/psygreg/linuxtoys)** - User-friendly collection of tools for Linux with an intuitive interface
+- **[Nixite](https://github.com/aspizu/nixite)** - Generates bash scripts to install Linux software, inspired by Ninite
+- **[tuxmate-cli](https://github.com/Gururagavendra/tuxmate-cli)** - CLI companion for tuxmate, uses tuxmate's package database
 
 </details>
 
 <details>
-<summary><h4>Supporting Upstream Projects</h4></summary>
+<summary><h4>Monetary Contributions</h4></summary>
 
-TuxMate does not accept donations. If you find it useful, consider supporting upstream free software organizations:
+No tips jar here. I’m happy just knowing you’re using Linux.
 
-- [KDE e.V.](https://kde.org/community/donations/)
-- [GNOME Foundation](https://www.gnome.org/donate/)
-- [Arch Linux](https://archlinux.org/donate/)
-- [The Tor Project](https://donate.torproject.org/)
+If you want to earn some real life karma points, consider donating to the following organizations:
+
+* [KDE e.V.](https://kde.org/community/donations/)
+* [Gnome Foundation](https://www.gnome.org/donate/)
+* [Arch Linux](https://archlinux.org/donate/)
+* [The Tor Project](https://donate.torproject.org/)
+
+Comments, suggestions, bug reports and contributions are welcome.
 
 </details>
 
 <div align="right">
 
-## License
-Licensed under the [GPL-3.0 License](LICENSE). <br>
-Free software: you can redistribute and modify it under the terms of the GNU General Public License.
+## 📜 License
+Licensed under the [GPL-3.0 License](LICENSE) <br>
+Free software - you can redistribute and modify it under the terms of the GNU General Public License.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/catppuccin/catppuccin/main/assets/footers/gray0_ctp_on_line.svg?sanitize=true" alt="" />
