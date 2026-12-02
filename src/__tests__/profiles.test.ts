@@ -1,0 +1,55 @@
+import { describe, it, expect } from 'vitest';
+import {
+    createProfile,
+    serializeProfile,
+    parseProfileJson,
+    encodeShareSearchParams,
+    parseShareSearchParams,
+} from '@/lib/profiles';
+
+describe('Profiles & Shareable Setup URLs', () => {
+    it('creates, serializes, and parses valid JSON profiles while filtering unavailable/fake IDs', () => {
+        const profile = createProfile({
+            distro: 'arch',
+            selectedApps: ['neovim', 'firefox', 'nonexistent-pkg-xyz'],
+            aurHelper: 'paru',
+            hasAurHelperInstalled: true,
+        });
+
+        expect(profile.distro).toBe('arch');
+        expect(profile.apps).toEqual(['firefox', 'neovim']);
+        expect(profile.settings?.aurHelper).toBe('paru');
+        expect(profile.settings?.hasAurHelperInstalled).toBe(true);
+
+        const json = serializeProfile(profile);
+        const parsed = parseProfileJson(json);
+        expect(parsed).toEqual(profile);
+    });
+
+    it('rejects malformed or invalid JSON profiles with clear errors', () => {
+        expect(() => parseProfileJson('{bad json')).toThrow('Invalid JSON');
+        expect(() => parseProfileJson('{"distro":"gentoo","apps":[]}')).toThrow('distro');
+        expect(() => parseProfileJson('{"distro":"arch","apps":"firefox"}')).toThrow('apps');
+    });
+
+    it('encodes and decodes human-readable shareable URLs accurately', () => {
+        const profile = createProfile({
+            distro: 'fedora',
+            selectedApps: ['steam', 'firefox'],
+            hasRpmFusionInstalled: true,
+        });
+
+        const query = encodeShareSearchParams(profile);
+        expect(query).toBe('?distro=fedora&apps=firefox,steam&rpmfReady=1');
+
+        const decoded = parseShareSearchParams(query);
+        expect(decoded?.distro).toBe('fedora');
+        expect(decoded?.apps).toEqual(['firefox', 'steam']);
+        expect(decoded?.settings?.hasRpmFusionInstalled).toBe(true);
+    });
+
+    it('returns null when URL has no TuxMate share parameters', () => {
+        expect(parseShareSearchParams('')).toBeNull();
+        expect(parseShareSearchParams('?utm_source=github')).toBeNull();
+    });
+});
