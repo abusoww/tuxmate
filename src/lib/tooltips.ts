@@ -117,7 +117,7 @@ function formatAlternatives(app: AppData, selectedDistro: DistroId): string | nu
 export function buildAppDescriptionTooltip(app: AppData): string {
     const desc = stripEmDashes(app.description);
     if (!app.note) return desc;
-    return `${desc}\nNote: ${stripEmDashes(app.note)}`;
+    return `${desc} (${stripEmDashes(app.note)})`;
 }
 
 export function buildUnavailableTooltip(
