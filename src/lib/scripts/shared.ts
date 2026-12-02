@@ -1,9 +1,17 @@
-import { apps, type DistroId, type AppData, type UniversalTargetId } from '../data';
+import {
+    apps,
+    isFlatpakFallbackApp,
+    type DistroId,
+    type AppData,
+    type UniversalTargetId,
+} from '../data';
 
 export interface PackageInfo {
     app: AppData;
     pkg: string;
 }
+
+export const FLATHUB_REPO_URL = 'https://dl.flathub.org/repo/flathub.flatpakrepo';
 
 export function escapeShellString(str: string): string {
     return str
@@ -26,6 +34,112 @@ export function getUniversalPackages(selectedAppIds: Set<string>, target: Univer
         .map(id => apps.find(a => a.id === id))
         .filter((app): app is AppData => !!app && !!app.targets[target] && (!distroId || !app.targets[distroId]))
         .map(app => ({ app, pkg: app.targets[target]! }));
+}
+
+export function getFlatpakFallbackPackages(
+    selectedAppIds: Set<string>,
+    distroId: DistroId,
+    useFlatpakFallback = false
+): PackageInfo[] {
+    if (!useFlatpakFallback) return [];
+    return Array.from(selectedAppIds)
+        .map(id => apps.find(a => a.id === id))
+        .filter((app): app is AppData => !!app && isFlatpakFallbackApp(app, distroId, true))
+        .map(app => ({ app, pkg: app.targets.flatpak! }));
+}
+
+export function getNativeFlatpakInstallCmd(distroId: DistroId): string {
+    switch (distroId) {
+        case 'ubuntu':
+        case 'debian':
+            return 'sudo apt-get update && sudo apt-get install -y flatpak';
+        case 'arch':
+            return 'sudo pacman -S --needed --noconfirm flatpak';
+        case 'fedora':
+            return 'sudo dnf install -y flatpak';
+        case 'opensuse':
+            return 'sudo zypper install -y flatpak';
+        default:
+            return 'sudo apt-get install -y flatpak';
+    }
+}
+
+export function generateFlatpakFallbackScript(
+    packages: PackageInfo[],
+    distroId: DistroId,
+    needsSudoAuth = false
+): string {
+    if (packages.length === 0) return '';
+
+    const installFlatpakSteps =
+        distroId === 'ubuntu' || distroId === 'debian'
+            ? [
+                '    with_retry sudo apt-get -o DPkg::Lock::Timeout=60 update -qq',
+                '    with_retry sudo apt-get -o DPkg::Lock::Timeout=60 install -y flatpak',
+            ].join('\n')
+            : distroId === 'arch'
+                ? '    with_retry sudo pacman -S --needed --noconfirm flatpak'
+                : distroId === 'fedora'
+                    ? '    with_retry sudo dnf install -y flatpak'
+                    : '    with_retry sudo zypper --non-interactive install flatpak';
+
+    const sudoBlock = needsSudoAuth
+        ? `info "Caching sudo credentials..."
+sudo -v || exit 1
+while true; do sudo -n true; sleep 60; kill -0 "$$" || exit; done 2>/dev/null &
+
+`
+        : '';
+
+    const installCalls = packages
+        .map(({ app, pkg }) => `install_flatpak_fallback "${escapeShellString(app.name)}" "${escapeShellString(pkg)}"`)
+        .join('\n');
+
+    return `${sudoBlock}# Flatpak fallback packages
+install_flatpak_fallback() {
+    local name=$1 appid=$2
+    CURRENT=$((CURRENT + 1))
+
+    if flatpak list --app --columns=application 2>/dev/null | grep -Fxq "$appid"; then
+        skip "$name"
+        SKIPPED+=("$name")
+        return 0
+    fi
+
+    local start=$(date +%s)
+    with_retry flatpak install flathub -y --noninteractive "$appid" &
+    local pid=$!
+
+    if animate_progress "$name" $pid; then
+        local elapsed=$(($(date +%s) - start))
+        printf "\\r\\033[K" >&3
+        success "$name" "\${elapsed}s"
+        SUCCEEDED+=("$name")
+    else
+        printf "\\r\\033[K" >&3
+        error "$name"
+        FAILED+=("$name")
+    fi
+}
+
+if ! command -v flatpak >/dev/null 2>&1; then
+    info "Installing Flatpak for fallback apps..."
+${installFlatpakSteps}
+    success "Flatpak installed"
+fi
+
+if ! flatpak remotes 2>/dev/null | grep -q flathub; then
+    info "Adding Flathub repository..."
+    with_retry flatpak remote-add --if-not-exists flathub "${FLATHUB_REPO_URL}"
+    success "Flathub added"
+fi
+
+echo >&3
+info "Installing ${packages.length} Flatpak fallback package${packages.length !== 1 ? 's' : ''}..."
+echo >&3
+
+${installCalls}
+`;
 }
 
 export function generateUniversalScript(selectedAppIds: Set<string>, distroId?: DistroId): string {

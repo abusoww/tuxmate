@@ -5,7 +5,7 @@ import {
     Check, Copy, Download, X, Search, ChevronDown,
     Eye, Terminal, Trash2, PanelLeftClose, Share2, Upload, FileDown
 } from 'lucide-react';
-import { distros, apps, isAppAvailable, type DistroId } from '@/lib/data';
+import { distros, apps, isAppAvailable, supportsFlatpakFallback, type DistroId } from '@/lib/data';
 import { analytics } from '@/lib/analytics';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { DistroIcon } from '@/components/distro/DistroIcon';
@@ -49,6 +49,11 @@ interface SidebarProps {
     setHasRpmFusionInstalled: (value: boolean) => void;
     hasUnfreePackages: boolean;
     unfreeAppNames: string[];
+    useFlatpakFallback: boolean;
+    setUseFlatpakFallback: (value: boolean) => void;
+    flatpakFallbackUnlockCount: number;
+    hasFlatpakFallbackPackages: boolean;
+    flatpakFallbackAppNames: string[];
 }
 
 export function Sidebar({
@@ -84,6 +89,11 @@ export function Sidebar({
     setHasRpmFusionInstalled,
     hasUnfreePackages,
     unfreeAppNames,
+    useFlatpakFallback,
+    setUseFlatpakFallback,
+    flatpakFallbackUnlockCount,
+    hasFlatpakFallbackPackages,
+    flatpakFallbackAppNames,
 }: SidebarProps) {
     const [distroOpen, setDistroOpen] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
@@ -251,6 +261,47 @@ export function Sidebar({
                                 );
                             })}
                         </div>
+                    )}
+
+                    {supportsFlatpakFallback(selectedDistro) && flatpakFallbackUnlockCount > 0 && (
+                        <button
+                            type="button"
+                            role="switch"
+                            aria-checked={useFlatpakFallback}
+                            onClick={() => setUseFlatpakFallback(!useFlatpakFallback)}
+                            className={`mt-2.5 w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border text-left transition-all duration-150 cursor-pointer active:scale-[0.99] ${
+                                useFlatpakFallback
+                                    ? 'bg-[#4A90D9]/12 border-[#4A90D9]/40 text-[var(--text-primary)]'
+                                    : 'bg-[var(--bg-secondary)]/35 border-[var(--border-primary)] text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)]/70 hover:text-[var(--text-primary)]'
+                            }`}
+                            title="Allow installing apps missing from native repos via Flathub"
+                        >
+                            <div className="flex items-center gap-2 min-w-0">
+                                <DistroIcon url="/icons/distros/flatpak.svg" name="Flatpak" size={15} />
+                                <span className="text-xs font-medium truncate">Flatpak fallback</span>
+                                <span
+                                    className={`text-[10.5px] font-mono px-1.5 py-px rounded ${
+                                        useFlatpakFallback
+                                            ? 'bg-[#4A90D9]/20 text-[#64a8eb]'
+                                            : 'bg-[var(--bg-tertiary)] text-[var(--text-muted)]'
+                                    }`}
+                                >
+                                    +{flatpakFallbackUnlockCount}
+                                </span>
+                            </div>
+
+                            <span
+                                className={`relative inline-flex h-[18px] w-8 shrink-0 items-center rounded-full transition-colors duration-200 ${
+                                    useFlatpakFallback ? 'bg-[#4A90D9]' : 'bg-[var(--border-secondary)]'
+                                }`}
+                            >
+                                <span
+                                    className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow-xs transition-transform duration-200 ${
+                                        useFlatpakFallback ? 'translate-x-[15px]' : 'translate-x-[2px]'
+                                    }`}
+                                />
+                            </span>
+                        </button>
                     )}
                 </div>
 
@@ -455,6 +506,8 @@ export function Sidebar({
                     setHasRpmFusionInstalled={setHasRpmFusionInstalled}
                     hasUnfreePackages={hasUnfreePackages}
                     unfreeAppNames={unfreeAppNames}
+                    hasFlatpakFallbackPackages={hasFlatpakFallbackPackages}
+                    flatpakFallbackAppNames={flatpakFallbackAppNames}
                     compact
                 />
 

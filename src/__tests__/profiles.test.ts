@@ -52,4 +52,25 @@ describe('Profiles & Shareable Setup URLs', () => {
         expect(parseShareSearchParams('')).toBeNull();
         expect(parseShareSearchParams('?utm_source=github')).toBeNull();
     });
+
+    it('preserves Flatpak fallback apps and setting in JSON profiles and shareable URLs', () => {
+        const profile = createProfile({
+            distro: 'ubuntu',
+            selectedApps: ['firefox', 'discord'],
+            useFlatpakFallback: true,
+        });
+
+        expect(profile.apps).toEqual(['discord', 'firefox']);
+        expect(profile.settings?.useFlatpakFallback).toBe(true);
+
+        const roundtripJson = parseProfileJson(serializeProfile(profile));
+        expect(roundtripJson).toEqual(profile);
+
+        const query = encodeShareSearchParams(profile);
+        expect(query).toBe('?distro=ubuntu&apps=discord,firefox&flatpak=1');
+
+        const decoded = parseShareSearchParams(query);
+        expect(decoded?.apps).toEqual(['discord', 'firefox']);
+        expect(decoded?.settings?.useFlatpakFallback).toBe(true);
+    });
 });

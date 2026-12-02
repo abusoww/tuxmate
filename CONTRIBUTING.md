@@ -77,6 +77,7 @@ Always run these before pushing:
 *   `npm run typecheck`: Run strict TypeScript check (`tsc --noEmit`).
 *   `npm test`: Run unit and Bash syntax test suite.
 *   `npm run build`: Verify production static export build.
+*   `npm run sync:icons`: Sync local bundled SVG/image icons into `public/icons/` and `src/lib/icon-manifest.json` (required when adding or changing app icons).
 *   `npm run verify:pkgs`: Verify all package targets against live upstream indexes (required when editing `src/lib/apps/*.json` or metadata JSONs).
 </details>
 

@@ -33,6 +33,9 @@ interface CommandDrawerProps {
     setHasRpmFusionInstalled: (value: boolean) => void;
     hasUnfreePackages: boolean;
     unfreeAppNames: string[];
+    useFlatpakFallback: boolean;
+    hasFlatpakFallbackPackages: boolean;
+    flatpakFallbackAppNames: string[];
 }
 
 export function CommandDrawer({
@@ -62,6 +65,9 @@ export function CommandDrawer({
     setHasRpmFusionInstalled,
     hasUnfreePackages,
     unfreeAppNames,
+    useFlatpakFallback,
+    hasFlatpakFallbackPackages,
+    flatpakFallbackAppNames,
 }: CommandDrawerProps) {
     const isNix = distroId === 'nix';
     const [activeTab, setActiveTab] = useState<'command' | 'script'>('command');
@@ -93,8 +99,9 @@ export function CommandDrawer({
             helper: selectedHelper,
             hasAurHelperInstalled: hasYayInstalled,
             hasRpmFusionInstalled,
+            useFlatpakFallback,
         });
-    }, [isOpen, selectedCount, distroId, selectedApps, selectedHelper, hasYayInstalled, hasRpmFusionInstalled]);
+    }, [isOpen, selectedCount, distroId, selectedApps, selectedHelper, hasYayInstalled, hasRpmFusionInstalled, useFlatpakFallback]);
 
     if (!isOpen) return null;
 
@@ -197,6 +204,8 @@ export function CommandDrawer({
                         setHasRpmFusionInstalled={setHasRpmFusionInstalled}
                         hasUnfreePackages={hasUnfreePackages}
                         unfreeAppNames={unfreeAppNames}
+                        hasFlatpakFallbackPackages={hasFlatpakFallbackPackages}
+                        flatpakFallbackAppNames={flatpakFallbackAppNames}
                     />
 
                     <div className="rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] overflow-hidden">

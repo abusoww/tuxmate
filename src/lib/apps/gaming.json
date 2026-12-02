@@ -13,12 +13,15 @@
       "snap": "steam",
       "homebrew": "--cask steam"
     },
-    "unavailableReason": "Debian requires editing /etc/apt/sources.list adding \"contrib\" to the end of the line that starts with \"deb\" or \"deb-src\" and `sudo apt update` before installing `sudo apt install -y steam-installer`. Arch requires [multilib](https://wiki.archlinux.org/title/Official_repositories#multilib) enabled first: uncomment `[multilib]` section in `/etc/pacman.conf`, then run `sudo pacman -Syu`, then `sudo pacman -S steam`.",
     "icon": {
       "type": "iconify",
       "set": "simple-icons",
       "name": "steam",
       "color": "#00ADEE"
+    },
+    "unavailableReasons": {
+      "debian": "Enable `contrib` in `/etc/apt/sources.list`, run `sudo apt update`, then `sudo apt install -y steam-installer`.",
+      "arch": "Enable `[multilib]` in `/etc/pacman.conf`, run `sudo pacman -Syu`, then `sudo pacman -S steam`."
     }
   },
   {
@@ -34,12 +37,14 @@
       "nix": "lutris",
       "flatpak": "net.lutris.Lutris"
     },
-    "unavailableReason": "Debian requires editing /etc/apt/sources.list adding \"contrib\" to the end of the line that starts with \"deb\" or \"deb-src\" and `sudo apt update` before installing `sudo apt install -y lutris`. Lutris is not available as a Snap or Homebrew package.",
     "icon": {
       "type": "iconify",
       "set": "simple-icons",
       "name": "lutris",
       "color": "#FF8F00"
+    },
+    "unavailableReasons": {
+      "debian": "Enable `contrib` in `/etc/apt/sources.list`, run `sudo apt update`, then `sudo apt install -y lutris`."
     }
   },
   {

@@ -1,0 +1,64 @@
+import { describe, it, expect } from 'vitest';
+import { apps, distros, isAppAvailable, supportsFlatpakFallback } from '@/lib/data';
+import { buildAppDescriptionTooltip, buildUnavailableTooltip } from '@/lib/tooltips';
+
+describe('Distro-Aware Tooltips', () => {
+    it('never emits em dashes or en dashes for any app description or unavailable tooltip', () => {
+        for (const app of apps) {
+            const desc = buildAppDescriptionTooltip(app);
+            expect(desc).not.toMatch(/[\u2014\u2013]/);
+
+            for (const distro of distros) {
+                if (isAppAvailable(app, distro.id, false)) continue;
+                const tip = buildUnavailableTooltip(app, distro.id, { useFlatpakFallback: false });
+                expect(tip, `${app.id} on ${distro.id}`).not.toMatch(/[\u2014\u2013]/);
+                expect(tip, `${app.id} on ${distro.id}`).toContain(distro.name);
+            }
+        }
+    });
+
+    it('never leaks other-distro setup instructions onto the selected distro', () => {
+        const tor = apps.find(a => a.id === 'tor')!;
+        const torOnSnap = buildUnavailableTooltip(tor, 'snap');
+        expect(torOnSnap).not.toMatch(/debian|contrib|apt/i);
+        expect(torOnSnap).toContain('torproject.org');
+
+        const torOnDebian = buildUnavailableTooltip(tor, 'debian');
+        expect(torOnDebian).toContain('contrib');
+
+        const steam = apps.find(a => a.id === 'steam')!;
+        const steamOnArch = buildUnavailableTooltip(steam, 'arch');
+        expect(steamOnArch).toContain('multilib');
+        expect(steamOnArch).not.toMatch(/debian|apt/i);
+
+        const steamOnDebian = buildUnavailableTooltip(steam, 'debian');
+        expect(steamOnDebian).toContain('contrib');
+        expect(steamOnDebian).not.toMatch(/multilib|pacman/i);
+
+        const eza = apps.find(a => a.id === 'eza')!;
+        expect(buildUnavailableTooltip(eza, 'fedora')).toContain('Fedora');
+        expect(buildUnavailableTooltip(eza, 'flatpak')).not.toMatch(/fedora/i);
+
+        const fsearch = apps.find(a => a.id === 'fsearch')!;
+        expect(buildUnavailableTooltip(fsearch, 'fedora')).toContain('COPR');
+        expect(buildUnavailableTooltip(fsearch, 'opensuse')).not.toMatch(/fedora|copr/i);
+    });
+
+    it('shows the Flatpak fallback tip on Linux distros only when Flatpak fallback is off and a Flathub target exists', () => {
+        const discord = apps.find(a => a.id === 'discord')!;
+        const ubuntuTip = buildUnavailableTooltip(discord, 'ubuntu', { useFlatpakFallback: false });
+        expect(ubuntuTip).toContain('Flatpak fallback');
+        expect(ubuntuTip).toContain('com.discordapp.Discord');
+
+        const btop = apps.find(a => a.id === 'btop')!;
+        const flatpakTip = buildUnavailableTooltip(btop, 'flatpak', { useFlatpakFallback: false });
+        expect(flatpakTip).not.toContain('Flatpak fallback');
+
+        // Verify all Linux distros that lack Discord natively get the Flatpak fallback tip
+        for (const distro of distros) {
+            if (!supportsFlatpakFallback(distro.id) || isAppAvailable(discord, distro.id, false)) continue;
+            const tip = buildUnavailableTooltip(discord, distro.id, { useFlatpakFallback: false });
+            expect(tip).toContain('Flatpak fallback');
+        }
+    });
+});

@@ -1,8 +1,11 @@
 import { execFileSync } from 'node:child_process';
+import dns from 'node:dns';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
+
+dns.setDefaultResultOrder('ipv4first');
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const APPS_DIR = path.join(ROOT_DIR, 'src/lib/apps');
@@ -50,6 +53,10 @@ async function fetchWithRetry(url: string, init: RequestInit = {}, retries = 3, 
             clearTimeout(timer);
             if (res.status === 404 || res.ok) return res;
             if (attempt === retries) return res;
+            if (res.status === 429) {
+                await new Promise((r) => setTimeout(r, 2000 * (attempt + 1)));
+                continue;
+            }
         } catch (err) {
             clearTimeout(timer);
             if (attempt === retries) throw err;
@@ -185,17 +192,32 @@ async function loadDebPackagesIndex(urls: string[]): Promise<Set<string>> {
     return names;
 }
 
-async function loadRpmPrimaryNames(repomdUrls: string[]): Promise<Set<string>> {
+async function loadRpmPrimaryNames(repomdUrls: Array<string | string[]>): Promise<Set<string>> {
     const names = new Set<string>();
     await Promise.all(
-        repomdUrls.map(async (repomdUrl) => {
-            const xml = await fetchDecompressedText(repomdUrl, 3, 30_000);
-            const match = xml.match(/location href="([^"]*primary\.xml[^"]*)"/);
-            if (!match) throw new Error(`No primary.xml location in ${repomdUrl}`);
+        repomdUrls.map(async (entry) => {
+            const candidates = Array.isArray(entry) ? entry : [entry];
+            let content: string | null = null;
+            let lastErr: unknown;
 
-            const baseUrl = repomdUrl.replace(/repodata\/repomd\.xml$/, '');
-            const primaryUrl = `${baseUrl}${match[1]}`;
-            const content = await fetchDecompressedText(primaryUrl, 3, 150_000);
+            for (const repomdUrl of candidates) {
+                try {
+                    const xml = await fetchDecompressedText(repomdUrl, 2, 25_000);
+                    const match = xml.match(/location href="([^"]*primary\.xml[^"]*)"/);
+                    if (!match) throw new Error(`No primary.xml location in ${repomdUrl}`);
+
+                    const baseUrl = repomdUrl.replace(/repodata\/repomd\.xml$/, '');
+                    const primaryUrl = `${baseUrl}${match[1]}`;
+                    content = await fetchDecompressedText(primaryUrl, 2, 120_000);
+                    break;
+                } catch (err) {
+                    lastErr = err;
+                }
+            }
+
+            if (content === null) {
+                throw lastErr instanceof Error ? lastErr : new Error(`Failed to fetch RPM metadata from ${candidates.join(', ')}`);
+            }
 
             const pkgNameRegex = /<name>([^<]+)<\/name>/g;
             const entryRegex = /<rpm:entry name="([^"()]+)"/g;
@@ -355,10 +377,26 @@ async function verifyFedora(apps: AppEntry[], findings: Finding[]): Promise<void
             'https://dl.fedoraproject.org/pub/fedora/linux/updates/44/Everything/x86_64/repodata/repomd.xml',
         ]),
         loadRpmPrimaryNames([
-            'https://download1.rpmfusion.org/free/fedora/releases/44/Everything/x86_64/os/repodata/repomd.xml',
-            'https://download1.rpmfusion.org/free/fedora/updates/44/x86_64/repodata/repomd.xml',
-            'https://download1.rpmfusion.org/nonfree/fedora/releases/44/Everything/x86_64/os/repodata/repomd.xml',
-            'https://download1.rpmfusion.org/nonfree/fedora/updates/44/x86_64/repodata/repomd.xml',
+            [
+                'https://download1.rpmfusion.org/free/fedora/releases/44/Everything/x86_64/os/repodata/repomd.xml',
+                'https://mirror.fcix.net/rpmfusion/free/fedora/releases/44/Everything/x86_64/os/repodata/repomd.xml',
+                'https://mirrors.ocf.berkeley.edu/rpmfusion/free/fedora/releases/44/Everything/x86_64/os/repodata/repomd.xml',
+            ],
+            [
+                'https://download1.rpmfusion.org/free/fedora/updates/44/x86_64/repodata/repomd.xml',
+                'https://mirror.fcix.net/rpmfusion/free/fedora/updates/44/x86_64/repodata/repomd.xml',
+                'https://mirrors.ocf.berkeley.edu/rpmfusion/free/fedora/updates/44/x86_64/repodata/repomd.xml',
+            ],
+            [
+                'https://download1.rpmfusion.org/nonfree/fedora/releases/44/Everything/x86_64/os/repodata/repomd.xml',
+                'https://mirror.fcix.net/rpmfusion/nonfree/fedora/releases/44/Everything/x86_64/os/repodata/repomd.xml',
+                'https://mirrors.ocf.berkeley.edu/rpmfusion/nonfree/fedora/releases/44/Everything/x86_64/os/repodata/repomd.xml',
+            ],
+            [
+                'https://download1.rpmfusion.org/nonfree/fedora/updates/44/x86_64/repodata/repomd.xml',
+                'https://mirror.fcix.net/rpmfusion/nonfree/fedora/updates/44/x86_64/repodata/repomd.xml',
+                'https://mirrors.ocf.berkeley.edu/rpmfusion/nonfree/fedora/updates/44/x86_64/repodata/repomd.xml',
+            ],
         ]),
     ]);
 
@@ -421,8 +459,14 @@ async function verifyFedora(apps: AppEntry[], findings: Finding[]): Promise<void
 
 async function verifyOpenSUSE(apps: AppEntry[], findings: Finding[]): Promise<void> {
     const suseSet = await loadRpmPrimaryNames([
-        'https://download.opensuse.org/tumbleweed/repo/oss/repodata/repomd.xml',
-        'https://download.opensuse.org/tumbleweed/repo/non-oss/repodata/repomd.xml',
+        [
+            'https://cdn.opensuse.org/tumbleweed/repo/oss/repodata/repomd.xml',
+            'https://download.opensuse.org/tumbleweed/repo/oss/repodata/repomd.xml',
+        ],
+        [
+            'https://cdn.opensuse.org/tumbleweed/repo/non-oss/repodata/repomd.xml',
+            'https://download.opensuse.org/tumbleweed/repo/non-oss/repodata/repomd.xml',
+        ],
     ]);
 
     for (const app of apps) {
@@ -541,7 +585,7 @@ async function verifyFlatpak(apps: AppEntry[], findings: Finding[]): Promise<voi
 
 async function verifySnap(apps: AppEntry[], findings: Finding[]): Promise<void> {
     const snapApps = apps.filter((a) => a.targets.snap);
-    await mapConcurrent(snapApps, 16, async (app) => {
+    await mapConcurrent(snapApps, 5, async (app) => {
         const raw = app.targets.snap!;
         const parts = raw.trim().split(/\s+/);
         const snapName = parts[0];
@@ -668,19 +712,19 @@ async function main() {
         console.log(`Verifying ${apps.length} apps across official upstream indexes...`);
     }
 
-    const tasks: Array<Promise<void>> = [];
-    if (shouldRun('arch')) tasks.push(verifyArch(apps, findings));
+    const taskFns: Array<() => Promise<void>> = [];
+    if (shouldRun('arch')) taskFns.push(() => verifyArch(apps, findings));
     if (shouldRun('ubuntu') || shouldRun('debian')) {
-        tasks.push(verifyUbuntuAndDebian(apps, findings, shouldRun('ubuntu'), shouldRun('debian')));
+        taskFns.push(() => verifyUbuntuAndDebian(apps, findings, shouldRun('ubuntu'), shouldRun('debian')));
     }
-    if (shouldRun('fedora')) tasks.push(verifyFedora(apps, findings));
-    if (shouldRun('opensuse')) tasks.push(verifyOpenSUSE(apps, findings));
-    if (shouldRun('nix')) tasks.push(verifyNix(apps, findings));
-    if (shouldRun('flatpak')) tasks.push(verifyFlatpak(apps, findings));
-    if (shouldRun('snap')) tasks.push(verifySnap(apps, findings));
-    if (shouldRun('homebrew')) tasks.push(verifyHomebrew(apps, findings));
+    if (shouldRun('fedora')) taskFns.push(() => verifyFedora(apps, findings));
+    if (shouldRun('opensuse')) taskFns.push(() => verifyOpenSUSE(apps, findings));
+    if (shouldRun('nix')) taskFns.push(() => verifyNix(apps, findings));
+    if (shouldRun('flatpak')) taskFns.push(() => verifyFlatpak(apps, findings));
+    if (shouldRun('snap')) taskFns.push(() => verifySnap(apps, findings));
+    if (shouldRun('homebrew')) taskFns.push(() => verifyHomebrew(apps, findings));
 
-    await Promise.all(tasks);
+    await mapConcurrent(taskFns, 3, (fn) => fn());
 
     findings.sort((a, b) =>
         a.distro.localeCompare(b.distro) ||

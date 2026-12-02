@@ -195,5 +195,52 @@ describe('Script Generators & Command Engine', () => {
             });
             expect(aurCmd).toBe('paru -S --needed --noconfirm firefox brave-bin');
         });
+
+        it('generates valid bash -n scripts and one-liners for cross-distro Flatpak fallback', () => {
+            const linuxDistros: DistroId[] = ['ubuntu', 'debian', 'arch', 'fedora', 'opensuse'];
+
+            for (const distroId of linuxDistros) {
+                // Discord is missing natively on ubuntu/debian; Brave is missing on ubuntu/debian/fedora/opensuse;
+                // Parabolic is missing natively on ALL 5 Linux distros and has a Flathub target.
+                const mixed = new Set(['firefox', 'parabolic']);
+                const mixedScript = generateInstallScript({
+                    distroId,
+                    selectedAppIds: mixed,
+                    useFlatpakFallback: true,
+                });
+                assertValidBashSyntax(mixedScript);
+                expect(mixedScript).toContain('install_flatpak_fallback');
+                expect(mixedScript).toContain('org.nickvision.tubeconverter');
+
+                const mixedCmd = generateCommandline({
+                    distroId,
+                    selectedAppIds: mixed,
+                    useFlatpakFallback: true,
+                });
+                expect(mixedCmd).toContain('flatpak remote-add --if-not-exists flathub');
+                expect(mixedCmd).toContain('flatpak install flathub -y org.nickvision.tubeconverter');
+
+                // Fallback-only selection (no native packages)
+                const fallbackOnly = new Set(['parabolic']);
+                const fallbackOnlyScript = generateInstallScript({
+                    distroId,
+                    selectedAppIds: fallbackOnly,
+                    useFlatpakFallback: true,
+                });
+                assertValidBashSyntax(fallbackOnlyScript);
+                expect(fallbackOnlyScript).toContain('sudo -v');
+                expect(fallbackOnlyScript).toContain('org.nickvision.tubeconverter');
+            }
+
+            // Selecting flatpaksupport natively avoids duplicate command -v flatpak bootstrap in one-liner
+            const withFlatpakApp = generateCommandline({
+                distroId: 'ubuntu',
+                selectedAppIds: new Set(['flatpaksupport', 'discord']),
+                useFlatpakFallback: true,
+            });
+            expect(withFlatpakApp).toContain('sudo apt install -y flatpak');
+            expect(withFlatpakApp).not.toContain('command -v flatpak');
+            expect(withFlatpakApp).toContain('flatpak install flathub -y com.discordapp.Discord');
+        });
     });
 });

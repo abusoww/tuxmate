@@ -179,5 +179,89 @@
       "type": "url",
       "url": "https://upload.wikimedia.org/wikipedia/commons/9/96/Org.remmina.Remmina.svg"
     }
+  },
+  {
+    "id": "mtr",
+    "name": "mtr",
+    "description": "Network diagnostic tool combining ping and traceroute",
+    "category": "VPN & Network",
+    "targets": {
+      "ubuntu": "mtr",
+      "debian": "mtr",
+      "arch": "mtr",
+      "fedora": "mtr",
+      "opensuse": "mtr",
+      "nix": "mtr",
+      "homebrew": "mtr"
+    },
+    "unavailableReason": "Network diagnostic CLI tool, not available via Flatpak or Snap.",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "lan-connect",
+      "color": "#14B8A6"
+    }
+  },
+  {
+    "id": "gping",
+    "name": "gping",
+    "description": "Ping multiple hosts with a live terminal graph",
+    "category": "VPN & Network",
+    "targets": {
+      "ubuntu": "gping",
+      "debian": "gping",
+      "arch": "gping",
+      "opensuse": "gping",
+      "nix": "gping",
+      "snap": "gping",
+      "homebrew": "gping"
+    },
+    "unavailableReason": "Install via `cargo install gping` or see [github.com/orf/gping](https://github.com/orf/gping/releases).",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "chart-line",
+      "color": "#F59E0B"
+    }
+  },
+  {
+    "id": "termshark",
+    "name": "Termshark",
+    "description": "Terminal UI for tshark packet inspection, inspired by Wireshark",
+    "category": "VPN & Network",
+    "targets": {
+      "ubuntu": "termshark",
+      "debian": "termshark",
+      "arch": "termshark",
+      "opensuse": "termshark",
+      "nix": "termshark",
+      "snap": "termshark"
+    },
+    "unavailableReason": "Download prebuilt binaries from [termshark.io](https://termshark.io/).",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "shark-fin",
+      "color": "#0EA5E9"
+    }
+  },
+  {
+    "id": "mitmproxy",
+    "name": "mitmproxy",
+    "description": "Interactive TLS-capable intercepting HTTP/HTTPS proxy",
+    "category": "VPN & Network",
+    "targets": {
+      "ubuntu": "mitmproxy",
+      "arch": "mitmproxy",
+      "nix": "mitmproxy",
+      "homebrew": "--cask mitmproxy"
+    },
+    "unavailableReason": "Install via `pipx install mitmproxy` or download from [mitmproxy.org](https://mitmproxy.org/).",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "shield-search",
+      "color": "#F97316"
+    }
   }
 ]

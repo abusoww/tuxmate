@@ -67,12 +67,16 @@
       "homebrew": "--cask telegram",
       "fedora": "telegram-desktop"
     },
-    "unavailableReason": "Recommended to use [Flatpak](https://flathub.org/apps/org.telegram.desktop) for the latest version. Debian 12 (Bookworm) has an older version (4.6.5) via `sudo apt install -y telegram-desktop`. Debian 13 (Trixie) removed the package entirely. Ubuntu 24.04/25.04 repos have outdated versions — use Flatpak or Snap for current releases. Fedora requires [RPM Fusion](https://rpmfusion.org/) repos.",
+    "unavailableReason": "Download directly from [desktop.telegram.org](https://desktop.telegram.org/).",
     "icon": {
       "type": "iconify",
       "set": "simple-icons",
       "name": "telegram",
       "color": "#26A5E4"
+    },
+    "unavailableReasons": {
+      "debian": "Removed from Debian 13 (Trixie) official repos. Download from [desktop.telegram.org](https://desktop.telegram.org/).",
+      "ubuntu": "Ubuntu APT repos ship outdated builds. Download from [desktop.telegram.org](https://desktop.telegram.org/)."
     }
   },
   {
@@ -226,7 +230,7 @@
       "flatpak": "im.fluffychat.Fluffychat",
       "snap": "fluffychat"
     },
-    "unavailableReason": "Not available in most official repos. Use [Flatpak](https://flathub.org/en/apps/im.fluffychat.Fluffychat) or Snap(https://snapcraft.io/fluffychat) or visit [fluffychat.im](https://fluffychat.im/) for more info.",
+    "unavailableReason": "Download directly from [fluffychat.im](https://fluffychat.im/).",
     "icon": {
       "type": "url",
       "url": "https://imgproxy.flathub.org/insecure/dpr:1/f:avif/q:100/rs:fit:128:128/aHR0cHM6Ly9kbC5mbGF0aHViLm9yZy9tZWRpYS9pbS9mbHVmZnljaGF0L0ZsdWZmeWNoYXQvZWYxZjE1YWY0ZWYwZmYyMzdmNmE0NGNkNzdhNWRlOTYvaWNvbnMvMTI4eDEyOC9pbS5mbHVmZnljaGF0LkZsdWZmeWNoYXQucG5n"

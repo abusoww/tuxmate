@@ -202,12 +202,15 @@
       "homebrew": "--cask virtualbox",
       "fedora": "VirtualBox"
     },
-    "unavailableReason": "VirtualBox requires kernel modules and is not available via Flatpak or Snap. Debian user follow instructions at [wiki.debian.org/VirtualBox](https://wiki.debian.org/VirtualBox).",
+    "unavailableReason": "Requires kernel modules; not available via Flatpak or Snap.",
     "icon": {
       "type": "iconify",
       "set": "simple-icons",
       "name": "virtualbox",
       "color": "#183A61"
+    },
+    "unavailableReasons": {
+      "debian": "Not in Debian main repositories. Follow [wiki.debian.org/VirtualBox](https://wiki.debian.org/VirtualBox)."
     }
   },
   {
@@ -431,6 +434,24 @@
       "type": "iconify",
       "set": "vscode-icons",
       "name": "file-type-cmake"
+    }
+  },
+  {
+    "id": "lazydocker",
+    "name": "lazydocker",
+    "description": "Simple terminal UI for managing Docker and Docker Compose",
+    "category": "Dev: Tools",
+    "targets": {
+      "arch": "lazydocker",
+      "nix": "lazydocker",
+      "homebrew": "lazydocker"
+    },
+    "unavailableReason": "Download prebuilt binaries from [github.com/jesseduffield/lazydocker](https://github.com/jesseduffield/lazydocker/releases).",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "docker",
+      "color": "#2496ED"
     }
   }
 ]

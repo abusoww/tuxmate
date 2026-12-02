@@ -79,12 +79,15 @@
       "nix": "eza",
       "homebrew": "eza"
     },
-    "unavailableReason": "Unmaintained on Fedora; removed from repos. CLI-only (no Flatpak/Snap).",
+    "unavailableReason": "CLI tool, not available via Flatpak or Snap.",
     "icon": {
       "type": "iconify",
       "set": "mdi",
       "name": "format-list-bulleted",
       "color": "#F9E64F"
+    },
+    "unavailableReasons": {
+      "fedora": "Unmaintained and removed from Fedora repositories."
     }
   },
   {
@@ -186,12 +189,16 @@
       "nix": "tldr",
       "homebrew": "tlrc"
     },
-    "unavailableReason": "tldr is a CLI tool and not available on openSUSE, Flatpak, or Snap. For Debian 12 (Bookworm) or older and Ubuntu 24.04 or older use `sudo apt install -y tldr`",
+    "unavailableReason": "CLI tool, not available via Flatpak or Snap.",
     "icon": {
       "type": "iconify",
       "set": "mdi",
       "name": "book-open-page-variant-outline",
       "color": "#2D9CDB"
+    },
+    "unavailableReasons": {
+      "ubuntu": "Removed from recent Ubuntu repositories. Install `tealdeer` or `tlrc` via Cargo or Homebrew.",
+      "debian": "Removed from Debian 13 (Trixie). Install `tealdeer` or `tlrc` via Cargo or Homebrew."
     }
   },
   {
@@ -298,7 +305,7 @@
       "type": "iconify",
       "set": "mdi",
       "name": "folder-key-outline",
-      "color": "#FFFFFF"
+      "color": "#64B5F6"
     }
   },
   {
@@ -378,7 +385,7 @@
       "nix": "zellij",
       "homebrew": "zellij"
     },
-    "unavailableReason": "Not in Debian repos. Install via `cargo install zellij` or see [zellij.dev](https://zellij.dev/documentation/installation.html).",
+    "unavailableReason": "Install via `cargo install zellij` or see [zellij.dev](https://zellij.dev/documentation/installation.html).",
     "icon": {
       "type": "iconify",
       "set": "mdi",
@@ -424,6 +431,400 @@
       "set": "mdi",
       "name": "sync",
       "color": "#2ECC71"
+    }
+  },
+  {
+    "id": "jq",
+    "name": "jq",
+    "description": "Lightweight and flexible command-line JSON processor",
+    "category": "CLI Tools",
+    "targets": {
+      "ubuntu": "jq",
+      "debian": "jq",
+      "arch": "jq",
+      "fedora": "jq",
+      "opensuse": "jq",
+      "nix": "jq",
+      "snap": "jq",
+      "homebrew": "jq"
+    },
+    "unavailableReason": "CLI tool, not distributed as a Flatpak.",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "code-json",
+      "color": "#F59E0B"
+    }
+  },
+  {
+    "id": "yq",
+    "name": "yq",
+    "description": "Portable command-line YAML, JSON, XML, and TOML processor",
+    "category": "CLI Tools",
+    "targets": {
+      "arch": "go-yq",
+      "fedora": "yq",
+      "opensuse": "yq",
+      "nix": "yq-go",
+      "snap": "yq",
+      "homebrew": "yq"
+    },
+    "unavailableReason": "Download prebuilt binaries from [github.com/mikefarah/yq](https://github.com/mikefarah/yq/releases).",
+    "unavailableReasons": {
+      "ubuntu": "Ubuntu APT ships the Python jq wrapper under `yq`, not mikefarah/yq. Download from [GitHub releases](https://github.com/mikefarah/yq/releases).",
+      "debian": "Debian APT ships the Python jq wrapper under `yq`, not mikefarah/yq. Download from [GitHub releases](https://github.com/mikefarah/yq/releases)."
+    },
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "file-code",
+      "color": "#38BDF8"
+    }
+  },
+  {
+    "id": "xh",
+    "name": "xh",
+    "description": "Friendly and fast CLI tool for sending HTTP requests",
+    "category": "CLI Tools",
+    "targets": {
+      "ubuntu": "xh",
+      "debian": "xh",
+      "arch": "xh",
+      "opensuse": "xh",
+      "nix": "xh",
+      "homebrew": "xh"
+    },
+    "unavailableReason": "Install via `cargo install xh` or see [github.com/ducaale/xh](https://github.com/ducaale/xh/releases).",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "flash",
+      "color": "#F97316"
+    }
+  },
+  {
+    "id": "httpie",
+    "name": "HTTPie",
+    "description": "User-friendly command-line HTTP client for testing APIs",
+    "category": "CLI Tools",
+    "targets": {
+      "ubuntu": "httpie",
+      "debian": "httpie",
+      "arch": "httpie",
+      "fedora": "httpie",
+      "opensuse": "httpie",
+      "nix": "httpie",
+      "snap": "httpie",
+      "homebrew": "httpie"
+    },
+    "unavailableReason": "CLI tool, not distributed as a Flatpak.",
+    "icon": {
+      "type": "iconify",
+      "set": "simple-icons",
+      "name": "httpie",
+      "color": "#73DC8C"
+    }
+  },
+  {
+    "id": "sd",
+    "name": "sd",
+    "description": "Intuitive find and replace CLI alternative to sed",
+    "category": "CLI Tools",
+    "targets": {
+      "ubuntu": "sd",
+      "debian": "sd",
+      "arch": "sd",
+      "opensuse": "sd",
+      "nix": "sd",
+      "homebrew": "sd"
+    },
+    "unavailableReason": "Install via `cargo install sd` or see [github.com/chmln/sd](https://github.com/chmln/sd/releases).",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "find-replace",
+      "color": "#A78BFA"
+    }
+  },
+  {
+    "id": "duf",
+    "name": "duf",
+    "description": "Disk usage and free space utility with colorful tables",
+    "category": "CLI Tools",
+    "targets": {
+      "ubuntu": "duf",
+      "debian": "duf",
+      "arch": "duf",
+      "fedora": "duf",
+      "opensuse": "duf",
+      "nix": "duf",
+      "homebrew": "duf"
+    },
+    "unavailableReason": "CLI tool, not available via Flatpak or Snap.",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "harddisk",
+      "color": "#10B981"
+    }
+  },
+  {
+    "id": "dust",
+    "name": "dust",
+    "description": "Intuitive disk usage tree analyzer written in Rust",
+    "category": "CLI Tools",
+    "targets": {
+      "ubuntu": "du-dust",
+      "debian": "du-dust",
+      "arch": "dust",
+      "fedora": "du-dust",
+      "opensuse": "dust",
+      "nix": "dust",
+      "snap": "dust",
+      "homebrew": "dust"
+    },
+    "unavailableReason": "CLI tool, not distributed as a Flatpak.",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "chart-donut",
+      "color": "#EC4899"
+    }
+  },
+  {
+    "id": "skim",
+    "name": "skim",
+    "description": "Command-line fuzzy finder written in Rust",
+    "category": "CLI Tools",
+    "targets": {
+      "arch": "skim",
+      "opensuse": "skim",
+      "nix": "skim",
+      "snap": "skim",
+      "homebrew": "sk"
+    },
+    "unavailableReason": "Install via `cargo install skim` or see [github.com/skim-rs/skim](https://github.com/skim-rs/skim/releases).",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "magnify",
+      "color": "#F43F5E"
+    }
+  },
+  {
+    "id": "lf",
+    "name": "lf",
+    "description": "Fast, minimal terminal file manager written in Go",
+    "category": "CLI Tools",
+    "targets": {
+      "ubuntu": "lf",
+      "debian": "lf",
+      "arch": "lf",
+      "opensuse": "lf",
+      "nix": "lf",
+      "homebrew": "lf"
+    },
+    "unavailableReason": "Download prebuilt binaries from [github.com/gokcehan/lf](https://github.com/gokcehan/lf/releases).",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "folder-open",
+      "color": "#22C55E"
+    }
+  },
+  {
+    "id": "nnn",
+    "name": "nnn",
+    "description": "Tiny, lightning-fast terminal file manager",
+    "category": "CLI Tools",
+    "targets": {
+      "ubuntu": "nnn",
+      "debian": "nnn",
+      "arch": "nnn",
+      "fedora": "nnn",
+      "opensuse": "nnn",
+      "nix": "nnn",
+      "homebrew": "nnn"
+    },
+    "unavailableReason": "CLI tool, not available via Flatpak or Snap.",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "folder-outline",
+      "color": "#06B6D4"
+    }
+  },
+  {
+    "id": "vifm",
+    "name": "Vifm",
+    "description": "Terminal file manager with Vi-like keybindings",
+    "category": "CLI Tools",
+    "targets": {
+      "ubuntu": "vifm",
+      "debian": "vifm",
+      "arch": "vifm",
+      "fedora": "vifm",
+      "opensuse": "vifm",
+      "nix": "vifm",
+      "homebrew": "vifm"
+    },
+    "unavailableReason": "CLI tool, not available via Flatpak or Snap.",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "folder-table",
+      "color": "#84CC16"
+    }
+  },
+  {
+    "id": "lsd",
+    "name": "lsd",
+    "description": "Next-gen ls replacement with colors and file icons",
+    "category": "CLI Tools",
+    "targets": {
+      "ubuntu": "lsd",
+      "debian": "lsd",
+      "arch": "lsd",
+      "fedora": "lsd",
+      "opensuse": "lsd",
+      "nix": "lsd",
+      "snap": "lsd",
+      "homebrew": "lsd"
+    },
+    "unavailableReason": "CLI tool, not distributed as a Flatpak.",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "format-list-bulleted-type",
+      "color": "#EAB308"
+    }
+  },
+  {
+    "id": "broot",
+    "name": "broot",
+    "description": "Interactive directory tree navigator and file launcher",
+    "category": "CLI Tools",
+    "targets": {
+      "ubuntu": "broot",
+      "debian": "broot",
+      "arch": "broot",
+      "opensuse": "broot",
+      "nix": "broot",
+      "homebrew": "broot"
+    },
+    "unavailableReason": "Install via `cargo install broot` or see [dystroy.org/broot](https://dystroy.org/broot/install/).",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "file-tree",
+      "color": "#34D399"
+    }
+  },
+  {
+    "id": "delta",
+    "name": "delta",
+    "description": "Syntax-highlighting pager for git, diff, and grep output",
+    "category": "CLI Tools",
+    "targets": {
+      "ubuntu": "git-delta",
+      "debian": "git-delta",
+      "arch": "git-delta",
+      "fedora": "git-delta",
+      "opensuse": "git-delta",
+      "nix": "delta",
+      "homebrew": "git-delta"
+    },
+    "unavailableReason": "CLI tool, not available via Flatpak or Snap.",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "file-compare",
+      "color": "#F472B6"
+    }
+  },
+  {
+    "id": "navi",
+    "name": "navi",
+    "description": "Interactive cheatsheet tool for the command line",
+    "category": "CLI Tools",
+    "targets": {
+      "arch": "navi",
+      "fedora": "navi",
+      "nix": "navi",
+      "homebrew": "navi"
+    },
+    "unavailableReason": "Install via `cargo install navi` or see [github.com/denisidoro/navi](https://github.com/denisidoro/navi/releases).",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "book-open-variant",
+      "color": "#60A5FA"
+    }
+  },
+  {
+    "id": "glances",
+    "name": "Glances",
+    "description": "Cross-platform terminal and web system monitoring tool",
+    "category": "CLI Tools",
+    "targets": {
+      "ubuntu": "glances",
+      "debian": "glances",
+      "arch": "glances",
+      "fedora": "glances",
+      "nix": "glances",
+      "snap": "glances",
+      "homebrew": "glances"
+    },
+    "unavailableReason": "Install via `pipx install glances` or see [nicolargo.github.io/glances](https://nicolargo.github.io/glances/).",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "gauge",
+      "color": "#2DD4BF"
+    }
+  },
+  {
+    "id": "bottom",
+    "name": "bottom",
+    "description": "Customizable graphical process and system monitor for the terminal",
+    "category": "CLI Tools",
+    "targets": {
+      "ubuntu": "btm",
+      "debian": "btm",
+      "arch": "bottom",
+      "opensuse": "bottom",
+      "nix": "bottom",
+      "snap": "bottom",
+      "homebrew": "bottom"
+    },
+    "unavailableReason": "Install via `cargo install bottom` or see [github.com/ClementTsang/bottom](https://github.com/ClementTsang/bottom/releases).",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "poll",
+      "color": "#FB7185"
+    }
+  },
+  {
+    "id": "moreutils",
+    "name": "moreutils",
+    "description": "Collection of essential Unix CLI tools like sponge, ts, and vidir",
+    "category": "CLI Tools",
+    "targets": {
+      "ubuntu": "moreutils",
+      "debian": "moreutils",
+      "arch": "moreutils",
+      "fedora": "moreutils",
+      "opensuse": "moreutils",
+      "nix": "moreutils",
+      "homebrew": "moreutils"
+    },
+    "unavailableReason": "CLI tool collection, not available via Flatpak or Snap.",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "toolbox-outline",
+      "color": "#94A3B8"
     }
   }
 ]
