@@ -1,6 +1,6 @@
 {
   "name": "tuxmate",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "sync:flatpaks": "node scripts/fetch-verified-flatpaks.mjs",
+    "sync:icons": "node scripts/sync-icons.mts",
     "verify:pkgs": "node scripts/verify-packages.mts"
   },
   "dependencies": {
@@ -22,6 +23,10 @@
     "tailwind-merge": "^3.4.0"
   },
   "devDependencies": {
+    "@iconify-json/logos": "^1.2.21",
+    "@iconify-json/mdi": "^1.2.3",
+    "@iconify-json/simple-icons": "^1.2.105",
+    "@iconify-json/vscode-icons": "^1.2.103",
     "@tailwindcss/postcss": "^4",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.1",

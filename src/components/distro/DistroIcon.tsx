@@ -3,7 +3,8 @@
 import { useState } from 'react';
 
 export function DistroIcon({ url, name, size = 20 }: { url: string; name: string; size?: number }) {
-    const [error, setError] = useState(false);
+    const [failedUrl, setFailedUrl] = useState<string | null>(null);
+    const error = !url || failedUrl === url;
 
     if (error) {
         return (
@@ -24,9 +25,10 @@ export function DistroIcon({ url, name, size = 20 }: { url: string; name: string
             aria-hidden="true"
             width={size}
             height={size}
+            decoding="async"
             className="object-contain"
             style={{ width: size, height: size }}
-            onError={() => setError(true)}
+            onError={() => setFailedUrl(url)}
         />
     );
 }

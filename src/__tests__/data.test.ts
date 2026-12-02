@@ -22,10 +22,10 @@ describe('Data Module', () => {
             });
         });
 
-        it('should have icon URLs', () => {
+        it('should have local icon paths', () => {
             distros.forEach(distro => {
                 expect(distro.iconUrl).toBeTruthy();
-                expect(distro.iconUrl).toMatch(/^https?:\/\//);
+                expect(distro.iconUrl).toMatch(/^\/icons\/distros\/.+\.svg$/);
             });
         });
     });

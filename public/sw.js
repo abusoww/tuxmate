@@ -1,7 +1,7 @@
 // TuxMate Service Worker
 // caches the app for offline use - network-first so you always get fresh styles
 
-const CACHE_NAME = 'tuxmate-v2';
+const CACHE_NAME = 'tuxmate-v3';
 
 // install: skip waiting so updates apply immediately
 self.addEventListener('install', () => {
