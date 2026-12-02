@@ -71,12 +71,15 @@
       "nix": "starship",
       "homebrew": "starship"
     },
-    "unavailableReason": "Not in Fedora repos. Install via `curl -sS https://starship.rs/install.sh | sh` or see [starship.rs](https://starship.rs/).",
+    "unavailableReason": "CLI prompt tool; install via [starship.rs](https://starship.rs/).",
     "icon": {
       "type": "iconify",
       "set": "simple-icons",
       "name": "starship",
       "color": "#DD0B78"
+    },
+    "unavailableReasons": {
+      "fedora": "Not in official Fedora repos. Install via `curl -sS https://starship.rs/install.sh | sh` or see [starship.rs](https://starship.rs/)."
     }
   },
   {
@@ -201,6 +204,50 @@
     "icon": {
       "type": "url",
       "url": "https://upload.wikimedia.org/wikipedia/commons/2/21/Ptyxis.svg"
+    }
+  },
+  {
+    "id": "nushell",
+    "name": "Nushell",
+    "description": "Modern structured shell built around typed data tables",
+    "category": "Terminal",
+    "targets": {
+      "arch": "nushell",
+      "fedora": "nushell",
+      "opensuse": "nushell",
+      "nix": "nushell",
+      "snap": "nushell",
+      "homebrew": "nushell"
+    },
+    "unavailableReason": "Install via `cargo install nu` or see [nushell.sh](https://www.nushell.sh/book/installation.html).",
+    "icon": {
+      "type": "iconify",
+      "set": "simple-icons",
+      "name": "nushell",
+      "color": "#4E9A06"
+    }
+  },
+  {
+    "id": "atuin",
+    "name": "Atuin",
+    "description": "Searchable, encrypted shell history sync across machines",
+    "category": "Terminal",
+    "targets": {
+      "ubuntu": "atuin",
+      "debian": "atuin",
+      "arch": "atuin",
+      "fedora": "atuin",
+      "opensuse": "atuin",
+      "nix": "atuin",
+      "snap": "atuin",
+      "homebrew": "atuin"
+    },
+    "unavailableReason": "Shell history tool, not distributed as a Flatpak.",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "history",
+      "color": "#8B5CF6"
     }
   }
 ]
