@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Search, X, PanelLeftOpen, Upload } from 'lucide-react';
 
 import { useLinuxInit } from '@/hooks/useLinuxInit';
@@ -20,6 +21,7 @@ import { CategorySection } from '@/components/app';
 import { CommandFooter, CommandDrawer } from '@/components/command';
 import { Tooltip, LoadingSkeleton } from '@/components/common';
 import { Sidebar } from '@/components/sidebar';
+import { shouldIgnoreShortcut } from '@/lib/keyboard';
 
 function computeColumnsForWidth(width: number, sidebarCollapsed: boolean): number {
     if (width < 640) return 1;
@@ -88,6 +90,20 @@ export default function Home() {
         setToast({ text, tone });
         toastTimerRef.current = setTimeout(() => setToast(null), 2800);
     }, []);
+
+    // The toast is portaled into the dialog open when it appeared, so one shown before a dialog opens or closes
+    // would end up behind the modal or be removed with it: clear it instead.
+    const clearToast = useCallback(() => {
+        if (toastTimerRef.current) {
+            clearTimeout(toastTimerRef.current);
+            toastTimerRef.current = null;
+        }
+        setToast(null);
+    }, []);
+    const setPreviewOpen = useCallback((open: boolean) => {
+        clearToast();
+        setDrawerOpen(open);
+    }, [clearToast]);
 
     useEffect(() => {
         if (sharedRestoredCount !== null && sharedRestoredCount > 0) {
@@ -190,10 +206,7 @@ export default function Home() {
 
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) {
-                return;
-            }
-            if (e.ctrlKey || e.altKey || e.metaKey) return;
+            if (shouldIgnoreShortcut(e)) return;
 
             if (e.key === '/') {
                 e.preventDefault();
@@ -248,18 +261,15 @@ export default function Home() {
                 case '2':
                     if (hasAurPackages) setSelectedHelper('paru');
                     break;
-                case 'Tab':
-                    if (selectedCount > 0) {
-                        e.preventDefault();
-                        setDrawerOpen(prev => !prev);
-                    }
+                case 'p':
+                    if (selectedCount > 0) setPreviewOpen(true);
                     break;
             }
         };
 
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [selectedCount, clearAll, handleCopy, handleDownload, handleShareLink, hasAurPackages, setSelectedHelper, toggleTheme, theme, pulseShortcut]);
+    }, [selectedCount, clearAll, handleCopy, handleDownload, handleShareLink, hasAurPackages, setSelectedHelper, toggleTheme, theme, pulseShortcut, setPreviewOpen]);
 
     const allCategoriesWithApps = useMemo(() => {
         const query = searchQuery.toLowerCase().trim();
@@ -326,6 +336,10 @@ export default function Home() {
         clearFocus();
     }, [columnCount, clearFocus]);
 
+    // The app list is one Tab stop: the highlighted item, else the first category header; arrows and hjkl move inside it.
+    const tabStopItem = focusedItem ?? navItems[0]?.[0];
+    const tabStop = tabStopItem && `${tabStopItem.type}:${tabStopItem.id}`;
+
     if (!isHydrated) {
         return <LoadingSkeleton />;
     }
@@ -343,7 +357,7 @@ export default function Home() {
                 onChange={handleFileImportChange}
             />
 
-            {toast && (
+            {toast && createPortal(
                 <div
                     role="status"
                     className={`fixed top-4 right-4 z-[10000] px-4 py-2.5 rounded-xl border text-xs font-medium shadow-xl dropdown-spring ${
@@ -353,7 +367,9 @@ export default function Home() {
                     }`}
                 >
                     {toast.text}
-                </div>
+                </div>,
+                // An open modal dialog makes the rest of the page inert, so a toast outside it would be hidden and unread.
+                document.querySelector('dialog[open]') ?? document.body,
             )}
 
             <Tooltip
@@ -379,7 +395,8 @@ export default function Home() {
                 onShareLink={handleShareLink}
                 onExportProfile={handleExportProfile}
                 onImportProfile={handleTriggerImport}
-                onOpenDrawer={() => selectedCount > 0 && setDrawerOpen(true)}
+                onOpenDrawer={() => selectedCount > 0 && setPreviewOpen(true)}
+                onHelpOpen={clearToast}
                 activeShortcut={activeShortcut}
                 searchQuery={searchQuery}
                 onSearchChange={setSearchQuery}
@@ -449,7 +466,7 @@ export default function Home() {
                                 >
                                     <Upload className="w-4 h-4" />
                                 </button>
-                                <HowItWorks />
+                                <HowItWorks onOpen={clearToast} />
                                 <DistroSelector selectedDistro={selectedDistro} onSelect={setSelectedDistro} />
                             </div>
                         </div>
@@ -518,7 +535,7 @@ export default function Home() {
                             </button>
                             <GitHubLink iconOnly />
                             <ContributeLink iconOnly />
-                            <HowItWorks />
+                            <HowItWorks onOpen={clearToast} />
                             <ThemeToggle />
                             <DistroSelector selectedDistro={selectedDistro} onSelect={setSelectedDistro} />
                         </div>
@@ -568,11 +585,12 @@ export default function Home() {
                                                     onToggleExpanded={() => toggleCategoryExpanded(category)}
                                                     focusedId={isKeyboardNavigating ? focusedItem?.id : undefined}
                                                     focusedType={isKeyboardNavigating ? focusedItem?.type : undefined}
+                                                    tabStop={tabStop}
                                                     onTooltipEnter={showTooltip}
                                                     onTooltipLeave={hideTooltip}
                                                     categoryIndex={globalOffset + catIdx}
-                                                    onCategoryFocus={() => setFocusByItem('category', category)}
-                                                    onAppFocus={(appId) => setFocusByItem('app', appId)}
+                                                    onCategoryFocus={(fromKeyboard) => setFocusByItem('category', category, fromKeyboard)}
+                                                    onAppFocus={(appId, fromKeyboard) => setFocusByItem('app', appId, fromKeyboard)}
                                                     isVerified={isVerified}
                                                     getVerificationSource={getVerificationSource}
                                                 />
@@ -593,14 +611,14 @@ export default function Home() {
                 copied={copied}
                 onCopy={handleCopy}
                 onDownload={handleDownload}
-                onOpenDrawer={() => setDrawerOpen(true)}
+                onOpenDrawer={() => setPreviewOpen(true)}
                 clearAll={clearAll}
                 showOnDesktop={sidebarCollapsed}
             />
 
             <CommandDrawer
                 isOpen={drawerOpen}
-                onClose={() => setDrawerOpen(false)}
+                onClose={() => setPreviewOpen(false)}
                 command={generatedCommand}
                 selectedApps={selectedApps}
                 selectedCount={selectedCount}

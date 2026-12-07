@@ -46,7 +46,7 @@ export function CommandFooter({
                         type="button"
                         onClick={onOpenDrawer}
                         className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-[var(--bg-tertiary)] hover:bg-[var(--bg-hover)] text-xs font-semibold text-[var(--text-primary)] shrink-0 transition-all active:scale-[0.97]"
-                        title="Preview command & full script (Tab)"
+                        title="Preview command & full script (p)"
                     >
                         <Eye className="w-3.5 h-3.5" style={{ color: distroColor }} />
                         <span className="hidden sm:inline">Preview</span>
