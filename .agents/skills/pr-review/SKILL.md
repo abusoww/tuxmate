@@ -39,8 +39,10 @@ npm run build
 npm run verify:pkgs   # Mandatory if src/lib/apps/ or metadata JSONs changed
 ```
 
-## 3. Merge or Close Cleanly
+## 3. Merge or Close Cleanly (Approval Required)
 
-- **When merging:** Use `gh pr merge <PR_NUMBER> --squash --delete-branch` with a clean Conventional Commit title (`fix: ...`, `feat: ...`), referencing any resolved issues (`Fixes #<ISSUE>`).
-- **When closing without merging:** Always leave a concise, respectful, technical explanation stating the exact engineering reason (e.g., superseded by root-cause refactor, missing upstream repo targets, or distro freeze policy), then close via `gh pr close <PR_NUMBER> --comment "..."`.
+- **Always ask the user first:** Before posting any PR/issue comment, pushing commits to a contributor's branch, merging, or closing a PR, show the user the exact draft comment and action and wait for explicit approval.
+- **Comment style:** Keep public comments short, plain, and natural. Never use em dashes (`—`) or AI-sounding filler.
+- **When merging (after approval):** Use `gh pr merge <PR_NUMBER> --squash --delete-branch` with a clean Conventional Commit title (`fix: ...`, `feat: ...`), referencing any resolved issues (`Fixes #<ISSUE>`).
+- **When closing without merging (after approval):** Leave a concise, respectful, technical explanation stating the exact engineering reason (e.g., superseded by root-cause refactor, missing upstream repo targets, or distro freeze policy), then close via `gh pr close <PR_NUMBER> --comment "..."`.
 - **Clean up local review branch:** `git switch main && git branch -D review/pr-<PR_NUMBER>`.
