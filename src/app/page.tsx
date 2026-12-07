@@ -93,7 +93,13 @@ export default function Home() {
 
     // The toast is portaled into the dialog open when it appeared, so one shown before a dialog opens or closes
     // would end up behind the modal or be removed with it: clear it instead.
-    const clearToast = useCallback(() => setToast(null), []);
+    const clearToast = useCallback(() => {
+        if (toastTimerRef.current) {
+            clearTimeout(toastTimerRef.current);
+            toastTimerRef.current = null;
+        }
+        setToast(null);
+    }, []);
     const setPreviewOpen = useCallback((open: boolean) => {
         clearToast();
         setDrawerOpen(open);

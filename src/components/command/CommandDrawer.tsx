@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { Check, Copy, X, Download, Terminal, FileCode2, Share2, FileDown, Upload } from 'lucide-react';
 import { type DistroId } from '@/lib/data';
 import { generateInstallScript } from '@/lib/generateInstallScript';
@@ -74,14 +74,35 @@ export function CommandDrawer({
     const [activeTab, setActiveTab] = useState<'command' | 'script'>('command');
     const [scriptCopied, setScriptCopied] = useState(false);
     const [isClosing, setIsClosing] = useState(false);
+    const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    const cancelCloseTimer = useCallback(() => {
+        if (closeTimerRef.current) {
+            clearTimeout(closeTimerRef.current);
+            closeTimerRef.current = null;
+        }
+    }, []);
+
+    useEffect(() => {
+        if (!isOpen) cancelCloseTimer();
+        return cancelCloseTimer;
+    }, [isOpen, cancelCloseTimer]);
 
     const requestClose = useCallback(() => {
+        if (closeTimerRef.current) return;
         setIsClosing(true);
-        setTimeout(() => {
+        closeTimerRef.current = setTimeout(() => {
+            closeTimerRef.current = null;
             setIsClosing(false);
             onClose();
         }, 180);
     }, [onClose]);
+
+    const handleNativeClose = useCallback(() => {
+        cancelCloseTimer();
+        setIsClosing(false);
+        onClose();
+    }, [cancelCloseTimer, onClose]);
 
     const fullScript = useMemo(() => {
         if (!isOpen || selectedCount === 0) return '';
@@ -118,7 +139,7 @@ export function CommandDrawer({
                 e.preventDefault();
                 requestClose();
             }}
-            onClose={onClose}
+            onClose={handleNativeClose}
         >
             <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center md:p-4">
                 <div

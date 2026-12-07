@@ -3,7 +3,9 @@
 export function modalDialogRef(dialog: HTMLDialogElement | null) {
     if (!dialog) return;
     if (!dialog.open) dialog.showModal();
-    return () => dialog.close();
+    return () => {
+        if (dialog.open) dialog.close();
+    };
 }
 
 export const MODAL_DIALOG_CLASS = 'm-0 p-0 w-full h-full max-w-none max-h-none bg-transparent overflow-visible backdrop:bg-transparent';

@@ -13,27 +13,45 @@ export function HowItWorks({ onOpen }: { onOpen?: () => void }) {
     const [isClosing, setIsClosing] = useState(false);
     const [mounted, setMounted] = useState(false);
     const buttonRef = useRef<HTMLButtonElement>(null);
+    const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    const cancelCloseTimer = useCallback(() => {
+        if (closeTimerRef.current) {
+            clearTimeout(closeTimerRef.current);
+            closeTimerRef.current = null;
+        }
+    }, []);
 
     useEffect(() => {
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setMounted(true);
-    }, []);
+        return cancelCloseTimer;
+    }, [cancelCloseTimer]);
 
     const handleOpen = useCallback(() => {
+        cancelCloseTimer();
         setIsClosing(false);
         setIsOpen(true);
         onOpen?.();
         analytics.helpOpened();
-    }, [onOpen]);
+    }, [onOpen, cancelCloseTimer]);
 
     const handleClose = useCallback(() => {
+        if (closeTimerRef.current) return;
         setIsClosing(true);
         analytics.helpClosed();
-        setTimeout(() => {
+        closeTimerRef.current = setTimeout(() => {
+            closeTimerRef.current = null;
             setIsOpen(false);
             setIsClosing(false);
         }, 180);
     }, []);
+
+    const handleNativeClose = useCallback(() => {
+        cancelCloseTimer();
+        setIsOpen(false);
+        setIsClosing(false);
+    }, [cancelCloseTimer]);
 
     useEffect(() => {
         document.body.style.overflow = isOpen ? 'hidden' : '';
@@ -44,10 +62,9 @@ export function HowItWorks({ onOpen }: { onOpen?: () => void }) {
 
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
-            // While help is open, `?` must still close it; otherwise it obeys the same rules as every page shortcut.
-            if (!isOpen && shouldIgnoreShortcut(e)) return;
-            // The page renders one copy per layout; only the one whose button is visible answers `?`.
-            if (buttonRef.current?.offsetParent === null) return;
+            if (e.ctrlKey || e.altKey || e.metaKey) return;
+            // While help is open, `?` closes it even if a viewport resize hid its trigger button.
+            if (!isOpen && (shouldIgnoreShortcut(e) || buttonRef.current?.offsetParent === null)) return;
 
             if (e.key === '?' || (e.shiftKey && e.key === '/')) {
                 e.preventDefault();
@@ -69,10 +86,7 @@ export function HowItWorks({ onOpen }: { onOpen?: () => void }) {
                 e.preventDefault();
                 handleClose();
             }}
-            onClose={() => {
-                setIsOpen(false);
-                setIsClosing(false);
-            }}
+            onClose={handleNativeClose}
         >
             <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
                 <div

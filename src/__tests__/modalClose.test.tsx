@@ -1,0 +1,96 @@
+import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
+import { render, fireEvent, act, cleanup } from '@testing-library/react';
+import { CommandDrawer } from '@/components/command/CommandDrawer';
+import { HowItWorks } from '@/components/header/HowItWorks';
+
+describe('modal close timers and shortcuts', () => {
+    beforeAll(() => {
+        HTMLDialogElement.prototype.showModal = function showModal() {
+            this.setAttribute('open', '');
+        };
+        HTMLDialogElement.prototype.close = function close() {
+            this.removeAttribute('open');
+        };
+    });
+
+    afterEach(() => {
+        cleanup();
+        vi.useRealTimers();
+    });
+
+    it('cancels stale close timer in CommandDrawer after a forced native close and reopen', () => {
+        vi.useFakeTimers();
+        const onClose = vi.fn();
+        const baseProps = {
+            onClose,
+            command: 'sudo pacman -S firefox',
+            selectedApps: new Set(['firefox']),
+            selectedCount: 1,
+            copied: false,
+            linkCopied: false,
+            onCopyCommand: vi.fn(),
+            onDownload: vi.fn(),
+            onShareLink: vi.fn(),
+            onExportProfile: vi.fn(),
+            onImportProfile: vi.fn(),
+            distroColor: '#1793d1',
+            distroId: 'arch' as const,
+            hasAurPackages: false,
+            aurAppNames: [],
+            hasYayInstalled: false,
+            setHasYayInstalled: vi.fn(),
+            selectedHelper: 'yay' as const,
+            setSelectedHelper: vi.fn(),
+            hasRpmFusionPackages: false,
+            rpmFusionAppNames: [],
+            hasRpmFusionInstalled: false,
+            setHasRpmFusionInstalled: vi.fn(),
+            hasUnfreePackages: false,
+            unfreeAppNames: [],
+            useFlatpakFallback: false,
+            hasFlatpakFallbackPackages: false,
+            flatpakFallbackAppNames: [],
+        };
+
+        const { container, rerender } = render(<CommandDrawer {...baseProps} isOpen={true} />);
+        const dialog = container.querySelector('dialog')!;
+
+        // First Escape triggers animated close (180ms timer); second forced native close fires `close` early.
+        fireEvent(dialog, new Event('cancel', { cancelable: true }));
+        fireEvent(dialog, new Event('close'));
+        expect(onClose).toHaveBeenCalledTimes(1);
+
+        // Reopen immediately before the 180ms timer would have fired.
+        rerender(<CommandDrawer {...baseProps} isOpen={false} />);
+        rerender(<CommandDrawer {...baseProps} isOpen={true} />);
+
+        act(() => {
+            vi.advanceTimersByTime(250);
+        });
+        expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('allows ? to close an open HowItWorks dialog even if its trigger button becomes hidden, and ignores Ctrl+?', () => {
+        vi.useFakeTimers();
+        const { getByRole } = render(<HowItWorks />);
+        const trigger = getByRole('button', { name: 'Help and shortcuts' });
+
+        fireEvent.click(trigger);
+        expect(document.querySelector('dialog[open]')).not.toBeNull();
+
+        // Simulate responsive layout hiding the trigger button after the modal opened.
+        Object.defineProperty(trigger, 'offsetParent', { configurable: true, get: () => null });
+
+        fireEvent.keyDown(document, { key: '?', ctrlKey: true });
+        act(() => {
+            vi.advanceTimersByTime(250);
+        });
+        expect(document.querySelector('dialog[open]')).not.toBeNull();
+
+        fireEvent.keyDown(document, { key: '?' });
+        act(() => {
+            vi.advanceTimersByTime(250);
+        });
+        expect(document.querySelector('dialog[open]')).toBeNull();
+    });
+});
