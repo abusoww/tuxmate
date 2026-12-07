@@ -230,11 +230,12 @@ async function verifyArch(apps: AppEntry[], findings: Finding[]): Promise<void> 
                 const chunk = uniquePkgs.slice(i, i + 120);
                 const qs = chunk.map((p) => `arg[]=${encodeURIComponent(p)}`).join('&');
                 const res = await fetchWithRetry(`https://aur.archlinux.org/rpc/v5/info?${qs}`);
-                if (res.ok) {
-                    const data = (await res.json()) as { results?: Array<{ Name: string }> };
-                    for (const item of data.results || []) {
-                        set.add(item.Name);
-                    }
+                if (!res.ok) {
+                    throw new Error(`Failed to fetch AUR RPC info: HTTP ${res.status}`);
+                }
+                const data = (await res.json()) as { results?: Array<{ Name: string }> };
+                for (const item of data.results || []) {
+                    set.add(item.Name);
                 }
             }
             return set;
