@@ -8,6 +8,7 @@ TuxMate (`https://tuxmate.abusov.com`) is a static Next.js 16 (App Router) + Typ
 - **Zero Slop:** Never leave dead files, unused exports, unreferenced dependencies, duplicate state logic, or conversational/explanatory filler comments. Comments are permitted only for non-obvious invariants (e.g., POSIX file-descriptor redirection or shell word-splitting rules).
 - **Direct React State Only:** Never trigger UI behavior via `document.querySelector(...).click()` or global `zoom` CSS hacks. All keyboard shortcuts and UI controls must invoke typed React handlers directly.
 - **Git & Branch Discipline:** Never commit directly to `main`. Use focused branches (`feat/*`, `fix/*`, `refactor/*`, `ci/*`, `chore/*`) and imperative Conventional Commits.
+- **Approval Gate for Public GitHub Actions:** Never post PR/issue comments, submit reviews, merge/close PRs, or push to contributor branches without first showing the exact proposed text/action to the user and getting explicit approval. Draft public comments in short, plain, natural human phrasing (no em dashes, no bloated or AI-sounding filler).
 
 ## 2. Architecture & Single Sources of Truth
 
