@@ -42,7 +42,7 @@ export function DistroRepoOptions({
     const showAur = distroId === 'arch' && hasAurPackages;
     const showRpmFusion = distroId === 'fedora' && hasRpmFusionPackages;
     const showUnfree = distroId === 'nix' && hasUnfreePackages;
-    const showFlatpakFallback = hasFlatpakFallbackPackages && flatpakFallbackAppNames.length > 0;
+    const showFlatpakFallback = !compact && hasFlatpakFallbackPackages && flatpakFallbackAppNames.length > 0;
 
     if (!showAur && !showRpmFusion && !showUnfree && !showFlatpakFallback) return null;
 
@@ -95,46 +95,61 @@ export function DistroRepoOptions({
             )}
 
             {showRpmFusion && (
-                <div className="p-3.5 rounded-xl bg-[var(--bg-secondary)]/65 border border-[#51a2da]/30 space-y-2.5 dropdown-spring">
-                    <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-[#6cb4e8]">
-                            RPM Fusion · {rpmFusionAppNames.length} pkg{rpmFusionAppNames.length !== 1 ? 's' : ''}
+                <button
+                    type="button"
+                    role="switch"
+                    aria-checked={!hasRpmFusionInstalled}
+                    onClick={() => setHasRpmFusionInstalled(!hasRpmFusionInstalled)}
+                    title={`RPM Fusion (${rpmFusionAppNames.length}): ${rpmFusionAppNames.join(', ')}`}
+                    className={`w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border text-left transition-all duration-150 cursor-pointer active:scale-[0.99] dropdown-spring ${
+                        !hasRpmFusionInstalled
+                            ? 'bg-[#51a2da]/12 border-[#51a2da]/40 text-[var(--text-primary)]'
+                            : 'bg-[var(--bg-secondary)]/35 border-[var(--border-primary)] text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)]/70 hover:text-[var(--text-primary)]'
+                    }`}
+                >
+                    <div className="flex items-center gap-2 min-w-0">
+                        <span className="text-xs font-medium truncate">RPM Fusion setup</span>
+                        <span
+                            className={`text-[10.5px] font-mono px-1.5 py-px rounded shrink-0 ${
+                                !hasRpmFusionInstalled
+                                    ? 'bg-[#51a2da]/20 text-[#6cb4e8]'
+                                    : 'bg-[var(--bg-tertiary)] text-[var(--text-muted)]'
+                            }`}
+                        >
+                            {rpmFusionAppNames.length}
                         </span>
-                        <span className="text-[11px] text-[var(--text-muted)] truncate max-w-[140px]" title={rpmFusionAppNames.join(', ')}>
-                            {rpmFusionAppNames.join(', ')}
-                        </span>
+                        {!compact && (
+                            <span className="text-[11px] text-[var(--text-muted)] truncate">
+                                {rpmFusionAppNames.join(', ')}
+                            </span>
+                        )}
                     </div>
-
-                    <label className="flex items-center justify-between gap-2 cursor-pointer select-none">
-                        <span className="text-xs text-[var(--text-secondary)]">
-                            Prepend RPM Fusion setup
-                        </span>
-                        <input
-                            type="checkbox"
-                            checked={!hasRpmFusionInstalled}
-                            onChange={(e) => setHasRpmFusionInstalled(!e.target.checked)}
-                            className="h-4 w-4 accent-[#51a2da] rounded cursor-pointer"
+                    <span
+                        className={`relative inline-flex h-[18px] w-8 shrink-0 items-center rounded-full transition-colors duration-200 ${
+                            !hasRpmFusionInstalled ? 'bg-[#51a2da]' : 'bg-[var(--border-secondary)]'
+                        }`}
+                    >
+                        <span
+                            className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow-xs transition-transform duration-200 ${
+                                !hasRpmFusionInstalled ? 'translate-x-[15px]' : 'translate-x-[2px]'
+                            }`}
                         />
-                    </label>
-                </div>
+                    </span>
+                </button>
             )}
 
             {showFlatpakFallback && (
-                <div className="p-3.5 rounded-xl bg-[var(--bg-secondary)]/65 border border-[#4A90D9]/30 space-y-1.5 dropdown-spring">
-                    <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-[#64a8eb]">
-                            Flatpak Fallback · {flatpakFallbackAppNames.length} app{flatpakFallbackAppNames.length !== 1 ? 's' : ''}
-                        </span>
-                        <span
-                            className="text-[11px] text-[var(--text-muted)] truncate max-w-[140px]"
-                            title={flatpakFallbackAppNames.join(', ')}
-                        >
-                            {flatpakFallbackAppNames.join(', ')}
-                        </span>
-                    </div>
-                    <p className="text-[11.5px] text-[var(--text-muted)] leading-snug">
-                        Installs Flatpak if missing, configures Flathub, then installs fallback apps.
-                    </p>
+                <div
+                    className="px-3 py-2 rounded-xl bg-[var(--bg-secondary)]/45 border border-[#4A90D9]/30 flex items-center gap-2 min-w-0 dropdown-spring"
+                    title={`Installs Flatpak + Flathub if missing: ${flatpakFallbackAppNames.join(', ')}`}
+                >
+                    <span className="text-xs font-medium text-[#64a8eb] shrink-0">Flatpak fallback</span>
+                    <span className="text-[10.5px] font-mono px-1.5 py-px rounded bg-[#4A90D9]/20 text-[#64a8eb] shrink-0">
+                        {flatpakFallbackAppNames.length}
+                    </span>
+                    <span className="text-[11px] text-[var(--text-muted)] truncate">
+                        {flatpakFallbackAppNames.join(', ')}
+                    </span>
                 </div>
             )}
 

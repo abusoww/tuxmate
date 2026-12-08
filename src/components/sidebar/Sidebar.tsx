@@ -276,19 +276,25 @@ export function Sidebar({
                                     ? 'bg-[#4A90D9]/12 border-[#4A90D9]/40 text-[var(--text-primary)]'
                                     : 'bg-[var(--bg-secondary)]/35 border-[var(--border-primary)] text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)]/70 hover:text-[var(--text-primary)]'
                             }`}
-                            title="Allow installing apps missing from native repos via Flathub"
+                            title={
+                                hasFlatpakFallbackPackages && flatpakFallbackAppNames.length > 0
+                                    ? `Flatpak fallback (${flatpakFallbackAppNames.length}): ${flatpakFallbackAppNames.join(', ')}`
+                                    : 'Allow installing apps missing from native repos via Flathub'
+                            }
                         >
                             <div className="flex items-center gap-2 min-w-0">
                                 <DistroIcon url="/icons/distros/flatpak.svg" name="Flatpak" size={15} />
                                 <span className="text-xs font-medium truncate">Flatpak fallback</span>
                                 <span
-                                    className={`text-[10.5px] font-mono px-1.5 py-px rounded ${
+                                    className={`text-[10.5px] font-mono px-1.5 py-px rounded shrink-0 ${
                                         useFlatpakFallback
                                             ? 'bg-[#4A90D9]/20 text-[#64a8eb]'
                                             : 'bg-[var(--bg-tertiary)] text-[var(--text-muted)]'
                                     }`}
                                 >
-                                    +{flatpakFallbackUnlockCount}
+                                    {useFlatpakFallback && hasFlatpakFallbackPackages
+                                        ? `${flatpakFallbackAppNames.length} active`
+                                        : `+${flatpakFallbackUnlockCount}`}
                                 </span>
                             </div>
 
@@ -512,35 +518,6 @@ export function Sidebar({
                     flatpakFallbackAppNames={flatpakFallbackAppNames}
                     compact
                 />
-
-                <div className="mt-auto pt-2">
-                    <div className="px-4 py-3.5 rounded-xl bg-[var(--bg-secondary)]/45 border border-[var(--border-primary)]">
-                        <p className="text-[11px] uppercase tracking-[0.15em] text-[var(--text-secondary)] font-bold mb-2.5">
-                            Keyboard
-                        </p>
-                        <div className="grid grid-cols-2 gap-y-2 gap-x-5 text-[12.5px]">
-                            {[
-                                ['Search', '/'],
-                                ['Navigate', 'hjkl'],
-                                ['Select', 'Space'],
-                                ['Copy', 'y'],
-                                ['Download', 'd'],
-                                ['Share URL', 's'],
-                                ['Preview', 'p'],
-                                ['Clear All', 'c'],
-                                ['Theme', 't'],
-                                ['Sidebar', '['],
-                            ].map(([label, key]) => (
-                                <div key={label} className="flex items-center justify-between gap-2">
-                                    <span className="text-[var(--text-muted)]">{label}</span>
-                                    <kbd className="text-[10.5px] text-[var(--text-primary)] bg-[var(--bg-secondary)] border border-[var(--border-primary)] rounded-md px-1.5 py-0.5 font-mono font-medium shadow-2xs">
-                                        {key}
-                                    </kbd>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                </div>
             </div>
 
             <div className="px-5 py-3.5 border-t border-[var(--border-primary)]/60 flex items-center justify-between">
