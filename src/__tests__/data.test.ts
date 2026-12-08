@@ -118,5 +118,14 @@ describe('Data Module', () => {
             expect(gnomeBoxes).toBeDefined();
             expect(isAppAvailable(gnomeBoxes!, 'snap')).toBe(true);
         });
+
+        it('should scope universal script/npm fallbacks away from Flatpak and Snap', () => {
+            const claudeCode = apps.find(a => a.id === 'claude-code')!;
+            const opencode = apps.find(a => a.id === 'opencode')!;
+            expect(isAppAvailable(claudeCode, 'ubuntu')).toBe(true);
+            expect(isAppAvailable(claudeCode, 'flatpak')).toBe(false);
+            expect(isAppAvailable(claudeCode, 'snap')).toBe(false);
+            expect(isAppAvailable(opencode, 'snap')).toBe(true);
+        });
     });
 });

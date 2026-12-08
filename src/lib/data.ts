@@ -28,6 +28,15 @@ export const FLATPAK_FALLBACK_DISTROS: ReadonlySet<DistroId> = new Set([
     'opensuse',
 ]);
 
+export const UNIVERSAL_FALLBACK_DISTROS: ReadonlySet<DistroId> = new Set([
+    'ubuntu',
+    'debian',
+    'arch',
+    'fedora',
+    'opensuse',
+    'homebrew',
+]);
+
 export const FLATPAK_APP_ID = 'flatpaksupport';
 
 export type Category =
@@ -148,6 +157,20 @@ export const supportsFlatpakFallback = (distro: DistroId): boolean => {
     return FLATPAK_FALLBACK_DISTROS.has(distro);
 };
 
+export const supportsUniversalFallback = (distro: DistroId): boolean => {
+    return UNIVERSAL_FALLBACK_DISTROS.has(distro);
+};
+
+export const getUniversalTarget = (
+    app: AppData,
+    distro: DistroId
+): UniversalTargetId | null => {
+    if (distro in app.targets || !supportsUniversalFallback(distro)) return null;
+    if ('npm' in app.targets) return 'npm';
+    if ('script' in app.targets) return 'script';
+    return null;
+};
+
 export const isFlatpakFallbackApp = (
     app: AppData,
     distro: DistroId,
@@ -155,8 +178,7 @@ export const isFlatpakFallbackApp = (
 ): boolean => {
     if (!useFlatpakFallback || !supportsFlatpakFallback(distro)) return false;
     return !(distro in app.targets)
-        && !('npm' in app.targets)
-        && !('script' in app.targets)
+        && getUniversalTarget(app, distro) === null
         && ('flatpak' in app.targets);
 };
 
@@ -166,7 +188,6 @@ export const isAppAvailable = (
     useFlatpakFallback = false
 ): boolean => {
     return (distro in app.targets)
-        || ('npm' in app.targets)
-        || ('script' in app.targets)
+        || getUniversalTarget(app, distro) !== null
         || isFlatpakFallbackApp(app, distro, useFlatpakFallback);
 };

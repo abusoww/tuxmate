@@ -162,7 +162,49 @@ describe('Script Generators & Command Engine', () => {
                 const script = generateInstallScript({ distroId, selectedAppIds: mixedSelection });
                 assertValidBashSyntax(script);
                 expect(script).toContain('print_summary');
+                expect(script).toContain('$HOME/.local/bin');
             }
+        });
+
+        it('does not leak universal script or npm fallbacks into Flatpak or Snap', () => {
+            const universalOnly = new Set(['claude-code', 'codex', 'ollama']);
+            for (const distroId of ['flatpak', 'snap'] as const) {
+                const script = generateInstallScript({ distroId, selectedAppIds: universalOnly });
+                expect(script).toContain('No packages selected');
+                expect(script).not.toContain('curl -fsSL');
+                expect(script).not.toContain('npm install -g');
+
+                const cmd = generateCommandline({ distroId, selectedAppIds: universalOnly });
+                expect(cmd).toBe('# No packages selected');
+            }
+        });
+
+        it('caches sudo only for standalone script installers that need root and discovers user npm paths', () => {
+            const ollamaOnly = generateInstallScript({
+                distroId: 'ubuntu',
+                selectedAppIds: new Set(['ollama']),
+            });
+            assertValidBashSyntax(ollamaOnly);
+            expect(ollamaOnly).toContain('sudo -v || exit 1');
+            expect(ollamaOnly).toContain('https://ollama.com/install.sh');
+
+            const claudeOnly = generateInstallScript({
+                distroId: 'ubuntu',
+                selectedAppIds: new Set(['claude-code']),
+            });
+            assertValidBashSyntax(claudeOnly);
+            expect(claudeOnly).not.toContain('sudo -v');
+            expect(claudeOnly).toContain('$HOME/.local/bin');
+
+            const codexOnly = generateInstallScript({
+                distroId: 'ubuntu',
+                selectedAppIds: new Set(['codex']),
+            });
+            assertValidBashSyntax(codexOnly);
+            expect(codexOnly).not.toContain('sudo -v');
+            expect(codexOnly).toContain('$HOME/.nvm/versions/node');
+            expect(codexOnly).toContain('$HOME/.volta/bin');
+            expect(codexOnly).toContain('npm install -g "@openai/codex"');
         });
 
         it('produces multi-line NixOS snippets without literal backslash-n sequences', () => {

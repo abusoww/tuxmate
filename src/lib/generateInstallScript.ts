@@ -48,9 +48,13 @@ export function generateInstallScript(options: GenerateOptions): string {
     const effectiveFlatpakFallback =
         supportsFlatpakFallback(distroId) && (useFlatpakFallback || selectedAppIds.has(FLATPAK_APP_ID));
 
-    const uScript = generateUniversalScript(selectedAppIds, distroId);
     const packages = getSelectedPackages(selectedAppIds, distroId);
     const flatpakFallbackPkgs = getFlatpakFallbackPackages(selectedAppIds, distroId, effectiveFlatpakFallback);
+    const uScript = generateUniversalScript(
+        selectedAppIds,
+        distroId,
+        packages.length === 0 && flatpakFallbackPkgs.length === 0
+    );
     const universalCount =
         getUniversalPackages(selectedAppIds, 'npm', distroId).length +
         getUniversalPackages(selectedAppIds, 'script', distroId).length;

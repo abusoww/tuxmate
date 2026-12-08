@@ -1,6 +1,7 @@
 import {
     apps,
     isFlatpakFallbackApp,
+    supportsUniversalFallback,
     type DistroId,
     type AppData,
     type UniversalTargetId,
@@ -12,6 +13,7 @@ export interface PackageInfo {
 }
 
 export const FLATHUB_REPO_URL = 'https://dl.flathub.org/repo/flathub.flatpakrepo';
+const SCRIPT_INSTALLERS_REQUIRING_SUDO: ReadonlySet<string> = new Set(['ollama']);
 
 export function escapeShellString(str: string): string {
     return str
@@ -30,6 +32,9 @@ export function getSelectedPackages(selectedAppIds: Set<string>, distroId: Distr
 }
 
 export function getUniversalPackages(selectedAppIds: Set<string>, target: UniversalTargetId, distroId?: DistroId): PackageInfo[] {
+    if (distroId && !supportsUniversalFallback(distroId)) {
+        return [];
+    }
     return Array.from(selectedAppIds)
         .map(id => apps.find(a => a.id === id))
         .filter((app): app is AppData => !!app && !!app.targets[target] && (!distroId || !app.targets[distroId]))
@@ -146,7 +151,11 @@ ${installCalls}
 `;
 }
 
-export function generateUniversalScript(selectedAppIds: Set<string>, distroId?: DistroId): string {
+export function generateUniversalScript(
+    selectedAppIds: Set<string>,
+    distroId?: DistroId,
+    needsSudoAuth = false
+): string {
     const npmPkgs = getUniversalPackages(selectedAppIds, 'npm', distroId);
     const scriptPkgs = getUniversalPackages(selectedAppIds, 'script', distroId);
 
@@ -155,6 +164,16 @@ export function generateUniversalScript(selectedAppIds: Set<string>, distroId?: 
     }
 
     const blocks: string[] = [];
+
+    if (needsSudoAuth && scriptPkgs.some(({ app }) => SCRIPT_INSTALLERS_REQUIRING_SUDO.has(app.id))) {
+        blocks.push(
+`if [ "$EUID" -ne 0 ] && command -v sudo >/dev/null 2>&1; then
+    info "Caching sudo credentials..."
+    sudo -v || exit 1
+    while true; do sudo -n true; sleep 60; kill -0 "$$" || exit; done 2>/dev/null &
+fi`
+        );
+    }
 
     if (npmPkgs.length > 0) {
         const npmLines = npmPkgs.map(({ app, pkg }) => {
@@ -178,7 +197,22 @@ export function generateUniversalScript(selectedAppIds: Set<string>, distroId?: 
         }).join('\n');
 
         blocks.push(
-`if command -v npm >/dev/null 2>&1; then
+`if ! command -v npm >/dev/null 2>&1; then
+    for node_dir in "$HOME/.volta/bin" "$HOME/.fnm/current/bin" "$HOME/.local/share/fnm/current/bin" "$HOME/.asdf/shims" "$HOME/.mise/shims"; do
+        if [ -x "$node_dir/npm" ]; then
+            export PATH="$PATH:$node_dir"
+            break
+        fi
+    done
+    if ! command -v npm >/dev/null 2>&1 && [ -d "$HOME/.nvm/versions/node" ]; then
+        nvm_bin=""
+        for candidate in "$HOME/.nvm/versions/node"/*/bin; do
+            [ -x "$candidate/npm" ] && nvm_bin="$candidate"
+        done
+        [ -n "$nvm_bin" ] && export PATH="$PATH:$nvm_bin"
+    fi
+fi
+if command -v npm >/dev/null 2>&1; then
     info "Installing global npm packages..."
 ${npmLines}
 else
@@ -232,7 +266,7 @@ export function generateAsciiHeader(distroName: string, pkgCount: number): strin
 
 set -euo pipefail
 
-export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:$HOME/.local/bin"
 export LC_ALL=C
 umask 077
 

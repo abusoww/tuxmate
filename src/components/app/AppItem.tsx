@@ -2,7 +2,7 @@
 
 import { memo } from 'react';
 import { Check } from 'lucide-react';
-import { getIconUrl, type DistroId, type AppData } from '@/lib/data';
+import { getIconUrl, getUniversalTarget, type DistroId, type AppData } from '@/lib/data';
 import { isAurPackage } from '@/lib/aur';
 import { isRpmFusionPackage } from '@/lib/rpmFusion';
 import { isUnfreePackage } from '@/lib/nixUnfree';
@@ -50,9 +50,7 @@ export const AppItem = memo(function AppItem({
     const isRpmFusion = selectedDistro === 'fedora' && !!nativeTarget && isRpmFusionPackage(nativeTarget);
     const isNixUnfree = selectedDistro === 'nix' && !!nativeTarget && isUnfreePackage(nativeTarget);
 
-    const universalTarget = !nativeTarget && !isFlatpakFallback
-        ? (app.targets.npm ? 'npm' : app.targets.script ? 'script' : null)
-        : null;
+    const universalTarget = !isFlatpakFallback ? getUniversalTarget(app, selectedDistro) : null;
 
     const hexColor = CATEGORY_COLOR_MAP[color] || CATEGORY_COLOR_MAP.gray;
     const checkboxColor = isAur
@@ -171,7 +169,15 @@ export const AppItem = memo(function AppItem({
                         style={{ color: hexColor, borderColor: hexColor }}
                         onMouseEnter={(e) => {
                             e.stopPropagation();
-                            onTooltipEnter(`Installed via **${universalTarget}** fallback.`, e);
+                            const cmd = universalTarget === 'npm'
+                                ? `npm install -g ${app.targets.npm}`
+                                : app.targets.script;
+                            onTooltipEnter(
+                                cmd
+                                    ? `Installed via **${universalTarget}** fallback: \`${cmd}\``
+                                    : `Installed via **${universalTarget}** fallback.`,
+                                e
+                            );
                         }}
                         onMouseLeave={(e) => {
                             e.stopPropagation();

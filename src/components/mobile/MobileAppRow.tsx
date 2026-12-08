@@ -2,7 +2,7 @@
 
 import { memo } from 'react';
 import { Check, Info } from 'lucide-react';
-import { getIconUrl, supportsFlatpakFallback, type AppData, type DistroId } from '@/lib/data';
+import { getIconUrl, getUniversalTarget, supportsFlatpakFallback, type AppData, type DistroId } from '@/lib/data';
 import { isAurPackage } from '@/lib/aur';
 import { isRpmFusionPackage } from '@/lib/rpmFusion';
 import { isUnfreePackage } from '@/lib/nixUnfree';
@@ -40,9 +40,7 @@ export const MobileAppRow = memo(function MobileAppRow({
     const isRpmFusion = selectedDistro === 'fedora' && !!nativeTarget && isRpmFusionPackage(nativeTarget);
     const isNixUnfree = selectedDistro === 'nix' && !!nativeTarget && isUnfreePackage(nativeTarget);
 
-    const universalTarget = !nativeTarget && !isFlatpakFallback
-        ? (app.targets.npm ? 'npm' : app.targets.script ? 'script' : null)
-        : null;
+    const universalTarget = !isFlatpakFallback ? getUniversalTarget(app, selectedDistro) : null;
 
     const canUnlockViaFlatpak =
         !isAvailable &&
