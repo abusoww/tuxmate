@@ -128,10 +128,14 @@ ${installFlatpakSteps}
     success "Flatpak installed"
 fi
 
-if ! flatpak remotes 2>/dev/null | grep -q flathub; then
+if ! flatpak remotes --columns=name 2>/dev/null | grep -Fxq flathub; then
     info "Adding Flathub repository..."
-    with_retry flatpak remote-add --if-not-exists flathub "${FLATHUB_REPO_URL}"
-    success "Flathub added"
+    if with_retry sudo flatpak remote-add --if-not-exists flathub "${FLATHUB_REPO_URL}"; then
+        success "Flathub added"
+    else
+        error "Failed to add Flathub repository"
+        exit 1
+    fi
 fi
 
 echo >&3

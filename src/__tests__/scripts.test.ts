@@ -135,7 +135,13 @@ describe('Script Generators & Command Engine', () => {
 
         it('generates valid bash across openSUSE, Flatpak, Snap, and Homebrew', () => {
             assertValidBashSyntax(generateOpenSUSEScript([pkg]));
-            assertValidBashSyntax(generateFlatpakScript([{ app: mockAppOfficial, pkg: 'org.mock.App' }]));
+
+            const flatpakScript = generateFlatpakScript([{ app: mockAppOfficial, pkg: 'org.mock.App' }]);
+            assertValidBashSyntax(flatpakScript);
+            expect(flatpakScript).toContain('flatpak install flathub -y --noninteractive "$appid"');
+            expect(flatpakScript).toContain('flatpak remotes --columns=name 2>/dev/null | grep -Fxq flathub');
+            expect(flatpakScript).toContain('with_retry sudo flatpak remote-add --if-not-exists flathub');
+
             assertValidBashSyntax(generateSnapScript([{ app: mockAppOfficial, pkg: 'code --classic' }]));
 
             const brewScript = generateHomebrewScript([pkg]);
@@ -229,6 +235,7 @@ describe('Script Generators & Command Engine', () => {
                 });
                 assertValidBashSyntax(mixedScript);
                 expect(mixedScript).toContain('install_flatpak_fallback');
+                expect(mixedScript).toContain('with_retry sudo flatpak remote-add --if-not-exists flathub');
                 expect(mixedScript).toContain('org.nickvision.tubeconverter');
 
                 const mixedCmd = generateCommandline({
