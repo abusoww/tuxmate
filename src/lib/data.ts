@@ -13,6 +13,7 @@ import vpnNetwork from './apps/vpn-network.json';
 import security from './apps/security.json';
 import fileSharing from './apps/file-sharing.json';
 import system from './apps/system.json';
+import ricing from './apps/ricing.json';
 import aiTools from './apps/ai-tools.json';
 import iconManifest from './icon-manifest.json';
 
@@ -45,6 +46,7 @@ export type Category =
     | 'Security'
     | 'File Sharing'
     | 'System'
+    | 'Ricing'
     | 'AI Tools';
 
 export type IconDef =
@@ -114,6 +116,7 @@ export const apps: AppData[] = [
     ...(security as AppData[]),
     ...(fileSharing as AppData[]),
     ...(system as AppData[]),
+    ...(ricing as AppData[]),
     ...(aiTools as AppData[])
 ];
 
@@ -133,6 +136,7 @@ export const categories: Category[] = [
     'Dev: Tools',
     'Terminal',
     'CLI Tools',
+    'Ricing',
     'AI Tools',
 ];
 

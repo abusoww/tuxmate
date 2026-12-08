@@ -45,6 +45,7 @@ const CATEGORY_COLORS: Record<Category, string> = {
     'Dev: Tools': 'slate',
     'Terminal': 'zinc',
     'CLI Tools': 'gray',
+    'Ricing': 'violet',
     'AI Tools': 'fuchsia',
 };
 

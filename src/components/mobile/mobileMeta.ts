@@ -1,7 +1,7 @@
 import {
     Globe, MessageCircle, Code2, FileCode, Wrench,
     Terminal, Command, Play, Palette, Gamepad2, Briefcase,
-    Network, Lock, Share2, Cpu, Sparkles, type LucideIcon,
+    Network, Lock, Share2, Cpu, Sparkles, Wand2, type LucideIcon,
 } from 'lucide-react';
 import { apps, distros, isAppAvailable, type Category, type DistroId } from '@/lib/data';
 
@@ -27,6 +27,7 @@ export const MOBILE_CATEGORY_META: Record<Category, MobileCategoryMeta> = {
     'Dev: Tools': { icon: Wrench, color: '#64748b', shortLabel: 'Dev Tools' },
     'Terminal': { icon: Terminal, color: '#71717a', shortLabel: 'Terminal' },
     'CLI Tools': { icon: Command, color: '#6b7280', shortLabel: 'CLI' },
+    'Ricing': { icon: Wand2, color: '#8b5cf6', shortLabel: 'Ricing' },
     'AI Tools': { icon: Sparkles, color: '#d946ef', shortLabel: 'AI' },
 };
 
