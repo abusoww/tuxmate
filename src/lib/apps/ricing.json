@@ -1,0 +1,535 @@
+[
+  {
+    "id": "waybar",
+    "name": "Waybar",
+    "description": "Highly customizable Wayland status bar for Sway, Hyprland, and Wlroots compositors",
+    "category": "Ricing",
+    "targets": {
+      "ubuntu": "waybar",
+      "debian": "waybar",
+      "arch": "waybar",
+      "fedora": "waybar",
+      "opensuse": "waybar",
+      "nix": "waybar"
+    },
+    "unavailableReason": "Wayland compositor bar, not available via Flatpak, Snap, or Homebrew.",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "dock-top",
+      "color": "#38BDF8"
+    }
+  },
+  {
+    "id": "vicinae",
+    "name": "Vicinae",
+    "description": "Fast, native Raycast-inspired application launcher and command palette for Linux",
+    "category": "Ricing",
+    "targets": {
+      "arch": "vicinae-bin",
+      "nix": "vicinae",
+      "homebrew": "--cask vicinae"
+    },
+    "unavailableReason": "Not in most official repos. Download from [vicinae.com](https://vicinae.com/) or build from source.",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "rocket-launch-outline",
+      "color": "#A78BFA"
+    }
+  },
+  {
+    "id": "fuzzel",
+    "name": "Fuzzel",
+    "description": "Lightweight, instant Wayland-native application launcher and dmenu replacement",
+    "category": "Ricing",
+    "targets": {
+      "ubuntu": "fuzzel",
+      "debian": "fuzzel",
+      "arch": "fuzzel",
+      "fedora": "fuzzel",
+      "opensuse": "fuzzel",
+      "nix": "fuzzel"
+    },
+    "unavailableReason": "Wayland launcher, not available via Flatpak, Snap, or Homebrew.",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "magnify",
+      "color": "#F59E0B"
+    }
+  },
+  {
+    "id": "rofi",
+    "name": "Rofi",
+    "description": "Themeable application launcher, window switcher, and dmenu replacement for X11 and Wayland",
+    "category": "Ricing",
+    "targets": {
+      "ubuntu": "rofi",
+      "debian": "rofi",
+      "arch": "rofi",
+      "fedora": "rofi",
+      "opensuse": "rofi",
+      "nix": "rofi",
+      "homebrew": "rofi"
+    },
+    "unavailableReason": "Window switcher and launcher, not available via Flatpak or Snap.",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "apps",
+      "color": "#FB7185"
+    }
+  },
+  {
+    "id": "swaync",
+    "name": "SwayNC",
+    "description": "Modern GTK notification daemon and control center for Wayland compositors",
+    "category": "Ricing",
+    "targets": {
+      "ubuntu": "sway-notification-center",
+      "debian": "sway-notification-center",
+      "arch": "swaync",
+      "fedora": "SwayNotificationCenter",
+      "opensuse": "SwayNotificationCenter",
+      "nix": "swaynotificationcenter"
+    },
+    "unavailableReason": "Wayland notification center, not available via Flatpak, Snap, or Homebrew.",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "bell-badge-outline",
+      "color": "#60A5FA"
+    }
+  },
+  {
+    "id": "awww",
+    "name": "awww",
+    "description": "Animated Wayland wallpaper daemon with smooth transitions (successor to swww)",
+    "category": "Ricing",
+    "targets": {
+      "arch": "awww",
+      "opensuse": "awww",
+      "nix": "awww",
+      "homebrew": "awww"
+    },
+    "unavailableReason": "Not in most official repos. Build from source at [codeberg.org/LGFae/awww](https://codeberg.org/LGFae/awww).",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "wallpaper",
+      "color": "#34D399"
+    }
+  },
+  {
+    "id": "hyprlock",
+    "name": "Hyprlock",
+    "description": "GPU-accelerated, richly themeable screen locker for Hyprland and Wayland",
+    "category": "Ricing",
+    "targets": {
+      "ubuntu": "hyprlock",
+      "arch": "hyprlock",
+      "opensuse": "hyprlock",
+      "nix": "hyprlock"
+    },
+    "unavailableReason": "Not in official repos on this distro. See [wiki.hypr.land/Hypr-Ecosystem/hyprlock](https://wiki.hypr.land/Hypr-Ecosystem/hyprlock/).",
+    "icon": {
+      "type": "iconify",
+      "set": "simple-icons",
+      "name": "hyprland",
+      "color": "#58E1FF"
+    }
+  },
+  {
+    "id": "matugen",
+    "name": "Matugen",
+    "description": "Material You color palette generator that templates themes from your wallpaper",
+    "category": "Ricing",
+    "targets": {
+      "arch": "matugen",
+      "fedora": "matugen",
+      "nix": "matugen"
+    },
+    "unavailableReason": "Install via `cargo install matugen` or see [github.com/InioX/matugen](https://github.com/InioX/matugen).",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "palette-swatch-outline",
+      "color": "#EC4899"
+    }
+  },
+  {
+    "id": "wallust",
+    "name": "Wallust",
+    "description": "Fast Rust colorscheme generator that extracts palettes from wallpapers (pywal successor)",
+    "category": "Ricing",
+    "targets": {
+      "arch": "wallust",
+      "nix": "wallust"
+    },
+    "unavailableReason": "Install via `cargo install wallust` or see [codeberg.org/explosion-mental/wallust](https://codeberg.org/explosion-mental/wallust).",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "palette-outline",
+      "color": "#F97316"
+    }
+  },
+  {
+    "id": "eww",
+    "name": "Eww",
+    "description": "ElKowar's Wacky Widgets for building custom bars and desktop overlays in Rust",
+    "category": "Ricing",
+    "targets": {
+      "arch": "eww",
+      "opensuse": "eww",
+      "nix": "eww"
+    },
+    "unavailableReason": "Build from source via Cargo; see [elkowar.github.io/eww](https://elkowar.github.io/eww/).",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "widgets-outline",
+      "color": "#C084FC"
+    }
+  },
+  {
+    "id": "nwg-look",
+    "name": "nwg-look",
+    "description": "GTK3 and GTK4 appearance editor built specifically for Wayland compositors",
+    "category": "Ricing",
+    "targets": {
+      "ubuntu": "nwg-look",
+      "debian": "nwg-look",
+      "arch": "nwg-look",
+      "opensuse": "nwg-look",
+      "nix": "nwg-look"
+    },
+    "unavailableReason": "See [github.com/nwg-piotr/nwg-look](https://github.com/nwg-piotr/nwg-look) for installation instructions.",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "brush-variant",
+      "color": "#2DD4BF"
+    }
+  },
+  {
+    "id": "kvantum",
+    "name": "Kvantum",
+    "description": "SVG-based theme engine for customizing Qt5 and Qt6 applications",
+    "category": "Ricing",
+    "targets": {
+      "ubuntu": "qt-style-kvantum",
+      "debian": "qt-style-kvantum",
+      "arch": "kvantum",
+      "fedora": "kvantum",
+      "opensuse": "kvantum-manager",
+      "nix": "kdePackages.qtstyleplugin-kvantum"
+    },
+    "unavailableReason": "Qt system theme engine, not available via Flatpak, Snap, or Homebrew.",
+    "icon": {
+      "type": "iconify",
+      "set": "simple-icons",
+      "name": "kde",
+      "color": "#1D99F3"
+    }
+  },
+  {
+    "id": "chezmoi",
+    "name": "Chezmoi",
+    "description": "Manage and sync dotfiles across multiple Linux machines with templates and encryption",
+    "category": "Ricing",
+    "targets": {
+      "arch": "chezmoi",
+      "fedora": "chezmoi",
+      "opensuse": "chezmoi",
+      "nix": "chezmoi",
+      "snap": "chezmoi --classic",
+      "homebrew": "chezmoi"
+    },
+    "unavailableReason": "Install via [chezmoi.io/install](https://www.chezmoi.io/install/) or Homebrew/Snap.",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "folder-sync-outline",
+      "color": "#10B981"
+    }
+  },
+  {
+    "id": "stow",
+    "name": "GNU Stow",
+    "description": "Symlink farm manager widely used to organize and deploy dotfiles cleanly",
+    "category": "Ricing",
+    "targets": {
+      "ubuntu": "stow",
+      "debian": "stow",
+      "arch": "stow",
+      "fedora": "stow",
+      "opensuse": "stow",
+      "nix": "stow",
+      "homebrew": "stow"
+    },
+    "unavailableReason": "CLI dotfile tool, not available via Flatpak or Snap.",
+    "icon": {
+      "type": "iconify",
+      "set": "simple-icons",
+      "name": "gnu",
+      "color": "#A42E2B"
+    }
+  },
+  {
+    "id": "cava",
+    "name": "cava",
+    "description": "Console-based audio spectrum visualizer for terminals and desktop rices",
+    "category": "Ricing",
+    "targets": {
+      "ubuntu": "cava",
+      "debian": "cava",
+      "arch": "cava",
+      "fedora": "cava",
+      "opensuse": "cava",
+      "nix": "cava",
+      "homebrew": "cava"
+    },
+    "unavailableReason": "CLI audio visualizer, not available via Flatpak or Snap.",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "waveform",
+      "color": "#F43F5E"
+    }
+  },
+  {
+    "id": "cbonsai",
+    "name": "cbonsai",
+    "description": "Grow procedural ASCII bonsai trees directly inside your terminal",
+    "category": "Ricing",
+    "targets": {
+      "ubuntu": "cbonsai",
+      "debian": "cbonsai",
+      "arch": "cbonsai",
+      "fedora": "cbonsai",
+      "opensuse": "cbonsai",
+      "nix": "cbonsai",
+      "homebrew": "cbonsai"
+    },
+    "unavailableReason": "Terminal art utility, not available via Flatpak or Snap.",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "pine-tree",
+      "color": "#4ADE80"
+    }
+  },
+  {
+    "id": "polybar",
+    "name": "Polybar",
+    "description": "Fast, extensible status bar for X11 window managers like i3 and bspwm",
+    "category": "Ricing",
+    "targets": {
+      "ubuntu": "polybar",
+      "debian": "polybar",
+      "arch": "polybar",
+      "fedora": "polybar",
+      "opensuse": "polybar",
+      "nix": "polybar"
+    },
+    "unavailableReason": "X11 status bar, not available via Flatpak, Snap, or Homebrew.",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "view-dashboard-outline",
+      "color": "#EAB308"
+    }
+  },
+  {
+    "id": "wofi",
+    "name": "Wofi",
+    "description": "GTK-based launcher and menu for Wayland compositors styled with CSS",
+    "category": "Ricing",
+    "targets": {
+      "ubuntu": "wofi",
+      "debian": "wofi",
+      "arch": "wofi",
+      "fedora": "wofi",
+      "opensuse": "wofi",
+      "nix": "wofi"
+    },
+    "unavailableReason": "Wayland launcher, not available via Flatpak, Snap, or Homebrew.",
+    "icon": {
+      "type": "iconify",
+      "set": "simple-icons",
+      "name": "wayland",
+      "color": "#FFBC00"
+    }
+  },
+  {
+    "id": "dunst",
+    "name": "Dunst",
+    "description": "Minimal, lightweight, and scriptable notification daemon for X11 and Wayland",
+    "category": "Ricing",
+    "targets": {
+      "ubuntu": "dunst",
+      "debian": "dunst",
+      "arch": "dunst",
+      "fedora": "dunst",
+      "opensuse": "dunst",
+      "nix": "dunst"
+    },
+    "unavailableReason": "Desktop notification daemon, not available via Flatpak, Snap, or Homebrew.",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "bell-ring-outline",
+      "color": "#FB923C"
+    }
+  },
+  {
+    "id": "mako",
+    "name": "Mako",
+    "description": "Lightweight Wayland notification daemon designed for Sway and Wlroots",
+    "category": "Ricing",
+    "targets": {
+      "ubuntu": "mako-notifier",
+      "debian": "mako-notifier",
+      "arch": "mako",
+      "fedora": "mako",
+      "opensuse": "mako",
+      "nix": "mako"
+    },
+    "unavailableReason": "Wayland notification daemon, not available via Flatpak, Snap, or Homebrew.",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "bell-outline",
+      "color": "#38BDF8"
+    }
+  },
+  {
+    "id": "swaylock",
+    "name": "Swaylock",
+    "description": "Minimal, dependable screen locker for Wayland compositors",
+    "category": "Ricing",
+    "targets": {
+      "ubuntu": "swaylock",
+      "debian": "swaylock",
+      "arch": "swaylock",
+      "fedora": "swaylock",
+      "opensuse": "swaylock",
+      "nix": "swaylock"
+    },
+    "unavailableReason": "Wayland screen locker, not available via Flatpak, Snap, or Homebrew.",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "shield-lock-outline",
+      "color": "#94A3B8"
+    }
+  },
+  {
+    "id": "picom",
+    "name": "Picom",
+    "description": "Standalone X11 compositor adding shadows, blur, fade, and rounded corners",
+    "category": "Ricing",
+    "targets": {
+      "ubuntu": "picom",
+      "debian": "picom",
+      "arch": "picom",
+      "fedora": "picom",
+      "opensuse": "picom",
+      "nix": "picom"
+    },
+    "unavailableReason": "X11 compositor, not available via Flatpak, Snap, or Homebrew.",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "layers-triple-outline",
+      "color": "#818CF8"
+    }
+  },
+  {
+    "id": "feh",
+    "name": "feh",
+    "description": "Fast lightweight X11 image viewer and wallpaper setter",
+    "category": "Ricing",
+    "targets": {
+      "ubuntu": "feh",
+      "debian": "feh",
+      "arch": "feh",
+      "fedora": "feh",
+      "opensuse": "feh",
+      "nix": "feh",
+      "homebrew": "feh"
+    },
+    "unavailableReason": "X11 wallpaper tool, not available via Flatpak or Snap.",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "image-outline",
+      "color": "#22D3EE"
+    }
+  },
+  {
+    "id": "conky",
+    "name": "Conky",
+    "description": "Highly configurable desktop system monitor widget",
+    "category": "Ricing",
+    "targets": {
+      "ubuntu": "conky-all",
+      "debian": "conky-all",
+      "arch": "conky",
+      "fedora": "conky",
+      "opensuse": "conky",
+      "nix": "conky"
+    },
+    "unavailableReason": "Desktop widget system monitor, not available via Flatpak, Snap, or Homebrew.",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "monitor-dashboard",
+      "color": "#38BDF8"
+    }
+  },
+  {
+    "id": "cmatrix",
+    "name": "cmatrix",
+    "description": "Classic falling green Matrix digital rain animation in the terminal",
+    "category": "Ricing",
+    "targets": {
+      "ubuntu": "cmatrix",
+      "debian": "cmatrix",
+      "arch": "cmatrix",
+      "fedora": "cmatrix",
+      "opensuse": "cmatrix",
+      "nix": "cmatrix",
+      "homebrew": "cmatrix"
+    },
+    "unavailableReason": "Terminal animation, not available via Flatpak or Snap.",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "matrix",
+      "color": "#22C55E"
+    }
+  },
+  {
+    "id": "tty-clock",
+    "name": "tty-clock",
+    "description": "Minimal ncurses digital clock for terminal ricing layouts",
+    "category": "Ricing",
+    "targets": {
+      "ubuntu": "tty-clock",
+      "debian": "tty-clock",
+      "arch": "tty-clock",
+      "nix": "tty-clock",
+      "homebrew": "tty-clock"
+    },
+    "unavailableReason": "Terminal clock utility, not available via Flatpak or Snap.",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "clock-digital",
+      "color": "#A3E635"
+    }
+  }
+]

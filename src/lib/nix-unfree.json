@@ -1,6 +1,8 @@
 {
   "packages": [
     "android-studio",
+    "antigravity-cli",
+    "antigravity-hub",
     "claude-code",
     "clion",
     "code-cursor",
@@ -9,6 +11,7 @@
     "dropbox",
     "google-chrome",
     "intellij-idea",
+    "lmstudio",
     "microsoft-edge",
     "obsidian",
     "postman",

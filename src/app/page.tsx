@@ -21,6 +21,7 @@ import { CategorySection } from '@/components/app';
 import { CommandFooter, CommandDrawer } from '@/components/command';
 import { Tooltip, LoadingSkeleton } from '@/components/common';
 import { Sidebar } from '@/components/sidebar';
+import { MobileView } from '@/components/mobile';
 import { shouldIgnoreShortcut } from '@/lib/keyboard';
 
 function computeColumnsForWidth(width: number, sidebarCollapsed: boolean): number {
@@ -44,12 +45,14 @@ export default function Home() {
         clearAll,
         isAppAvailable,
         isFlatpakFallback,
+        getPackageName,
         generatedCommand,
         selectedCount,
         availableCount,
         flatpakFallbackUnlockCount,
         useFlatpakFallback,
         setUseFlatpakFallback,
+        enableFlatpakFallbackAndSelect,
         hasFlatpakFallbackPackages,
         flatpakFallbackAppNames,
         hasYayInstalled,
@@ -271,11 +274,15 @@ export default function Home() {
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, [selectedCount, clearAll, handleCopy, handleDownload, handleShareLink, hasAurPackages, setSelectedHelper, toggleTheme, theme, pulseShortcut, setPreviewOpen]);
 
+    const unfilteredCategoriesWithApps = useMemo(
+        () => categories.map(cat => ({ category: cat, apps: getAppsByCategory(cat) })),
+        []
+    );
+
     const allCategoriesWithApps = useMemo(() => {
         const query = searchQuery.toLowerCase().trim();
-        return categories
-            .map(cat => {
-                const categoryApps = getAppsByCategory(cat);
+        return unfilteredCategoriesWithApps
+            .map(({ category, apps: categoryApps }) => {
                 const filteredApps = query
                     ? categoryApps.filter(app =>
                         app.name.toLowerCase().includes(query) ||
@@ -283,10 +290,10 @@ export default function Home() {
                         app.description.toLowerCase().includes(query)
                     )
                     : categoryApps;
-                return { category: cat, apps: filteredApps };
+                return { category, apps: filteredApps };
             })
             .filter(c => c.apps.length > 0);
-    }, [searchQuery]);
+    }, [unfilteredCategoriesWithApps, searchQuery]);
 
     const [expandedCategories, setExpandedCategories] = useState<Set<string>>(() => new Set(categories));
 
@@ -360,7 +367,7 @@ export default function Home() {
             {toast && createPortal(
                 <div
                     role="status"
-                    className={`fixed top-4 right-4 z-[10000] px-4 py-2.5 rounded-xl border text-xs font-medium shadow-xl dropdown-spring ${
+                    className={`fixed top-[106px] left-3.5 right-3.5 md:top-4 md:right-4 md:left-auto z-[10000] px-4 py-2.5 rounded-xl border text-xs font-medium shadow-xl dropdown-spring text-center md:text-left ${
                         toast.tone === 'err'
                             ? 'bg-red-500/15 border-red-500/40 text-red-300'
                             : 'bg-[var(--bg-secondary)] border-[var(--border-secondary)] text-[var(--text-primary)]'
@@ -420,7 +427,55 @@ export default function Home() {
                 flatpakFallbackAppNames={flatpakFallbackAppNames}
             />
 
-            <div className={`flex-1 flex flex-col min-w-0 transition-[padding] duration-300 ${sidebarCollapsed ? '' : 'lg:pl-[340px] xl:pl-[364px]'}`}>
+            <MobileView
+                groups={allCategoriesWithApps}
+                allGroups={unfilteredCategoriesWithApps}
+                selectedDistro={selectedDistro}
+                onDistroSelect={setSelectedDistro}
+                selectedApps={selectedApps}
+                selectedCount={selectedCount}
+                availableCount={availableCount}
+                isAppAvailable={isAppAvailable}
+                isFlatpakFallback={isFlatpakFallback}
+                getPackageName={getPackageName}
+                toggleApp={toggleApp}
+                clearAll={clearAll}
+                enableFlatpakFallbackAndSelect={enableFlatpakFallbackAndSelect}
+                command={generatedCommand}
+                copied={copied}
+                linkCopied={linkCopied}
+                onCopy={handleCopy}
+                onDownload={handleDownload}
+                onShareLink={handleShareLink}
+                buildShareUrl={buildShareUrl}
+                onExportProfile={handleExportProfile}
+                onImportProfile={handleTriggerImport}
+                onSheetOpen={clearToast}
+                onNotify={(text) => showToast(text)}
+                searchQuery={searchQuery}
+                onSearchChange={setSearchQuery}
+                useFlatpakFallback={useFlatpakFallback}
+                setUseFlatpakFallback={setUseFlatpakFallback}
+                flatpakFallbackUnlockCount={flatpakFallbackUnlockCount}
+                hasFlatpakFallbackPackages={hasFlatpakFallbackPackages}
+                flatpakFallbackAppNames={flatpakFallbackAppNames}
+                hasAurPackages={hasAurPackages}
+                aurAppNames={aurAppNames}
+                selectedHelper={selectedHelper}
+                setSelectedHelper={setSelectedHelper}
+                hasYayInstalled={hasYayInstalled}
+                setHasYayInstalled={setHasYayInstalled}
+                hasRpmFusionPackages={hasRpmFusionPackages}
+                rpmFusionAppNames={rpmFusionAppNames}
+                hasRpmFusionInstalled={hasRpmFusionInstalled}
+                setHasRpmFusionInstalled={setHasRpmFusionInstalled}
+                hasUnfreePackages={hasUnfreePackages}
+                unfreeAppNames={unfreeAppNames}
+                isVerified={isVerified}
+                getVerificationSource={getVerificationSource}
+            />
+
+            <div className={`hidden md:flex flex-1 flex-col min-w-0 transition-[padding] duration-300 ${sidebarCollapsed ? '' : 'lg:pl-[340px] xl:pl-[364px]'}`}>
                 <header
                     className={`sticky top-0 z-20 border-b border-[var(--border-primary)]/60 bg-[var(--bg-primary)]/90 backdrop-blur-md px-4 sm:px-6 py-3.5 ${
                         sidebarCollapsed ? 'block' : 'lg:hidden'
@@ -604,17 +659,19 @@ export default function Home() {
                 </main>
             </div>
 
-            <CommandFooter
-                command={generatedCommand}
-                selectedCount={selectedCount}
-                selectedDistro={selectedDistro}
-                copied={copied}
-                onCopy={handleCopy}
-                onDownload={handleDownload}
-                onOpenDrawer={() => setPreviewOpen(true)}
-                clearAll={clearAll}
-                showOnDesktop={sidebarCollapsed}
-            />
+            <div className="hidden md:block">
+                <CommandFooter
+                    command={generatedCommand}
+                    selectedCount={selectedCount}
+                    selectedDistro={selectedDistro}
+                    copied={copied}
+                    onCopy={handleCopy}
+                    onDownload={handleDownload}
+                    onOpenDrawer={() => setPreviewOpen(true)}
+                    clearAll={clearAll}
+                    showOnDesktop={sidebarCollapsed}
+                />
+            </div>
 
             <CommandDrawer
                 isOpen={drawerOpen}

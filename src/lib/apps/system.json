@@ -253,27 +253,6 @@
     }
   },
   {
-    "id": "conky",
-    "name": "Conky",
-    "description": "Highly configurable desktop system monitor",
-    "category": "System",
-    "targets": {
-      "ubuntu": "conky-all",
-      "debian": "conky-all",
-      "arch": "conky",
-      "fedora": "conky",
-      "opensuse": "conky",
-      "nix": "conky"
-    },
-    "unavailableReason": "Conky is a system tool and not available via Flatpak or Snap.",
-    "icon": {
-      "type": "iconify",
-      "set": "mdi",
-      "name": "monitor-dashboard",
-      "color": "#38BDF8"
-    }
-  },
-  {
     "id": "fsearch",
     "name": "FSearch",
     "description": "Fast file search utility, inspired by Everything",

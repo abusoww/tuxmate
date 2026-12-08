@@ -1,10 +1,17 @@
 {
   "_comment": "List of known AUR packages that do NOT have standard suffixes (-bin, -git, -appimage). Suffixes are automatically handled in aur.ts",
   "packages": [
+    "alpaca-ai",
     "android-studio",
+    "antigravity",
+    "antigravity-cli",
+    "cbonsai",
+    "claude-code",
+    "claude-desktop",
     "clion",
     "cura",
     "dropbox",
+    "eww",
     "google-chrome",
     "intellij-idea-ultimate-edition",
     "ivpn-ui",
@@ -14,7 +21,9 @@
     "spotify",
     "stremio",
     "sublime-text-4",
+    "tty-clock",
     "vagrant",
+    "wallust",
     "zoom"
   ]
 }
