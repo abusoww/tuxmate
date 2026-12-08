@@ -139,7 +139,11 @@ export function CommandDrawer({
                 e.preventDefault();
                 requestClose();
             }}
-            onClose={handleNativeClose}
+            onClose={(e) => {
+                // Ignore stale queued close events after React Strict Mode ref cleanup + re-open.
+                if (e.currentTarget.open) return;
+                handleNativeClose();
+            }}
         >
             <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center md:p-4">
                 <div
