@@ -91,7 +91,7 @@ export const getIconUrl = (icon: IconDef, appId?: string): string => {
 export const distros: Distro[] = [
     { id: 'ubuntu', name: 'Ubuntu', iconUrl: manifestDistros.ubuntu ?? '/icons/distros/ubuntu.svg', color: '#E95420', installPrefix: 'sudo apt install -y' },
     { id: 'debian', name: 'Debian', iconUrl: manifestDistros.debian ?? '/icons/distros/debian.svg', color: '#A81D33', installPrefix: 'sudo apt install -y' },
-    { id: 'arch', name: 'Arch', iconUrl: manifestDistros.arch ?? '/icons/distros/arch.svg', color: '#1793D1', installPrefix: 'sudo pacman -S --needed --noconfirm' },
+    { id: 'arch', name: 'Arch', iconUrl: manifestDistros.arch ?? '/icons/distros/arch.svg', color: '#1793D1', installPrefix: 'sudo pacman -Syu --needed --noconfirm' },
     { id: 'fedora', name: 'Fedora', iconUrl: manifestDistros.fedora ?? '/icons/distros/fedora.svg', color: '#51A2DA', installPrefix: 'sudo dnf install -y' },
     { id: 'opensuse', name: 'OpenSUSE', iconUrl: manifestDistros.opensuse ?? '/icons/distros/opensuse.svg', color: '#73BA25', installPrefix: 'sudo zypper install -y' },
     { id: 'nix', name: 'Nix', iconUrl: manifestDistros.nix ?? '/icons/distros/nix.svg', color: '#5277C3', installPrefix: 'nix-env -iA nixpkgs.' },

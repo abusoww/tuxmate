@@ -60,24 +60,29 @@ describe('Script Generators & Command Engine', () => {
         const officialPkg: PackageInfo = { app: mockAppOfficial, pkg: 'mock-pkg' };
         const aurPkg: PackageInfo = { app: mockAppAur, pkg: 'mock-aur-bin' };
 
-        it('generates valid bash for official packages without AUR helpers', () => {
+        it('generates valid bash for official packages using pacman -Syu without AUR helpers', () => {
             const script = generateArchScript([officialPkg]);
             assertValidBashSyntax(script);
+            expect(script).toContain('sudo pacman -Syu --noconfirm');
+            expect(script).not.toContain('pacman -Sy ');
             expect(script).toContain('install_pkg "Mock Official App" "mock-pkg" "sudo pacman"');
             expect(script).not.toContain('yay');
             expect(script).not.toContain('paru');
         });
 
-        it('includes selected AUR helper bootstrap when AUR packages are present', () => {
+        it('auto-detects installed AUR helpers and bootstraps -bin package if missing', () => {
             const scriptWithYay = generateArchScript([officialPkg, aurPkg], 'yay');
             assertValidBashSyntax(scriptWithYay);
-            expect(scriptWithYay).toContain('command -v yay');
-            expect(scriptWithYay).toContain('install_pkg "Mock AUR App" "mock-aur-bin" "yay"');
+            expect(scriptWithYay).toContain('AUR_HELPER="yay"');
+            expect(scriptWithYay).toContain('for candidate in paru yay; do');
+            expect(scriptWithYay).toContain('https://aur.archlinux.org/${AUR_HELPER}-bin.git');
+            expect(scriptWithYay).toContain('install_pkg "Mock AUR App" "mock-aur-bin" "$AUR_HELPER"');
 
             const scriptWithParu = generateArchScript([officialPkg, aurPkg], 'paru');
             assertValidBashSyntax(scriptWithParu);
-            expect(scriptWithParu).toContain('command -v paru');
-            expect(scriptWithParu).toContain('install_pkg "Mock AUR App" "mock-aur-bin" "paru"');
+            expect(scriptWithParu).toContain('AUR_HELPER="paru"');
+            expect(scriptWithParu).toContain('https://aur.archlinux.org/${AUR_HELPER}-bin.git');
+            expect(scriptWithParu).toContain('install_pkg "Mock AUR App" "mock-aur-bin" "$AUR_HELPER"');
         });
     });
 
@@ -180,20 +185,34 @@ describe('Script Generators & Command Engine', () => {
             expect(withoutSetup).toBe('sudo dnf install -y steam');
         });
 
-        it('uses pacman for official-only Arch selections and yay/paru when AUR apps are selected', () => {
+        it('uses pacman -Syu for official-only Arch selections and -bin bootstrap for AUR apps', () => {
             const officialCmd = generateCommandline({
                 distroId: 'arch',
                 selectedAppIds: new Set(['firefox']),
             });
-            expect(officialCmd).toBe('sudo pacman -S --needed --noconfirm firefox');
+            expect(officialCmd).toBe('sudo pacman -Syu --needed --noconfirm firefox');
+            assertValidBashSyntax(officialCmd);
 
-            const aurCmd = generateCommandline({
+            const aurInstalledCmd = generateCommandline({
                 distroId: 'arch',
                 selectedAppIds: new Set(['firefox', 'brave']),
                 helper: 'paru',
                 hasAurHelperInstalled: true,
             });
-            expect(aurCmd).toBe('paru -S --needed --noconfirm firefox brave-bin');
+            expect(aurInstalledCmd).toBe('paru -Syu --needed --noconfirm firefox brave-bin');
+            assertValidBashSyntax(aurInstalledCmd);
+
+            const aurBootstrapCmd = generateCommandline({
+                distroId: 'arch',
+                selectedAppIds: new Set(['firefox', 'brave']),
+                helper: 'paru',
+                hasAurHelperInstalled: false,
+            });
+            expect(aurBootstrapCmd).toContain('sudo pacman -Syu --needed --noconfirm git base-devel');
+            expect(aurBootstrapCmd).toContain('https://aur.archlinux.org/paru-bin.git');
+            expect(aurBootstrapCmd).toContain('mktemp -d');
+            expect(aurBootstrapCmd).not.toContain('/tmp/paru');
+            assertValidBashSyntax(aurBootstrapCmd);
         });
 
         it('generates valid bash -n scripts and one-liners for cross-distro Flatpak fallback', () => {

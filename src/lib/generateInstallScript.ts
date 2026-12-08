@@ -169,12 +169,12 @@ export function generateCommandline(options: GenerateOptions): string {
             case 'arch': {
                 const hasAur = pkgNames.some(p => isAurPackage(p));
                 if (!hasAur) {
-                    baseCmd = `sudo pacman -S --needed --noconfirm ${pkgNames.join(' ')}`;
+                    baseCmd = `sudo pacman -Syu --needed --noconfirm ${pkgNames.join(' ')}`;
                 } else if (!hasAurHelperInstalled) {
-                    const bootstrap = `sudo pacman -S --needed git base-devel && git clone https://aur.archlinux.org/${helper}.git /tmp/${helper} && cd /tmp/${helper} && makepkg -si --noconfirm && cd - && rm -rf /tmp/${helper}`;
+                    const bootstrap = `sudo pacman -Syu --needed --noconfirm git base-devel && tmp=$(mktemp -d) && git clone https://aur.archlinux.org/${helper}-bin.git "$tmp/${helper}-bin" && (cd "$tmp/${helper}-bin" && makepkg -si --noconfirm) && rm -rf "$tmp"`;
                     baseCmd = `${bootstrap} && ${helper} -S --needed --noconfirm ${pkgNames.join(' ')}`;
                 } else {
-                    baseCmd = `${helper} -S --needed --noconfirm ${pkgNames.join(' ')}`;
+                    baseCmd = `${helper} -Syu --needed --noconfirm ${pkgNames.join(' ')}`;
                 }
                 break;
             }
