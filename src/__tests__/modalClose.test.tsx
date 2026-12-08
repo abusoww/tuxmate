@@ -1,3 +1,4 @@
+import { StrictMode } from 'react';
 import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 import { render, fireEvent, act, cleanup } from '@testing-library/react';
 import { CommandDrawer } from '@/components/command/CommandDrawer';
@@ -9,7 +10,10 @@ describe('modal close timers and shortcuts', () => {
             this.setAttribute('open', '');
         };
         HTMLDialogElement.prototype.close = function close() {
+            if (!this.hasAttribute('open')) return;
             this.removeAttribute('open');
+            // Match HTML spec: dialog.close() queues an async `close` event.
+            queueMicrotask(() => this.dispatchEvent(new Event('close')));
         };
     });
 
@@ -55,8 +59,9 @@ describe('modal close timers and shortcuts', () => {
         const { container, rerender } = render(<CommandDrawer {...baseProps} isOpen={true} />);
         const dialog = container.querySelector('dialog')!;
 
-        // First Escape triggers animated close (180ms timer); second forced native close fires `close` early.
+        // First Escape triggers animated close (180ms timer); second forced native close clears `open` and fires `close` early.
         fireEvent(dialog, new Event('cancel', { cancelable: true }));
+        dialog.removeAttribute('open');
         fireEvent(dialog, new Event('close'));
         expect(onClose).toHaveBeenCalledTimes(1);
 
@@ -92,5 +97,53 @@ describe('modal close timers and shortcuts', () => {
             vi.advanceTimersByTime(250);
         });
         expect(document.querySelector('dialog[open]')).toBeNull();
+    });
+
+    it('keeps Help and Preview open under React StrictMode when dialog.close() queues a stale close event', async () => {
+        const onDrawerClose = vi.fn();
+        const { getByRole } = render(
+            <StrictMode>
+                <HowItWorks />
+                <CommandDrawer
+                    isOpen={true}
+                    onClose={onDrawerClose}
+                    command="sudo apt install -y firefox"
+                    selectedApps={new Set(['firefox'])}
+                    selectedCount={1}
+                    copied={false}
+                    linkCopied={false}
+                    onCopyCommand={vi.fn()}
+                    onDownload={vi.fn()}
+                    onShareLink={vi.fn()}
+                    onExportProfile={vi.fn()}
+                    onImportProfile={vi.fn()}
+                    distroColor="#E95420"
+                    distroId="ubuntu"
+                    hasAurPackages={false}
+                    aurAppNames={[]}
+                    hasYayInstalled={false}
+                    setHasYayInstalled={vi.fn()}
+                    selectedHelper="yay"
+                    setSelectedHelper={vi.fn()}
+                    hasRpmFusionPackages={false}
+                    rpmFusionAppNames={[]}
+                    hasRpmFusionInstalled={false}
+                    setHasRpmFusionInstalled={vi.fn()}
+                    hasUnfreePackages={false}
+                    unfreeAppNames={[]}
+                    useFlatpakFallback={false}
+                    hasFlatpakFallbackPackages={false}
+                    flatpakFallbackAppNames={[]}
+                />
+            </StrictMode>
+        );
+
+        fireEvent.click(getByRole('button', { name: 'Help and shortcuts' }));
+        await act(async () => {
+            await Promise.resolve();
+        });
+
+        expect(onDrawerClose).not.toHaveBeenCalled();
+        expect(document.querySelectorAll('dialog[open]')).toHaveLength(2);
     });
 });

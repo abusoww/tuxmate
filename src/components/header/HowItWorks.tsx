@@ -86,7 +86,11 @@ export function HowItWorks({ onOpen }: { onOpen?: () => void }) {
                 e.preventDefault();
                 handleClose();
             }}
-            onClose={handleNativeClose}
+            onClose={(e) => {
+                // Ignore stale queued close events after React Strict Mode ref cleanup + re-open.
+                if (e.currentTarget.open) return;
+                handleNativeClose();
+            }}
         >
             <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
                 <div
