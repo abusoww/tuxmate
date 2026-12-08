@@ -28,6 +28,15 @@ export const FLATPAK_FALLBACK_DISTROS: ReadonlySet<DistroId> = new Set([
     'opensuse',
 ]);
 
+export const UNIVERSAL_FALLBACK_DISTROS: ReadonlySet<DistroId> = new Set([
+    'ubuntu',
+    'debian',
+    'arch',
+    'fedora',
+    'opensuse',
+    'homebrew',
+]);
+
 export const FLATPAK_APP_ID = 'flatpaksupport';
 
 export type Category =
@@ -91,7 +100,7 @@ export const getIconUrl = (icon: IconDef, appId?: string): string => {
 export const distros: Distro[] = [
     { id: 'ubuntu', name: 'Ubuntu', iconUrl: manifestDistros.ubuntu ?? '/icons/distros/ubuntu.svg', color: '#E95420', installPrefix: 'sudo apt install -y' },
     { id: 'debian', name: 'Debian', iconUrl: manifestDistros.debian ?? '/icons/distros/debian.svg', color: '#A81D33', installPrefix: 'sudo apt install -y' },
-    { id: 'arch', name: 'Arch', iconUrl: manifestDistros.arch ?? '/icons/distros/arch.svg', color: '#1793D1', installPrefix: 'sudo pacman -S --needed --noconfirm' },
+    { id: 'arch', name: 'Arch', iconUrl: manifestDistros.arch ?? '/icons/distros/arch.svg', color: '#1793D1', installPrefix: 'sudo pacman -Syu --needed --noconfirm' },
     { id: 'fedora', name: 'Fedora', iconUrl: manifestDistros.fedora ?? '/icons/distros/fedora.svg', color: '#51A2DA', installPrefix: 'sudo dnf install -y' },
     { id: 'opensuse', name: 'OpenSUSE', iconUrl: manifestDistros.opensuse ?? '/icons/distros/opensuse.svg', color: '#73BA25', installPrefix: 'sudo zypper install -y' },
     { id: 'nix', name: 'Nix', iconUrl: manifestDistros.nix ?? '/icons/distros/nix.svg', color: '#5277C3', installPrefix: 'nix-env -iA nixpkgs.' },
@@ -148,6 +157,20 @@ export const supportsFlatpakFallback = (distro: DistroId): boolean => {
     return FLATPAK_FALLBACK_DISTROS.has(distro);
 };
 
+export const supportsUniversalFallback = (distro: DistroId): boolean => {
+    return UNIVERSAL_FALLBACK_DISTROS.has(distro);
+};
+
+export const getUniversalTarget = (
+    app: AppData,
+    distro: DistroId
+): UniversalTargetId | null => {
+    if (distro in app.targets || !supportsUniversalFallback(distro)) return null;
+    if ('npm' in app.targets) return 'npm';
+    if ('script' in app.targets) return 'script';
+    return null;
+};
+
 export const isFlatpakFallbackApp = (
     app: AppData,
     distro: DistroId,
@@ -155,8 +178,7 @@ export const isFlatpakFallbackApp = (
 ): boolean => {
     if (!useFlatpakFallback || !supportsFlatpakFallback(distro)) return false;
     return !(distro in app.targets)
-        && !('npm' in app.targets)
-        && !('script' in app.targets)
+        && getUniversalTarget(app, distro) === null
         && ('flatpak' in app.targets);
 };
 
@@ -166,7 +188,6 @@ export const isAppAvailable = (
     useFlatpakFallback = false
 ): boolean => {
     return (distro in app.targets)
-        || ('npm' in app.targets)
-        || ('script' in app.targets)
+        || getUniversalTarget(app, distro) !== null
         || isFlatpakFallbackApp(app, distro, useFlatpakFallback);
 };

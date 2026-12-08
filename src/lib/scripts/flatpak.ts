@@ -1,4 +1,4 @@
-import { generateAsciiHeader, generateSharedUtils, escapeShellString, type PackageInfo } from './shared';
+import { FLATHUB_REPO_URL, generateAsciiHeader, generateSharedUtils, escapeShellString, type PackageInfo } from './shared';
 
 export function generateFlatpakScript(packages: PackageInfo[], totalCount = packages.length): string {
     return generateAsciiHeader('Flatpak', totalCount) + generateSharedUtils('flatpak', totalCount) + `
@@ -16,7 +16,7 @@ install_pkg() {
 
     local start=$(date +%s)
 
-    with_retry flatpak install flathub -y "$appid" &
+    with_retry flatpak install flathub -y --noninteractive "$appid" &
     local pid=$!
 
     if animate_progress "$name" $pid; then
@@ -39,14 +39,18 @@ command -v flatpak &>/dev/null || {
     exit 1
 }
 
-if ! flatpak remotes 2>/dev/null | grep -q flathub; then
+if ! flatpak remotes --columns=name 2>/dev/null | grep -Fxq flathub; then
     info "Caching sudo credentials to add Flathub..."
     sudo -v || exit 1
     while true; do sudo -n true; sleep 60; kill -0 "$$" || exit; done 2>/dev/null &
 
     info "Adding Flathub..."
-    flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo >/dev/null 2>&1
-    success "Flathub added"
+    if with_retry sudo flatpak remote-add --if-not-exists flathub "${FLATHUB_REPO_URL}"; then
+        success "Flathub added"
+    else
+        error "Failed to add Flathub repository"
+        exit 1
+    fi
 fi
 
 echo >&3

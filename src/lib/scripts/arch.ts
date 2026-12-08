@@ -45,25 +45,37 @@ while true; do sudo -n true; sleep 60; kill -0 "$$" || exit; done 2>/dev/null &
 
 wait_for_lock /var/lib/pacman/db.lck
 
-info "Syncing package databases..."
-with_retry sudo pacman -Sy --noconfirm &
-if animate_progress "Syncing..." $!; then
+info "Syncing databases and upgrading system..."
+with_retry sudo pacman -Syu --noconfirm &
+if animate_progress "Upgrading..." $!; then
     printf "\\r\\033[K" >&3
-    success "Synced"
+    success "System up to date"
 else
     printf "\\r\\033[K" >&3
-    warn "Sync failed, continuing..."
+    error "System upgrade failed; aborting to avoid a partial upgrade."
+    exit 1
 fi
 
 ${aurPackages.length > 0 ? `
-if ! command -v ${helper} &>/dev/null; then
-    warn "${helper} not found, installing for AUR packages..."
-    sudo pacman -S --needed --noconfirm git base-devel >/dev/null 2>&1
+AUR_HELPER="${helper}"
+if ! command -v "$AUR_HELPER" &>/dev/null; then
+    for candidate in paru yay; do
+        if command -v "$candidate" &>/dev/null; then
+            AUR_HELPER="$candidate"
+            info "Using installed AUR helper: $AUR_HELPER"
+            break
+        fi
+    done
+fi
+
+if ! command -v "$AUR_HELPER" &>/dev/null; then
+    warn "$AUR_HELPER not found, installing \${AUR_HELPER}-bin for AUR packages..."
+    with_retry sudo pacman -S --needed --noconfirm git base-devel
     tmp=$(mktemp -d)
-    trap 'rm -rf "$tmp"' EXIT
-    git clone "https://aur.archlinux.org/${helper}.git" "$tmp/${helper}" >/dev/null 2>&1
-    (cd "$tmp/${helper}" && makepkg -si --noconfirm >/dev/null 2>&1)
-    command -v ${helper} &>/dev/null && success "${helper} ready" || { error "Failed to install ${helper}"; exit 1; }
+    trap 'rm -rf "\${tmp:-}"' EXIT
+    git clone "https://aur.archlinux.org/\${AUR_HELPER}-bin.git" "$tmp/\${AUR_HELPER}-bin"
+    (cd "$tmp/\${AUR_HELPER}-bin" && makepkg -si --noconfirm)
+    command -v "$AUR_HELPER" &>/dev/null && success "$AUR_HELPER ready" || { error "Failed to install $AUR_HELPER"; exit 1; }
 fi
 ` : ''}
 echo >&3
@@ -72,8 +84,8 @@ echo >&3
 
 ${officialPackages.map(({ app, pkg }) => `install_pkg "${escapeShellString(app.name)}" "${pkg}" "sudo pacman"`).join('\n')}
 ${aurPackages.length > 0 ? `
-if command -v ${helper} &>/dev/null; then
-${aurPackages.map(({ app, pkg }) => `    install_pkg "${escapeShellString(app.name)}" "${pkg}" "${helper}"`).join('\n')}
+if command -v "$AUR_HELPER" &>/dev/null; then
+${aurPackages.map(({ app, pkg }) => `    install_pkg "${escapeShellString(app.name)}" "${pkg}" "$AUR_HELPER"`).join('\n')}
 fi
 ` : ''}
 print_summary

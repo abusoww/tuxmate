@@ -60,24 +60,29 @@ describe('Script Generators & Command Engine', () => {
         const officialPkg: PackageInfo = { app: mockAppOfficial, pkg: 'mock-pkg' };
         const aurPkg: PackageInfo = { app: mockAppAur, pkg: 'mock-aur-bin' };
 
-        it('generates valid bash for official packages without AUR helpers', () => {
+        it('generates valid bash for official packages using pacman -Syu without AUR helpers', () => {
             const script = generateArchScript([officialPkg]);
             assertValidBashSyntax(script);
+            expect(script).toContain('sudo pacman -Syu --noconfirm');
+            expect(script).not.toContain('pacman -Sy ');
             expect(script).toContain('install_pkg "Mock Official App" "mock-pkg" "sudo pacman"');
             expect(script).not.toContain('yay');
             expect(script).not.toContain('paru');
         });
 
-        it('includes selected AUR helper bootstrap when AUR packages are present', () => {
+        it('auto-detects installed AUR helpers and bootstraps -bin package if missing', () => {
             const scriptWithYay = generateArchScript([officialPkg, aurPkg], 'yay');
             assertValidBashSyntax(scriptWithYay);
-            expect(scriptWithYay).toContain('command -v yay');
-            expect(scriptWithYay).toContain('install_pkg "Mock AUR App" "mock-aur-bin" "yay"');
+            expect(scriptWithYay).toContain('AUR_HELPER="yay"');
+            expect(scriptWithYay).toContain('for candidate in paru yay; do');
+            expect(scriptWithYay).toContain('https://aur.archlinux.org/${AUR_HELPER}-bin.git');
+            expect(scriptWithYay).toContain('install_pkg "Mock AUR App" "mock-aur-bin" "$AUR_HELPER"');
 
             const scriptWithParu = generateArchScript([officialPkg, aurPkg], 'paru');
             assertValidBashSyntax(scriptWithParu);
-            expect(scriptWithParu).toContain('command -v paru');
-            expect(scriptWithParu).toContain('install_pkg "Mock AUR App" "mock-aur-bin" "paru"');
+            expect(scriptWithParu).toContain('AUR_HELPER="paru"');
+            expect(scriptWithParu).toContain('https://aur.archlinux.org/${AUR_HELPER}-bin.git');
+            expect(scriptWithParu).toContain('install_pkg "Mock AUR App" "mock-aur-bin" "$AUR_HELPER"');
         });
     });
 
@@ -130,7 +135,13 @@ describe('Script Generators & Command Engine', () => {
 
         it('generates valid bash across openSUSE, Flatpak, Snap, and Homebrew', () => {
             assertValidBashSyntax(generateOpenSUSEScript([pkg]));
-            assertValidBashSyntax(generateFlatpakScript([{ app: mockAppOfficial, pkg: 'org.mock.App' }]));
+
+            const flatpakScript = generateFlatpakScript([{ app: mockAppOfficial, pkg: 'org.mock.App' }]);
+            assertValidBashSyntax(flatpakScript);
+            expect(flatpakScript).toContain('flatpak install flathub -y --noninteractive "$appid"');
+            expect(flatpakScript).toContain('flatpak remotes --columns=name 2>/dev/null | grep -Fxq flathub');
+            expect(flatpakScript).toContain('with_retry sudo flatpak remote-add --if-not-exists flathub');
+
             assertValidBashSyntax(generateSnapScript([{ app: mockAppOfficial, pkg: 'code --classic' }]));
 
             const brewScript = generateHomebrewScript([pkg]);
@@ -151,7 +162,49 @@ describe('Script Generators & Command Engine', () => {
                 const script = generateInstallScript({ distroId, selectedAppIds: mixedSelection });
                 assertValidBashSyntax(script);
                 expect(script).toContain('print_summary');
+                expect(script).toContain('$HOME/.local/bin');
             }
+        });
+
+        it('does not leak universal script or npm fallbacks into Flatpak or Snap', () => {
+            const universalOnly = new Set(['claude-code', 'codex', 'ollama']);
+            for (const distroId of ['flatpak', 'snap'] as const) {
+                const script = generateInstallScript({ distroId, selectedAppIds: universalOnly });
+                expect(script).toContain('No packages selected');
+                expect(script).not.toContain('curl -fsSL');
+                expect(script).not.toContain('npm install -g');
+
+                const cmd = generateCommandline({ distroId, selectedAppIds: universalOnly });
+                expect(cmd).toBe('# No packages selected');
+            }
+        });
+
+        it('caches sudo only for standalone script installers that need root and discovers user npm paths', () => {
+            const ollamaOnly = generateInstallScript({
+                distroId: 'ubuntu',
+                selectedAppIds: new Set(['ollama']),
+            });
+            assertValidBashSyntax(ollamaOnly);
+            expect(ollamaOnly).toContain('sudo -v || exit 1');
+            expect(ollamaOnly).toContain('https://ollama.com/install.sh');
+
+            const claudeOnly = generateInstallScript({
+                distroId: 'ubuntu',
+                selectedAppIds: new Set(['claude-code']),
+            });
+            assertValidBashSyntax(claudeOnly);
+            expect(claudeOnly).not.toContain('sudo -v');
+            expect(claudeOnly).toContain('$HOME/.local/bin');
+
+            const codexOnly = generateInstallScript({
+                distroId: 'ubuntu',
+                selectedAppIds: new Set(['codex']),
+            });
+            assertValidBashSyntax(codexOnly);
+            expect(codexOnly).not.toContain('sudo -v');
+            expect(codexOnly).toContain('$HOME/.nvm/versions/node');
+            expect(codexOnly).toContain('$HOME/.volta/bin');
+            expect(codexOnly).toContain('npm install -g "@openai/codex"');
         });
 
         it('produces multi-line NixOS snippets without literal backslash-n sequences', () => {
@@ -180,20 +233,34 @@ describe('Script Generators & Command Engine', () => {
             expect(withoutSetup).toBe('sudo dnf install -y steam');
         });
 
-        it('uses pacman for official-only Arch selections and yay/paru when AUR apps are selected', () => {
+        it('uses pacman -Syu for official-only Arch selections and -bin bootstrap for AUR apps', () => {
             const officialCmd = generateCommandline({
                 distroId: 'arch',
                 selectedAppIds: new Set(['firefox']),
             });
-            expect(officialCmd).toBe('sudo pacman -S --needed --noconfirm firefox');
+            expect(officialCmd).toBe('sudo pacman -Syu --needed --noconfirm firefox');
+            assertValidBashSyntax(officialCmd);
 
-            const aurCmd = generateCommandline({
+            const aurInstalledCmd = generateCommandline({
                 distroId: 'arch',
                 selectedAppIds: new Set(['firefox', 'brave']),
                 helper: 'paru',
                 hasAurHelperInstalled: true,
             });
-            expect(aurCmd).toBe('paru -S --needed --noconfirm firefox brave-bin');
+            expect(aurInstalledCmd).toBe('paru -Syu --needed --noconfirm firefox brave-bin');
+            assertValidBashSyntax(aurInstalledCmd);
+
+            const aurBootstrapCmd = generateCommandline({
+                distroId: 'arch',
+                selectedAppIds: new Set(['firefox', 'brave']),
+                helper: 'paru',
+                hasAurHelperInstalled: false,
+            });
+            expect(aurBootstrapCmd).toContain('sudo pacman -Syu --needed --noconfirm git base-devel');
+            expect(aurBootstrapCmd).toContain('https://aur.archlinux.org/paru-bin.git');
+            expect(aurBootstrapCmd).toContain('mktemp -d');
+            expect(aurBootstrapCmd).not.toContain('/tmp/paru');
+            assertValidBashSyntax(aurBootstrapCmd);
         });
 
         it('generates valid bash -n scripts and one-liners for cross-distro Flatpak fallback', () => {
@@ -210,6 +277,7 @@ describe('Script Generators & Command Engine', () => {
                 });
                 assertValidBashSyntax(mixedScript);
                 expect(mixedScript).toContain('install_flatpak_fallback');
+                expect(mixedScript).toContain('with_retry sudo flatpak remote-add --if-not-exists flathub');
                 expect(mixedScript).toContain('org.nickvision.tubeconverter');
 
                 const mixedCmd = generateCommandline({
