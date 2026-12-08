@@ -106,6 +106,15 @@ body::before {
     height: 4px;
 }
 
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
 /* ===== GPU-ACCELERATED UI ANIMATIONS ===== */
 
 @keyframes sidebarSlideIn {
@@ -227,6 +236,136 @@ body::before {
     }
 }
 
+@keyframes sheetSlideUp {
+    0% {
+        opacity: 0.7;
+        transform: translateY(100%) scale(0.985);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes sheetSlideDown {
+    0% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+    100% {
+        opacity: 0.5;
+        transform: translateY(100%) scale(0.985);
+    }
+}
+
+@keyframes mobileDockSpring {
+    0% {
+        opacity: 0;
+        transform: translateY(110%) scale(0.94);
+    }
+    65% {
+        opacity: 1;
+        transform: translateY(-3px) scale(1.008);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes mobileCountBump {
+    0% { transform: scale(0.76); }
+    55% { transform: scale(1.16); }
+    100% { transform: scale(1); }
+}
+
+@keyframes mobilePillPop {
+    0% {
+        opacity: 0;
+        transform: scale(0.8);
+    }
+    65% {
+        opacity: 1;
+        transform: scale(1.04);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes mobileSearchReveal {
+    0% {
+        opacity: 0;
+        transform: translateX(14px) scale(0.97);
+    }
+    100% {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+    }
+}
+
+@keyframes mobileListReveal {
+    0% {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes mobileTabReveal {
+    0% {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes mobileIconPop {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.12); }
+    100% { transform: scale(1); }
+}
+
+@keyframes mobileSlideFromRight {
+    0% {
+        opacity: 0;
+        transform: translateX(22px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes mobileSlideFromLeft {
+    0% {
+        opacity: 0;
+        transform: translateX(-22px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes mobileRowStagger {
+    0% {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
 @keyframes themeFlash {
     0% { opacity: 0; }
     45% { opacity: 0.1; }
@@ -296,6 +435,54 @@ body.theme-flash::after {
     animation: dockSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+.animate-sheet-enter {
+    animation: sheetSlideUp 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-sheet-exit {
+    animation: sheetSlideDown 0.22s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.animate-mobile-dock {
+    animation: mobileDockSpring 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-mobile-count {
+    animation: mobileCountBump 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.animate-mobile-pill {
+    animation: mobilePillPop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.animate-mobile-search {
+    animation: mobileSearchReveal 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-mobile-list {
+    animation: mobileListReveal 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-mobile-tab {
+    animation: mobileTabReveal 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-mobile-icon-pop {
+    animation: mobileIconPop 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.animate-mobile-slide-right {
+    animation: mobileSlideFromRight 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-mobile-slide-left {
+    animation: mobileSlideFromLeft 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-mobile-row {
+    animation: mobileRowStagger 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 .skeleton-pulse {
     animation: pulseSubtle 1.5s ease-in-out infinite;
 }
@@ -308,7 +495,19 @@ body.theme-flash::after {
     .check-draw,
     .dropdown-spring,
     .animate-modal-enter,
-    .animate-dock-enter {
+    .animate-dock-enter,
+    .animate-sheet-enter,
+    .animate-sheet-exit,
+    .animate-mobile-dock,
+    .animate-mobile-count,
+    .animate-mobile-pill,
+    .animate-mobile-search,
+    .animate-mobile-list,
+    .animate-mobile-tab,
+    .animate-mobile-icon-pop,
+    .animate-mobile-slide-right,
+    .animate-mobile-slide-left,
+    .animate-mobile-row {
         animation: none !important;
     }
 }

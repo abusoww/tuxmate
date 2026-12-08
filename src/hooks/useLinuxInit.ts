@@ -40,6 +40,7 @@ export interface UseLinuxInitReturn {
     flatpakFallbackUnlockCount: number;
     useFlatpakFallback: boolean;
     setUseFlatpakFallback: (value: boolean) => void;
+    enableFlatpakFallbackAndSelect: (appId: string) => void;
     hasFlatpakFallbackPackages: boolean;
     flatpakFallbackAppNames: string[];
     hasYayInstalled: boolean;
@@ -334,6 +335,19 @@ export function useLinuxInit(): UseLinuxInitReturn {
         });
     }, [selectedDistro, useFlatpakFallback, selectedApps]);
 
+    const enableFlatpakFallbackAndSelect = useCallback((appId: string) => {
+        const app = apps.find(a => a.id === appId);
+        if (!app || !supportsFlatpakFallback(selectedDistro)) return;
+        setUseFlatpakFallbackState(true);
+        if (globalIsAppAvailable(app, selectedDistro, true)) {
+            setSelectedApps(prev => {
+                const next = new Set(prev);
+                next.add(appId);
+                return next;
+            });
+        }
+    }, [selectedDistro]);
+
     const selectAll = useCallback(() => {
         const allAvailable = apps
             .filter(app => globalIsAppAvailable(app, selectedDistro, useFlatpakFallback))
@@ -426,6 +440,7 @@ export function useLinuxInit(): UseLinuxInitReturn {
         flatpakFallbackUnlockCount,
         useFlatpakFallback,
         setUseFlatpakFallback,
+        enableFlatpakFallbackAndSelect,
         hasFlatpakFallbackPackages: flatpakFallbackInfo.hasFallback,
         flatpakFallbackAppNames: flatpakFallbackInfo.appNames,
         hasYayInstalled,
