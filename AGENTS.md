@@ -44,7 +44,7 @@ When an app is unavailable in an ecosystem, omit that key from `targets` and pro
 
 ## 4. Shell Script Safety Invariants
 
-- All generated Bash scripts start with `set -euo pipefail`, `umask 077`, and an explicit system `PATH` (ecosystems outside `/usr/bin` such as Homebrew must evaluate `shellenv` from known prefixes before `command -v`).
+- All generated Bash scripts start with `set -euo pipefail`, `umask 022` (with private `0600` log files created atomically via `mktemp`), and an explicit system `PATH` (ecosystems outside `/usr/bin` such as Homebrew must evaluate `shellenv` from known prefixes before `command -v`).
 - Interpolate application display names strictly via `escapeShellString()`.
 - `info()`, `warn()`, `success()`, `error()`, and `skip()` in `shared.ts` already write formatted output to `>&3` (user TTY) and plain output to stdout/stderr (log file). Do **not** append redundant `>&3` to calls to those functions.
 - Always use real `\n` newlines in TypeScript template/string literals when assembling shell or Nix output; generated scripts are syntax-checked with `bash -n` in `src/__tests__/scripts.test.ts`.

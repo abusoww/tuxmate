@@ -1,6 +1,8 @@
 import { generateAsciiHeader, generateSharedUtils, escapeShellString, type PackageInfo } from './shared';
 
 export function generateHomebrewScript(packages: PackageInfo[], totalCount = packages.length): string {
+    const hasCasks = packages.some(p => p.pkg.startsWith('--cask '));
+
     return generateAsciiHeader('Homebrew', totalCount) + generateSharedUtils('homebrew', totalCount) + `
 export HOMEBREW_NO_AUTO_UPDATE=1
 
@@ -72,7 +74,7 @@ command -v brew &>/dev/null || {
 }
 
 if [ "$IS_MACOS" = true ]; then
-    info "Detected macOS"
+    info "Detected macOS"${hasCasks ? '\n    start_sudo_keepalive' : ''}
 else
     info "Detected Linux (casks will be skipped)"
 fi
@@ -94,9 +96,9 @@ echo >&3
 ${packages.map(({ app, pkg }) => {
         if (pkg.startsWith('--cask ')) {
             const caskName = pkg.replace('--cask ', '');
-            return `install_pkg "${escapeShellString(app.name)}" "${caskName}" "--cask"`;
+            return `install_pkg "${escapeShellString(app.name)}" "${escapeShellString(caskName)}" "--cask"`;
         }
-        return `install_pkg "${escapeShellString(app.name)}" "${pkg}" ""`;
+        return `install_pkg "${escapeShellString(app.name)}" "${escapeShellString(pkg)}" ""`;
     }).join('\n')}
 
 print_summary

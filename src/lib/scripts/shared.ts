@@ -53,13 +53,15 @@ export function getFlatpakFallbackPackages(
         .map(app => ({ app, pkg: app.targets.flatpak! }));
 }
 
-export function getNativeFlatpakInstallCmd(distroId: DistroId): string {
+export function getNativeFlatpakInstallCmd(distroId: DistroId, syncSystem = true): string {
     switch (distroId) {
         case 'ubuntu':
         case 'debian':
             return 'sudo apt-get update && sudo apt-get install -y flatpak';
         case 'arch':
-            return 'sudo pacman -S --needed --noconfirm flatpak';
+            return syncSystem
+                ? 'sudo pacman -Syu --needed --noconfirm flatpak'
+                : 'sudo pacman -S --needed --noconfirm flatpak';
         case 'fedora':
             return 'sudo dnf install -y flatpak';
         case 'opensuse':
@@ -76,31 +78,26 @@ export function generateFlatpakFallbackScript(
 ): string {
     if (packages.length === 0) return '';
 
-    const installFlatpakSteps =
+    const installFlatpakCondition =
         distroId === 'ubuntu' || distroId === 'debian'
-            ? [
-                '    with_retry sudo apt-get -o DPkg::Lock::Timeout=60 update -qq',
-                '    with_retry sudo apt-get -o DPkg::Lock::Timeout=60 install -y flatpak',
-            ].join('\n')
+            ? 'with_retry sudo env DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get -o DPkg::Lock::Timeout=60 update -qq </dev/null && with_retry sudo env DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get -o DPkg::Lock::Timeout=60 install -y flatpak </dev/null'
             : distroId === 'arch'
-                ? '    with_retry sudo pacman -S --needed --noconfirm flatpak'
+                ? (needsSudoAuth
+                    ? 'wait_for_lock /var/lib/pacman/db.lck && with_retry sudo pacman -Syu --needed --noconfirm flatpak'
+                    : 'with_retry sudo pacman -S --needed --noconfirm flatpak')
                 : distroId === 'fedora'
-                    ? '    with_retry sudo dnf install -y flatpak'
-                    : '    with_retry sudo zypper --non-interactive install flatpak';
+                    ? 'with_retry sudo dnf install -y flatpak'
+                    : 'with_retry sudo zypper --non-interactive install flatpak';
 
-    const sudoBlock = needsSudoAuth
-        ? `info "Caching sudo credentials..."
-sudo -v || exit 1
-while true; do sudo -n true; sleep 60; kill -0 "$$" || exit; done 2>/dev/null &
-
-`
+    const ensureSudoLine = needsSudoAuth
+        ? '    [ "$EUID" -eq 0 ] && { error "Do not run as root."; exit 1; }\n    start_sudo_keepalive\n'
         : '';
 
     const installCalls = packages
         .map(({ app, pkg }) => `install_flatpak_fallback "${escapeShellString(app.name)}" "${escapeShellString(pkg)}"`)
         .join('\n');
 
-    return `${sudoBlock}# Flatpak fallback packages
+    return `# Flatpak fallback packages
 install_flatpak_fallback() {
     local name=$1 appid=$2
     CURRENT=$((CURRENT + 1))
@@ -112,7 +109,7 @@ install_flatpak_fallback() {
     fi
 
     local start=$(date +%s)
-    with_retry flatpak install flathub -y --noninteractive "$appid" &
+    with_retry flatpak install --user -y --noninteractive flathub "$appid" &
     local pid=$!
 
     if animate_progress "$name" $pid; then
@@ -128,17 +125,21 @@ install_flatpak_fallback() {
 }
 
 if ! command -v flatpak >/dev/null 2>&1; then
-    info "Installing Flatpak for fallback apps..."
-${installFlatpakSteps}
-    success "Flatpak installed"
+${ensureSudoLine}    info "Installing Flatpak for fallback apps..."
+    if ${installFlatpakCondition}; then
+        success "Flatpak installed"
+    else
+        error "Failed to install Flatpak (see $LOG)"
+        exit 1
+    fi
 fi
 
-if ! flatpak remotes --columns=name 2>/dev/null | grep -Fxq flathub; then
-    info "Adding Flathub repository..."
-    if with_retry sudo flatpak remote-add --if-not-exists flathub "${FLATHUB_REPO_URL}"; then
+if ! flatpak remotes --user --columns=name 2>/dev/null | grep -Fxq flathub; then
+    info "Adding Flathub user repository..."
+    if with_retry flatpak remote-add --user --if-not-exists flathub "${FLATHUB_REPO_URL}"; then
         success "Flathub added"
     else
-        error "Failed to add Flathub repository"
+        error "Failed to add Flathub repository (see $LOG)"
         exit 1
     fi
 fi
@@ -168,9 +169,7 @@ export function generateUniversalScript(
     if (needsSudoAuth && scriptPkgs.some(({ app }) => SCRIPT_INSTALLERS_REQUIRING_SUDO.has(app.id))) {
         blocks.push(
 `if [ "$EUID" -ne 0 ] && command -v sudo >/dev/null 2>&1; then
-    info "Caching sudo credentials..."
-    sudo -v || exit 1
-    while true; do sudo -n true; sleep 60; kill -0 "$$" || exit; done 2>/dev/null &
+    start_sudo_keepalive
 fi`
         );
     }
@@ -181,7 +180,7 @@ fi`
             const safePkg = escapeShellString(pkg);
             return [
                 '    CURRENT=$((CURRENT + 1))',
-                `    if with_retry npm install -g "${safePkg}"; then`,
+                `    if with_retry npm_global_install "${safePkg}"; then`,
                 `        success "${safeName}"`,
                 `        SUCCEEDED+=("${safeName}")`,
                 '    else',
@@ -213,6 +212,13 @@ fi`
     fi
 fi
 if command -v npm >/dev/null 2>&1; then
+    npm_prefix=$(npm prefix -g 2>/dev/null || true)
+    if [ -n "$npm_prefix" ] && [ -w "$npm_prefix" ]; then
+        npm_global_install() { npm install -g "$1"; }
+    else
+        mkdir -p "$HOME/.local"
+        npm_global_install() { npm install -g --prefix "$HOME/.local" "$1"; }
+    fi
     info "Installing global npm packages..."
 ${npmLines}
 else
@@ -268,18 +274,19 @@ set -euo pipefail
 
 export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:$HOME/.local/bin"
 export LC_ALL=C
-umask 077
+umask 022
 
 `;
 }
 
 export function generateSharedUtils(distroName: string, total: number): string {
     const safeTotal = Math.max(total, 1);
+    const distroSlug = distroName.toLowerCase().replace(/\s+/g, '-');
     return `# ---------------------------------------------------------------------------
 #  Logging & Colors
 # ---------------------------------------------------------------------------
 
-LOG="/tmp/tuxmate-${distroName.toLowerCase().replace(/\s+/g, '-')}-$(date +%Y%m%d-%H%M%S).log"
+LOG=$(mktemp "/tmp/tuxmate-${distroSlug}.XXXXXX")
 exec 3>&1
 exec > "$LOG" 2>&1
 
@@ -308,23 +315,86 @@ skip()    {
     echo "[-] $1 (\$reason)"
 }
 
-trap 'printf "\\n" >&3; warn "Cancelled by user"; print_summary; exit 130' INT
-
 TOTAL=${total}
 SAFE_TOTAL=${safeTotal}
 CURRENT=0
 FAILED=()
 SUCCEEDED=()
 SKIPPED=()
+CLEANUP_PATHS=()
+SUDO_KEEPALIVE_PID=""
+ACTIVE_BG_PID=""
+CANCELLED=0
 START_TIME=$(date +%s)
+
+start_sudo_keepalive() {
+    [ -n "$SUDO_KEEPALIVE_PID" ] && return 0
+    info "Caching sudo credentials..."
+    sudo -v || exit 1
+    # Close FD 3 in keepalive subshell so pipelines/SSH never block on exit
+    (
+        while true; do
+            sudo -n true 2>/dev/null || exit 0
+            sleep 60 &
+            wait $! || exit 0
+            kill -0 "$$" 2>/dev/null || exit 0
+        done
+    ) >/dev/null 2>&1 3>&- &
+    SUDO_KEEPALIVE_PID=$!
+}
+
+cleanup() {
+    if [ -n "$ACTIVE_BG_PID" ] && kill -0 "$ACTIVE_BG_PID" 2>/dev/null; then
+        pkill -TERM -P "$ACTIVE_BG_PID" 2>/dev/null || true
+        kill -TERM "$ACTIVE_BG_PID" 2>/dev/null || true
+        wait "$ACTIVE_BG_PID" 2>/dev/null || true
+    fi
+    ACTIVE_BG_PID=""
+
+    if [ -n "$SUDO_KEEPALIVE_PID" ] && kill -0 "$SUDO_KEEPALIVE_PID" 2>/dev/null; then
+        pkill -TERM -P "$SUDO_KEEPALIVE_PID" 2>/dev/null || true
+        kill -TERM "$SUDO_KEEPALIVE_PID" 2>/dev/null || true
+        wait "$SUDO_KEEPALIVE_PID" 2>/dev/null || true
+    fi
+    SUDO_KEEPALIVE_PID=""
+
+    if [ "\${#CLEANUP_PATHS[@]}" -gt 0 ]; then
+        local path
+        for path in "\${CLEANUP_PATHS[@]}"; do
+            [ -n "$path" ] && rm -rf "$path"
+        done
+        CLEANUP_PATHS=()
+    fi
+}
+
+on_interrupt() {
+    CANCELLED=1
+    printf "\\n" >&3
+    warn "Cancelled by user"
+    cleanup
+    print_summary
+    exit 130
+}
+
+on_error() {
+    local line=$1
+    [ "$CANCELLED" -eq 1 ] && return 0
+    printf "\\r\\033[K" >&3
+    error "Unexpected error at line $line (see $LOG)"
+}
+
+trap cleanup EXIT
+trap on_interrupt INT TERM
+trap 'on_error $LINENO' ERR
 
 animate_progress() {
     local name=$1 pid=$2
+    ACTIVE_BG_PID=$pid
     local start=$(date +%s)
     local spinstr='|/-\\'
     local spin_idx=0
 
-    while kill -0 $pid 2>/dev/null; do
+    while kill -0 "$pid" 2>/dev/null; do
         local elapsed=$(($(date +%s) - start))
         local percent=$((CURRENT * 100 / SAFE_TOTAL))
         local filled=$((percent / 5))
@@ -340,8 +410,10 @@ animate_progress() {
 
         sleep 0.1
     done
-    wait $pid
-    return $?
+    local rc=0
+    wait "$pid" || rc=$?
+    ACTIVE_BG_PID=""
+    return "$rc"
 }
 
 with_retry() {
@@ -362,7 +434,20 @@ with_retry() {
 
 wait_for_lock() {
     local file=$1 timeout=60 elapsed=0
-    while [ -f "$file" ] || fuser "$file" >/dev/null 2>&1; do
+    while true; do
+        local locked=0
+        if [[ "$file" == *.pid ]]; then
+            if [ -f "$file" ]; then
+                local lock_pid
+                lock_pid=$(cat "$file" 2>/dev/null || true)
+                if [ -n "$lock_pid" ] && kill -0 "$lock_pid" 2>/dev/null; then
+                    locked=1
+                fi
+            fi
+        elif [ -f "$file" ] || fuser "$file" >/dev/null 2>&1; then
+            locked=1
+        fi
+        [ "$locked" -eq 0 ] && break
         if [ $elapsed -ge $timeout ]; then
             error "Lock timeout after \${timeout}s: $file"
             exit 1
@@ -385,7 +470,9 @@ print_summary() {
     local skipped_count=\${#SKIPPED[@]}
     local failed_count=\${#FAILED[@]}
 
-    if [ $failed_count -eq 0 ]; then
+    if [ "$CANCELLED" -eq 1 ]; then
+        echo -e "\${YELLOW}[!]\${NC} Cancelled: $installed installed, $skipped_count skipped, $failed_count failed \${DIM}(\${mins}m \${secs}s)\${NC}" >&3
+    elif [ $failed_count -eq 0 ]; then
         if [ $skipped_count -gt 0 ]; then
             echo -e "\${GREEN}[+]\${NC} Done: $installed installed, $skipped_count already present \${DIM}(\${mins}m \${secs}s)\${NC}" >&3
         else

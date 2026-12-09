@@ -16,7 +16,7 @@ install_pkg() {
 
     local start=$(date +%s)
 
-    with_retry flatpak install flathub -y --noninteractive "$appid" &
+    with_retry flatpak install --user -y --noninteractive flathub "$appid" &
     local pid=$!
 
     if animate_progress "$name" $pid; then
@@ -39,16 +39,12 @@ command -v flatpak &>/dev/null || {
     exit 1
 }
 
-if ! flatpak remotes --columns=name 2>/dev/null | grep -Fxq flathub; then
-    info "Caching sudo credentials to add Flathub..."
-    sudo -v || exit 1
-    while true; do sudo -n true; sleep 60; kill -0 "$$" || exit; done 2>/dev/null &
-
-    info "Adding Flathub..."
-    if with_retry sudo flatpak remote-add --if-not-exists flathub "${FLATHUB_REPO_URL}"; then
+if ! flatpak remotes --user --columns=name 2>/dev/null | grep -Fxq flathub; then
+    info "Adding Flathub user repository..."
+    if with_retry flatpak remote-add --user --if-not-exists flathub "${FLATHUB_REPO_URL}"; then
         success "Flathub added"
     else
-        error "Failed to add Flathub repository"
+        error "Failed to add Flathub repository (see $LOG)"
         exit 1
     fi
 fi
@@ -57,7 +53,7 @@ echo >&3
 info "Installing $TOTAL packages"
 echo >&3
 
-${packages.map(({ app, pkg }) => `install_pkg "${escapeShellString(app.name)}" "${pkg}"`).join('\n')}
+${packages.map(({ app, pkg }) => `install_pkg "${escapeShellString(app.name)}" "${escapeShellString(pkg)}"`).join('\n')}
 
 print_summary
 echo >&3

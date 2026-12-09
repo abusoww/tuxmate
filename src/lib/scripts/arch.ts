@@ -39,9 +39,7 @@ install_pkg() {
 
 [ "$EUID" -eq 0 ] && { error "Do not run as root."; exit 1; }
 
-info "Caching sudo credentials..."
-sudo -v || exit 1
-while true; do sudo -n true; sleep 60; kill -0 "$$" || exit; done 2>/dev/null &
+start_sudo_keepalive
 
 wait_for_lock /var/lib/pacman/db.lck
 
@@ -70,22 +68,31 @@ fi
 
 if ! command -v "$AUR_HELPER" &>/dev/null; then
     warn "$AUR_HELPER not found, installing \${AUR_HELPER}-bin for AUR packages..."
-    with_retry sudo pacman -S --needed --noconfirm git base-devel
+    if ! with_retry sudo pacman -S --needed --noconfirm git base-devel; then
+        error "Failed to install git/base-devel for $AUR_HELPER (see $LOG)"
+        exit 1
+    fi
     tmp=$(mktemp -d)
-    trap 'rm -rf "\${tmp:-}"' EXIT
-    git clone "https://aur.archlinux.org/\${AUR_HELPER}-bin.git" "$tmp/\${AUR_HELPER}-bin"
-    (cd "$tmp/\${AUR_HELPER}-bin" && makepkg -si --noconfirm)
-    command -v "$AUR_HELPER" &>/dev/null && success "$AUR_HELPER ready" || { error "Failed to install $AUR_HELPER"; exit 1; }
+    CLEANUP_PATHS+=("$tmp")
+    if ! with_retry git clone "https://aur.archlinux.org/\${AUR_HELPER}-bin.git" "$tmp/\${AUR_HELPER}-bin"; then
+        error "Failed to clone \${AUR_HELPER}-bin from AUR (see $LOG)"
+        exit 1
+    fi
+    if ! (cd "$tmp/\${AUR_HELPER}-bin" && makepkg -si --noconfirm); then
+        error "Failed to build/install \${AUR_HELPER}-bin (see $LOG)"
+        exit 1
+    fi
+    command -v "$AUR_HELPER" &>/dev/null && success "$AUR_HELPER ready" || { error "Failed to install $AUR_HELPER (see $LOG)"; exit 1; }
 fi
 ` : ''}
 echo >&3
 info "Installing $TOTAL packages"
 echo >&3
 
-${officialPackages.map(({ app, pkg }) => `install_pkg "${escapeShellString(app.name)}" "${pkg}" "sudo pacman"`).join('\n')}
+${officialPackages.map(({ app, pkg }) => `install_pkg "${escapeShellString(app.name)}" "${escapeShellString(pkg)}" "sudo pacman"`).join('\n')}
 ${aurPackages.length > 0 ? `
 if command -v "$AUR_HELPER" &>/dev/null; then
-${aurPackages.map(({ app, pkg }) => `    install_pkg "${escapeShellString(app.name)}" "${pkg}" "$AUR_HELPER"`).join('\n')}
+${aurPackages.map(({ app, pkg }) => `    install_pkg "${escapeShellString(app.name)}" "${escapeShellString(pkg)}" "$AUR_HELPER"`).join('\n')}
 fi
 ` : ''}
 print_summary

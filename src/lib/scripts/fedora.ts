@@ -13,7 +13,7 @@ if ! rpm -q rpmfusion-free-release &>/dev/null || ! rpm -q rpmfusion-nonfree-rel
         "https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-\${fedora_ver}.noarch.rpm"; then
         success "RPM Fusion enabled"
     else
-        error "Failed to enable RPM Fusion"
+        error "Failed to enable RPM Fusion (see $LOG)"
         exit 1
     fi
 fi
@@ -56,15 +56,13 @@ install_pkg() {
 [ "$EUID" -eq 0 ] && { error "Do not run as root."; exit 1; }
 command -v dnf &>/dev/null || { error "dnf not found"; exit 1; }
 
-info "Caching sudo credentials..."
-sudo -v || exit 1
-while true; do sudo -n true; sleep 60; kill -0 "$$" || exit; done 2>/dev/null &
+start_sudo_keepalive
 ${rpmFusionSetup}
 echo >&3
 info "Installing $TOTAL packages"
 echo >&3
 
-${packages.map(({ app, pkg }) => `install_pkg "${escapeShellString(app.name)}" "${pkg}"`).join('\n')}
+${packages.map(({ app, pkg }) => `install_pkg "${escapeShellString(app.name)}" "${escapeShellString(pkg)}"`).join('\n')}
 
 print_summary
 `;
