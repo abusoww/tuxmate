@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useCallback, useEffect } from 'react';
+import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import {
     distros,
     apps,
@@ -77,6 +77,8 @@ const LEGACY_KEYS = {
     helper: 'linuxinit_selected_helper',
 };
 
+const SHARE_PARAM_KEYS = ['distro', 'd', 'apps', 'a', 'helper', 'aurReady', 'rpmfReady', 'flatpak'];
+
 export function useLinuxInit(): UseLinuxInitReturn {
     const [selectedDistro, setSelectedDistroState] = useState<DistroId>('ubuntu');
     const [selectedApps, setSelectedApps] = useState<Set<string>>(new Set());
@@ -86,6 +88,7 @@ export function useLinuxInit(): UseLinuxInitReturn {
     const [useFlatpakFallbackState, setUseFlatpakFallbackState] = useState(false);
     const [sharedRestoredCount, setSharedRestoredCount] = useState<number | null>(null);
     const [hydrated, setHydrated] = useState(false);
+    const restoredFromUrlRef = useRef(false);
 
     useEffect(() => {
         try {
@@ -100,17 +103,11 @@ export function useLinuxInit(): UseLinuxInitReturn {
                 setSelectedDistroState(urlProfile.distro);
                 setUseFlatpakFallbackState(urlFallback);
                 setSelectedApps(new Set(urlProfile.apps));
-                if (urlProfile.settings?.aurHelper) {
-                    setSelectedHelper(urlProfile.settings.aurHelper);
-                }
-                if (typeof urlProfile.settings?.hasAurHelperInstalled === 'boolean') {
-                    setHasYayInstalled(urlProfile.settings.hasAurHelperInstalled);
-                }
-                if (typeof urlProfile.settings?.hasRpmFusionInstalled === 'boolean') {
-                    setHasRpmFusionInstalled(urlProfile.settings.hasRpmFusionInstalled);
-                }
+                setSelectedHelper(urlProfile.settings?.aurHelper ?? 'yay');
+                setHasYayInstalled(urlProfile.settings?.hasAurHelperInstalled ?? false);
+                setHasRpmFusionInstalled(urlProfile.settings?.hasRpmFusionInstalled ?? false);
                 setSharedRestoredCount(urlProfile.apps.length);
-                window.history.replaceState({}, '', window.location.pathname);
+                restoredFromUrlRef.current = true;
                 setHydrated(true);
                 return;
             }
@@ -131,17 +128,24 @@ export function useLinuxInit(): UseLinuxInitReturn {
             if (restoredFallback) setUseFlatpakFallbackState(true);
 
             if (savedApps) {
-                const appIds = JSON.parse(savedApps) as string[];
-                const effectiveFallback =
-                    supportsFlatpakFallback(resolvedDistro) && (restoredFallback || appIds.includes(FLATPAK_APP_ID));
-                if (effectiveFallback && !restoredFallback) {
-                    setUseFlatpakFallbackState(true);
+                try {
+                    const parsedApps: unknown = JSON.parse(savedApps);
+                    if (Array.isArray(parsedApps)) {
+                        const appIds = parsedApps.filter((id): id is string => typeof id === 'string');
+                        const effectiveFallback =
+                            supportsFlatpakFallback(resolvedDistro) && (restoredFallback || appIds.includes(FLATPAK_APP_ID));
+                        if (effectiveFallback && !restoredFallback) {
+                            setUseFlatpakFallbackState(true);
+                        }
+                        const validApps = appIds.filter(id => {
+                            const app = apps.find(a => a.id === id);
+                            return !!app && globalIsAppAvailable(app, resolvedDistro, effectiveFallback);
+                        });
+                        setSelectedApps(new Set(validApps));
+                    }
+                } catch {
+                    // Ignore malformed saved apps JSON without skipping other stored preferences
                 }
-                const validApps = appIds.filter(id => {
-                    const app = apps.find(a => a.id === id);
-                    return !!app && globalIsAppAvailable(app, resolvedDistro, effectiveFallback);
-                });
-                setSelectedApps(new Set(validApps));
             }
 
             if (savedYay === 'true') setHasYayInstalled(true);
@@ -152,6 +156,28 @@ export function useLinuxInit(): UseLinuxInitReturn {
         }
         setHydrated(true);
     }, []);
+
+    // Defer history cleanup until after hydration so React Strict Mode double-mount stays idempotent
+    useEffect(() => {
+        if (!hydrated || !restoredFromUrlRef.current || typeof window === 'undefined') return;
+        restoredFromUrlRef.current = false;
+        try {
+            const url = new URL(window.location.href);
+            let changed = false;
+            for (const key of SHARE_PARAM_KEYS) {
+                if (url.searchParams.has(key)) {
+                    url.searchParams.delete(key);
+                    changed = true;
+                }
+            }
+            if (changed) {
+                const nextUrl = `${url.pathname}${url.search}${url.hash}`;
+                window.history.replaceState({}, '', nextUrl);
+            }
+        } catch {
+            // Ignore history API restrictions
+        }
+    }, [hydrated]);
 
     useEffect(() => {
         if (!hydrated) return;
@@ -363,19 +389,17 @@ export function useLinuxInit(): UseLinuxInitReturn {
         const nextFallback =
             Boolean(profile.settings?.useFlatpakFallback) ||
             (supportsFlatpakFallback(profile.distro) && profile.apps.includes(FLATPAK_APP_ID));
+        const validApps = profile.apps.filter(id => {
+            const app = apps.find(a => a.id === id);
+            return !!app && globalIsAppAvailable(app, profile.distro, nextFallback);
+        });
         setSelectedDistroState(profile.distro);
         setUseFlatpakFallbackState(nextFallback);
-        setSelectedApps(new Set(profile.apps));
-        if (profile.settings?.aurHelper) {
-            setSelectedHelper(profile.settings.aurHelper);
-        }
-        if (typeof profile.settings?.hasAurHelperInstalled === 'boolean') {
-            setHasYayInstalled(profile.settings.hasAurHelperInstalled);
-        }
-        if (typeof profile.settings?.hasRpmFusionInstalled === 'boolean') {
-            setHasRpmFusionInstalled(profile.settings.hasRpmFusionInstalled);
-        }
-        return profile.apps.length;
+        setSelectedApps(new Set(validApps));
+        setSelectedHelper(profile.settings?.aurHelper ?? 'yay');
+        setHasYayInstalled(profile.settings?.hasAurHelperInstalled ?? false);
+        setHasRpmFusionInstalled(profile.settings?.hasRpmFusionInstalled ?? false);
+        return validApps.length;
     }, []);
 
     const buildShareUrl = useCallback((): string => {

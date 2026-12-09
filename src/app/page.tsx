@@ -12,6 +12,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { categories, distros, getAppsByCategory, supportsFlatpakFallback } from '@/lib/data';
 import { generateInstallScript } from '@/lib/generateInstallScript';
 import { parseProfileJson } from '@/lib/profiles';
+import { copyToClipboard } from '@/lib/clipboard';
 import { analytics } from '@/lib/analytics';
 
 import { ThemeToggle } from '@/components/ui/theme-toggle';
@@ -86,7 +87,19 @@ export default function Home() {
     const [activeShortcut, setActiveShortcut] = useState<string | null>(null);
     const [toast, setToast] = useState<{ text: string; tone: 'ok' | 'err' } | null>(null);
     const toastTimerRef = useRef<NodeJS.Timeout | null>(null);
+    const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const linkCopyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const shortcutTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const [columnCount, setColumnCount] = useState(3);
+
+    useEffect(() => {
+        return () => {
+            if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+            if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+            if (linkCopyTimerRef.current) clearTimeout(linkCopyTimerRef.current);
+            if (shortcutTimerRef.current) clearTimeout(shortcutTimerRef.current);
+        };
+    }, []);
 
     const showToast = useCallback((text: string, tone: 'ok' | 'err' = 'ok') => {
         if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
@@ -117,7 +130,8 @@ export default function Home() {
 
     const pulseShortcut = useCallback((key: string) => {
         setActiveShortcut(key);
-        setTimeout(() => setActiveShortcut(null), 160);
+        if (shortcutTimerRef.current) clearTimeout(shortcutTimerRef.current);
+        shortcutTimerRef.current = setTimeout(() => setActiveShortcut(null), 160);
     }, []);
 
     useEffect(() => {
@@ -137,11 +151,16 @@ export default function Home() {
 
     const handleCopy = useCallback(async () => {
         if (selectedCount === 0) return;
-        await navigator.clipboard.writeText(generatedCommand);
+        const ok = await copyToClipboard(generatedCommand);
+        if (!ok) {
+            showToast('Clipboard blocked. Copy manually from Preview.', 'err');
+            return;
+        }
         setCopied(true);
         analytics.commandCopied(currentDistro?.name || selectedDistro, selectedCount);
-        setTimeout(() => setCopied(false), 2500);
-    }, [generatedCommand, selectedCount, currentDistro, selectedDistro]);
+        if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = setTimeout(() => setCopied(false), 2500);
+    }, [generatedCommand, selectedCount, currentDistro, selectedDistro, showToast]);
 
     const handleDownload = useCallback(() => {
         if (selectedCount === 0) return;
@@ -167,10 +186,15 @@ export default function Home() {
     const handleShareLink = useCallback(async () => {
         if (selectedCount === 0) return;
         const url = buildShareUrl();
-        await navigator.clipboard.writeText(url);
+        const ok = await copyToClipboard(url);
+        if (!ok) {
+            showToast('Clipboard blocked. Copy URL from address bar.', 'err');
+            return;
+        }
         setLinkCopied(true);
         showToast('Shareable setup URL copied to clipboard');
-        setTimeout(() => setLinkCopied(false), 2500);
+        if (linkCopyTimerRef.current) clearTimeout(linkCopyTimerRef.current);
+        linkCopyTimerRef.current = setTimeout(() => setLinkCopied(false), 2500);
     }, [selectedCount, buildShareUrl, showToast]);
 
     const handleExportProfile = useCallback(() => {
@@ -451,7 +475,7 @@ export default function Home() {
                 onExportProfile={handleExportProfile}
                 onImportProfile={handleTriggerImport}
                 onSheetOpen={clearToast}
-                onNotify={(text) => showToast(text)}
+                onNotify={showToast}
                 searchQuery={searchQuery}
                 onSearchChange={setSearchQuery}
                 useFlatpakFallback={useFlatpakFallback}
@@ -703,6 +727,7 @@ export default function Home() {
                 useFlatpakFallback={useFlatpakFallback}
                 hasFlatpakFallbackPackages={hasFlatpakFallbackPackages}
                 flatpakFallbackAppNames={flatpakFallbackAppNames}
+                onNotify={showToast}
             />
         </div>
     );

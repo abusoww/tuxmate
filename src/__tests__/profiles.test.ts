@@ -48,9 +48,22 @@ describe('Profiles & Shareable Setup URLs', () => {
         expect(decoded?.settings?.hasRpmFusionInstalled).toBe(true);
     });
 
-    it('returns null when URL has no TuxMate share parameters', () => {
+    it('returns null when URL has no TuxMate share parameters or invalid/unrelated params', () => {
         expect(parseShareSearchParams('')).toBeNull();
         expect(parseShareSearchParams('?utm_source=github')).toBeNull();
+        expect(parseShareSearchParams('?d=1')).toBeNull();
+        expect(parseShareSearchParams('?distro=manjaro&apps=firefox')).toBeNull();
+        expect(parseShareSearchParams('?a=newsletter')).toBeNull();
+    });
+
+    it('accepts case-insensitive distro names in share URLs and JSON profiles', () => {
+        const fromUrl = parseShareSearchParams('?distro=Arch&apps=firefox');
+        expect(fromUrl?.distro).toBe('arch');
+        expect(fromUrl?.apps).toEqual(['firefox']);
+
+        const fromJson = parseProfileJson('{"version":1,"distro":" Fedora ","apps":["firefox"]}');
+        expect(fromJson.distro).toBe('fedora');
+        expect(fromJson.apps).toEqual(['firefox']);
     });
 
     it('preserves Flatpak fallback apps and setting in JSON profiles and shareable URLs', () => {

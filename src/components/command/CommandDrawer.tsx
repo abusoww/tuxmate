@@ -4,6 +4,7 @@ import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { Check, Copy, X, Download, Terminal, FileCode2, Share2, FileDown, Upload } from 'lucide-react';
 import { type DistroId } from '@/lib/data';
 import { generateInstallScript } from '@/lib/generateInstallScript';
+import { copyToClipboard } from '@/lib/clipboard';
 import { DistroRepoOptions } from './DistroRepoOptions';
 import { modalDialogRef, MODAL_DIALOG_CLASS } from '@/lib/dialog';
 
@@ -37,6 +38,7 @@ interface CommandDrawerProps {
     useFlatpakFallback: boolean;
     hasFlatpakFallbackPackages: boolean;
     flatpakFallbackAppNames: string[];
+    onNotify?: (message: string, tone?: 'ok' | 'err') => void;
 }
 
 export function CommandDrawer({
@@ -69,12 +71,14 @@ export function CommandDrawer({
     useFlatpakFallback,
     hasFlatpakFallbackPackages,
     flatpakFallbackAppNames,
+    onNotify,
 }: CommandDrawerProps) {
     const isNix = distroId === 'nix';
     const [activeTab, setActiveTab] = useState<'command' | 'script'>('command');
     const [scriptCopied, setScriptCopied] = useState(false);
     const [isClosing, setIsClosing] = useState(false);
     const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const scriptCopyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     const cancelCloseTimer = useCallback(() => {
         if (closeTimerRef.current) {
@@ -87,6 +91,12 @@ export function CommandDrawer({
         if (!isOpen) cancelCloseTimer();
         return cancelCloseTimer;
     }, [isOpen, cancelCloseTimer]);
+
+    useEffect(() => {
+        return () => {
+            if (scriptCopyTimerRef.current) clearTimeout(scriptCopyTimerRef.current);
+        };
+    }, []);
 
     const requestClose = useCallback(() => {
         if (closeTimerRef.current) return;
@@ -122,9 +132,15 @@ export function CommandDrawer({
         if (activeTab === 'command') {
             onCopyCommand();
         } else {
-            await navigator.clipboard.writeText(fullScript);
+            if (!fullScript) return;
+            const ok = await copyToClipboard(fullScript);
+            if (!ok) {
+                onNotify?.('Clipboard blocked. Select and copy manually.', 'err');
+                return;
+            }
             setScriptCopied(true);
-            setTimeout(() => setScriptCopied(false), 2500);
+            if (scriptCopyTimerRef.current) clearTimeout(scriptCopyTimerRef.current);
+            scriptCopyTimerRef.current = setTimeout(() => setScriptCopied(false), 2500);
         }
     };
 

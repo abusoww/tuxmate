@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
 import { Check, Copy, Download, FileCode2, ListChecks, Share2, Terminal, Trash2, X } from 'lucide-react';
 import { apps, distros, getIconUrl, type DistroId } from '@/lib/data';
 import { generateInstallScript } from '@/lib/generateInstallScript';
+import { copyToClipboard } from '@/lib/clipboard';
 import { DistroRepoOptions } from '@/components/command/DistroRepoOptions';
 import { AppIcon } from '@/components/app/AppIcon';
 import { MobileSheet, useMobileSheetClose } from './MobileSheet';
@@ -41,9 +42,11 @@ interface MobileCommandSheetProps {
     useFlatpakFallback: boolean;
     hasFlatpakFallbackPackages: boolean;
     flatpakFallbackAppNames: string[];
+    onNotify?: (message: string, tone?: 'ok' | 'err') => void;
 }
 
 function MobileCommandSheetContent({
+    onClose,
     command,
     selectedApps,
     selectedCount,
@@ -72,7 +75,8 @@ function MobileCommandSheetContent({
     useFlatpakFallback,
     hasFlatpakFallbackPackages,
     flatpakFallbackAppNames,
-}: Omit<MobileCommandSheetProps, 'isOpen' | 'onClose'>) {
+    onNotify,
+}: Omit<MobileCommandSheetProps, 'isOpen'>) {
     const requestClose = useMobileSheetClose();
     const isNix = distroId === 'nix';
     const currentDistro = distros.find(d => d.id === distroId);
@@ -80,6 +84,13 @@ function MobileCommandSheetContent({
 
     const [activeTab, setActiveTab] = useState<MobileCommandTab>('command');
     const [scriptCopied, setScriptCopied] = useState(false);
+    const scriptCopyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    useEffect(() => {
+        return () => {
+            if (scriptCopyTimerRef.current) clearTimeout(scriptCopyTimerRef.current);
+        };
+    }, []);
 
     const fullScript = useMemo(() => {
         if (selectedCount === 0) return '';
@@ -100,9 +111,14 @@ function MobileCommandSheetContent({
 
     const handleCopyPrimary = async () => {
         if (activeTab === 'script') {
-            await navigator.clipboard.writeText(fullScript);
+            const ok = await copyToClipboard(fullScript);
+            if (!ok) {
+                onNotify?.('Clipboard blocked. Select and copy manually.', 'err');
+                return;
+            }
             setScriptCopied(true);
-            setTimeout(() => setScriptCopied(false), 2500);
+            if (scriptCopyTimerRef.current) clearTimeout(scriptCopyTimerRef.current);
+            scriptCopyTimerRef.current = setTimeout(() => setScriptCopied(false), 2500);
         } else {
             onCopyCommand();
         }
@@ -160,7 +176,7 @@ function MobileCommandSheetContent({
                         type="button"
                         onClick={() => {
                             onClearAll();
-                            requestClose();
+                            onClose();
                         }}
                         className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg text-xs font-medium text-[var(--text-muted)] active:bg-red-500/15 active:text-red-400 active:scale-95 transition-transform"
                         aria-label="Clear all selected apps"
@@ -285,7 +301,7 @@ function MobileCommandSheetContent({
                                         onClick={() => {
                                             const removingLast = selectedCount <= 1;
                                             onToggleApp(app.id);
-                                            if (removingLast) requestClose();
+                                            if (removingLast) onClose();
                                         }}
                                         aria-label={`Remove ${app.name}`}
                                         className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-[var(--text-muted)] active:bg-red-500/15 active:text-red-400 active:scale-90 transition-transform shrink-0"
@@ -368,7 +384,7 @@ export function MobileCommandSheet({
             accentColor={distroColor}
             maxHeightClass="max-h-[90dvh]"
         >
-            <MobileCommandSheetContent {...rest} />
+            <MobileCommandSheetContent onClose={onClose} {...rest} />
         </MobileSheet>
     );
 }

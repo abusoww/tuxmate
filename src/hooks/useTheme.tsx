@@ -11,7 +11,6 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined)
 
-// Theme provider.
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const [theme, setTheme] = useState<Theme>(() => {
         if (typeof window !== 'undefined') {
@@ -28,17 +27,23 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
     useEffect(() => {
         if (!hydrated) return
-        localStorage.setItem('theme', theme)
         document.documentElement.classList.toggle('light', theme === 'light')
     }, [theme, hydrated])
 
     const toggle = useCallback(() => {
-        setTheme(prev => prev === 'dark' ? 'light' : 'dark')
+        setTheme(prev => {
+            const next: Theme = prev === 'dark' ? 'light' : 'dark'
+            try {
+                localStorage.setItem('theme', next)
+            } catch {
+                // Ignore storage quota/access errors in restricted contexts
+            }
+            return next
+        })
     }, [])
 
     return (
-        <ThemeContext.Provider value={{ theme, toggle }
-        }>
+        <ThemeContext.Provider value={{ theme, toggle }}>
             {children}
         </ThemeContext.Provider>
     )

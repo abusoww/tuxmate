@@ -37,14 +37,13 @@ function findScrollableAncestor(target: EventTarget | null, boundary: HTMLElemen
     return null;
 }
 
-export function MobileSheet({
-    isOpen,
+function MobileSheetDialog({
     onClose,
     ariaLabelledBy,
     accentColor,
     maxHeightClass = 'max-h-[88dvh]',
     children,
-}: MobileSheetProps) {
+}: Omit<MobileSheetProps, 'isOpen'>) {
     const [isClosing, setIsClosing] = useState(false);
     const [dragY, setDragY] = useState(0);
     const [isDragging, setIsDragging] = useState(false);
@@ -68,19 +67,15 @@ export function MobileSheet({
         }
     }, []);
 
-    useEffect(() => {
-        if (!isOpen) cancelCloseTimer();
-        return cancelCloseTimer;
-    }, [isOpen, cancelCloseTimer]);
+    useEffect(() => cancelCloseTimer, [cancelCloseTimer]);
 
     useEffect(() => {
-        if (!isOpen) return;
         const prevOverflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
         return () => {
             document.body.style.overflow = prevOverflow;
         };
-    }, [isOpen]);
+    }, []);
 
     const requestClose = useCallback(() => {
         if (closeTimerRef.current) return;
@@ -170,8 +165,6 @@ export function MobileSheet({
         }
     };
 
-    if (!isOpen) return null;
-
     const backdropFactor = isDragging && dragY > 0 ? Math.max(0.18, 1 - dragY / 380) : 1;
     const sheetTransformStyle: React.CSSProperties | undefined = isSwipeDismissing
         ? {
@@ -259,4 +252,9 @@ export function MobileSheet({
             </MobileSheetCloseContext.Provider>
         </dialog>
     );
+}
+
+export function MobileSheet({ isOpen, ...rest }: MobileSheetProps) {
+    if (!isOpen) return null;
+    return <MobileSheetDialog {...rest} />;
 }

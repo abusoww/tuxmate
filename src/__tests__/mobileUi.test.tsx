@@ -170,5 +170,77 @@ describe('mobile UI components', () => {
         const removeBtn = getByRole('button', { name: 'Remove Firefox' });
         fireEvent.click(removeBtn);
         expect(onToggleApp).toHaveBeenCalledWith('firefox');
+        expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('cleans up MobileCommandSheet state on Clear and never traps UI in closing state when reopened', () => {
+        const onClose = vi.fn();
+        const onClearAll = vi.fn();
+        const baseProps = {
+            onClose,
+            command: 'sudo apt update && sudo apt install -y firefox',
+            distroId: 'ubuntu' as const,
+            copied: false,
+            linkCopied: false,
+            onCopyCommand: vi.fn(),
+            onDownload: vi.fn(),
+            onShareLink: vi.fn(),
+            buildShareUrl: () => 'https://tuxmate.com/?distro=ubuntu&apps=firefox',
+            onToggleApp: vi.fn(),
+            onClearAll,
+            getPackageName: () => 'firefox',
+            hasAurPackages: false,
+            aurAppNames: [],
+            hasYayInstalled: false,
+            setHasYayInstalled: vi.fn(),
+            selectedHelper: 'yay' as const,
+            setSelectedHelper: vi.fn(),
+            hasRpmFusionPackages: false,
+            rpmFusionAppNames: [],
+            hasRpmFusionInstalled: false,
+            setHasRpmFusionInstalled: vi.fn(),
+            hasUnfreePackages: false,
+            unfreeAppNames: [],
+            useFlatpakFallback: false,
+            hasFlatpakFallbackPackages: false,
+            flatpakFallbackAppNames: [],
+        };
+
+        const { getByRole, rerender } = render(
+            <MobileCommandSheet
+                {...baseProps}
+                isOpen={true}
+                selectedApps={new Set(['firefox'])}
+                selectedCount={1}
+            />
+        );
+
+        fireEvent.click(getByRole('button', { name: 'Clear all selected apps' }));
+        expect(onClearAll).toHaveBeenCalledTimes(1);
+        expect(onClose).toHaveBeenCalledTimes(1);
+
+        // Simulate clearing state and later reopening with a new selection
+        rerender(
+            <MobileCommandSheet
+                {...baseProps}
+                isOpen={false}
+                selectedApps={new Set()}
+                selectedCount={0}
+            />
+        );
+        expect(document.querySelector('dialog[open]')).toBeNull();
+
+        rerender(
+            <MobileCommandSheet
+                {...baseProps}
+                isOpen={true}
+                selectedApps={new Set(['firefox'])}
+                selectedCount={1}
+            />
+        );
+        const dialog = document.querySelector('dialog[open]');
+        expect(dialog).not.toBeNull();
+        expect(dialog?.innerHTML).not.toContain('animate-fade-out');
+        expect(dialog?.innerHTML).not.toContain('animate-sheet-exit');
     });
 });

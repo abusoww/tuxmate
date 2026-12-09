@@ -1,0 +1,127 @@
+import { StrictMode } from 'react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, fireEvent, act, cleanup } from '@testing-library/react';
+import { ThemeProvider, useTheme } from '@/hooks/useTheme';
+import { useLinuxInit } from '@/hooks/useLinuxInit';
+import { copyToClipboard } from '@/lib/clipboard';
+
+function ThemeConsumer() {
+    const { theme, toggle } = useTheme();
+    return (
+        <button type="button" onClick={toggle}>
+            theme:{theme}
+        </button>
+    );
+}
+
+function LinuxInitHarness({ onState }: { onState: (state: ReturnType<typeof useLinuxInit>) => void }) {
+    const state = useLinuxInit();
+    onState(state);
+    return (
+        <div>
+            <span data-testid="distro">{state.selectedDistro}</span>
+            <span data-testid="apps">{Array.from(state.selectedApps).sort().join(',')}</span>
+            <span data-testid="helper">{state.selectedHelper}</span>
+            <span data-testid="yay">{String(state.hasYayInstalled)}</span>
+            <span data-testid="rpmf">{String(state.hasRpmFusionInstalled)}</span>
+        </div>
+    );
+}
+
+describe('State, Theme, Hydration & Clipboard Hardening', () => {
+    afterEach(() => {
+        cleanup();
+        vi.restoreAllMocks();
+        localStorage.clear();
+        window.history.replaceState({}, '', '/');
+    });
+
+    it('ThemeProvider survives throwing localStorage without crashing and does not write on mount', () => {
+        const setItemSpy = vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
+            throw new DOMException('Blocked', 'SecurityError');
+        });
+
+        const { getByRole } = render(
+            <ThemeProvider>
+                <ThemeConsumer />
+            </ThemeProvider>
+        );
+
+        expect(setItemSpy).not.toHaveBeenCalled();
+        const btn = getByRole('button');
+        const initialText = btn.textContent;
+        fireEvent.click(btn);
+        expect(btn.textContent).not.toBe(initialText);
+        expect(setItemSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('preserves shared URL state under React Strict Mode and keeps unrelated params and hash', () => {
+        localStorage.setItem('tuxmate_distro', 'debian');
+        localStorage.setItem('tuxmate_apps', JSON.stringify(['vlc']));
+        window.history.replaceState({}, '', '/?utm_source=hn&distro=arch&apps=firefox,neovim#top');
+
+        let latestState: ReturnType<typeof useLinuxInit> | null = null;
+        const { getByTestId } = render(
+            <StrictMode>
+                <LinuxInitHarness onState={(s) => { latestState = s; }} />
+            </StrictMode>
+        );
+
+        expect(getByTestId('distro').textContent).toBe('arch');
+        expect(getByTestId('apps').textContent).toBe('firefox,neovim');
+        expect(window.location.search).toBe('?utm_source=hn');
+        expect(window.location.hash).toBe('#top');
+        expect(latestState).not.toBeNull();
+    });
+
+    it('applyProfile resets omitted AUR helper and RPM Fusion flags to safe defaults', () => {
+        let latestState!: ReturnType<typeof useLinuxInit>;
+        const { getByTestId } = render(
+            <LinuxInitHarness onState={(s) => { latestState = s; }} />
+        );
+
+        act(() => {
+            latestState.setSelectedHelper('paru');
+            latestState.setHasYayInstalled(true);
+            latestState.setHasRpmFusionInstalled(true);
+        });
+        expect(getByTestId('helper').textContent).toBe('paru');
+        expect(getByTestId('yay').textContent).toBe('true');
+        expect(getByTestId('rpmf').textContent).toBe('true');
+
+        act(() => {
+            latestState.applyProfile({
+                version: 1,
+                distro: 'arch',
+                apps: ['firefox', 'nonexistent-app'],
+            });
+        });
+        expect(getByTestId('apps').textContent).toBe('firefox');
+        expect(getByTestId('helper').textContent).toBe('yay');
+        expect(getByTestId('yay').textContent).toBe('false');
+        expect(getByTestId('rpmf').textContent).toBe('false');
+    });
+
+    it('copyToClipboard falls back safely when navigator.clipboard is unavailable or rejects', async () => {
+        const originalClipboard = navigator.clipboard;
+        Object.defineProperty(navigator, 'clipboard', {
+            value: { writeText: vi.fn().mockRejectedValue(new DOMException('Denied', 'NotAllowedError')) },
+            configurable: true,
+        });
+        const execCommandMock = vi.fn().mockReturnValue(true);
+        document.execCommand = execCommandMock;
+
+        const ok = await copyToClipboard('sudo apt update');
+        expect(ok).toBe(true);
+        expect(execCommandMock).toHaveBeenCalledWith('copy');
+
+        execCommandMock.mockReturnValue(false);
+        const fail = await copyToClipboard('sudo apt update');
+        expect(fail).toBe(false);
+
+        Object.defineProperty(navigator, 'clipboard', {
+            value: originalClipboard,
+            configurable: true,
+        });
+    });
+});

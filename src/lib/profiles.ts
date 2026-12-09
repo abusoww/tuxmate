@@ -95,7 +95,7 @@ export function parseProfileJson(raw: string): TuxMateProfile {
     }
 
     const record = parsed as Record<string, unknown>;
-    const rawDistro = typeof record.distro === 'string' ? (record.distro.trim() as DistroId) : null;
+    const rawDistro = typeof record.distro === 'string' ? (record.distro.trim().toLowerCase() as DistroId) : null;
     if (!rawDistro || !VALID_DISTROS.has(rawDistro)) {
         throw new Error('Profile contains an unsupported or missing "distro" field.');
     }
@@ -167,18 +167,19 @@ export function parseShareSearchParams(search: string): TuxMateProfile | null {
     const distroParam = params.get('distro') ?? params.get('d');
     const appsParam = params.get('apps') ?? params.get('a');
 
-    if (!distroParam && !appsParam) return null;
+    if (distroParam === null && appsParam === null) return null;
 
-    const distro: DistroId =
-        distroParam && VALID_DISTROS.has(distroParam as DistroId)
-            ? (distroParam as DistroId)
-            : 'ubuntu';
+    const normalizedDistro = distroParam !== null ? distroParam.trim().toLowerCase() : null;
+    if (normalizedDistro !== null && !VALID_DISTROS.has(normalizedDistro as DistroId)) {
+        return null;
+    }
 
+    const distro: DistroId = (normalizedDistro as DistroId | null) ?? 'ubuntu';
     const rawIds = appsParam ? appsParam.split(',').map((s) => s.trim()).filter(Boolean) : [];
     const helperParam = params.get('helper');
     const useFlatpakFallback = params.get('flatpak') === '1' ? true : undefined;
 
-    return createProfile({
+    const profile = createProfile({
         distro,
         selectedApps: rawIds,
         aurHelper: helperParam === 'paru' ? 'paru' : helperParam === 'yay' ? 'yay' : undefined,
@@ -186,4 +187,11 @@ export function parseShareSearchParams(search: string): TuxMateProfile | null {
         hasRpmFusionInstalled: params.get('rpmfReady') === '1' ? true : undefined,
         useFlatpakFallback,
     });
+
+    // Reject unrelated ?a=... query params that do not resolve to any real app
+    if (normalizedDistro === null && profile.apps.length === 0) {
+        return null;
+    }
+
+    return profile;
 }
