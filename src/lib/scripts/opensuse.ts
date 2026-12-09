@@ -2,7 +2,17 @@ import { generateAsciiHeader, generateSharedUtils, escapeShellString, type Packa
 
 export function generateOpenSUSEScript(packages: PackageInfo[], totalCount = packages.length): string {
     return generateAsciiHeader('openSUSE', totalCount) + generateSharedUtils('opensuse', totalCount) + `
-is_installed() { rpm -q "$1" &>/dev/null; }
+is_installed() { rpm -q --whatprovides "$1" &>/dev/null; }
+
+zypper_install() {
+    local pkg=$1 rc=0
+    sudo zypper --non-interactive install --auto-agree-with-licenses "$pkg" </dev/null || rc=$?
+    case "$rc" in
+        0|102|103) return 0 ;;
+        106) is_installed "$pkg" ;;
+        *) return "$rc" ;;
+    esac
+}
 
 install_pkg() {
     local name=$1 pkg=$2
@@ -16,7 +26,7 @@ install_pkg() {
 
     local start=$(date +%s)
 
-    with_retry sudo zypper --non-interactive install --auto-agree-with-licenses "$pkg" &
+    with_retry zypper_install "$pkg" &
     local pid=$!
 
     if animate_progress "$name" $pid; then
@@ -36,9 +46,7 @@ install_pkg() {
 [ "$EUID" -eq 0 ] && { error "Do not run as root."; exit 1; }
 command -v zypper &>/dev/null || { error "zypper not found"; exit 1; }
 
-info "Caching sudo credentials..."
-sudo -v || exit 1
-while true; do sudo -n true; sleep 60; kill -0 "$$" || exit; done 2>/dev/null &
+start_sudo_keepalive
 
 if [ -f /run/zypp.pid ]; then
     wait_for_lock /run/zypp.pid
@@ -60,7 +68,7 @@ echo >&3
 info "Installing $TOTAL packages"
 echo >&3
 
-${packages.map(({ app, pkg }) => `install_pkg "${escapeShellString(app.name)}" "${pkg}"`).join('\n')}
+${packages.map(({ app, pkg }) => `install_pkg "${escapeShellString(app.name)}" "${escapeShellString(pkg)}"`).join('\n')}
 
 print_summary
 `;

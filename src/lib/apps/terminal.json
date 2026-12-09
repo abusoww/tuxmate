@@ -216,7 +216,7 @@
       "fedora": "nushell",
       "opensuse": "nushell",
       "nix": "nushell",
-      "snap": "nushell",
+      "snap": "nushell --classic",
       "homebrew": "nushell"
     },
     "unavailableReason": "Install via `cargo install nu` or see [nushell.sh](https://www.nushell.sh/book/installation.html).",

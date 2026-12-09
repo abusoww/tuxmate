@@ -73,7 +73,7 @@
       "ubuntu": "docker.io",
       "debian": "docker.io",
       "arch": "docker",
-      "fedora": "docker",
+      "fedora": "moby-engine",
       "opensuse": "docker",
       "nix": "docker",
       "snap": "docker",
@@ -156,7 +156,7 @@
     "targets": {
       "arch": "kubectl",
       "fedora": "kubernetes-client",
-      "opensuse": "kubectl",
+      "opensuse": "kubernetes-client",
       "nix": "kubectl",
       "snap": "kubectl --classic",
       "homebrew": "kubernetes-cli"

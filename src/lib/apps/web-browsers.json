@@ -318,8 +318,7 @@
     "targets": {
       "arch": "floorp-bin",
       "flatpak": "one.ablaze.floorp",
-      "homebrew": "--cask floorp",
-      "nix": "floorp-bin"
+      "homebrew": "--cask floorp"
     },
     "unavailableReason": "Not in most official repos. Use [Flatpak](https://flathub.org/en/apps/one.ablaze.floorp) or see [floorp.app](https://floorp.app/download) for installation instructions",
     "icon": {

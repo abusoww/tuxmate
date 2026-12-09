@@ -27,7 +27,7 @@ TuxMate generates cross-distro Linux package install commands and shell scripts 
 
 | Path | Responsibility |
 | :--- | :--- |
-| `src/lib/apps/*.json` | Category-partitioned application catalog (16 category JSON files). |
+| `src/lib/apps/*.json` | Category-partitioned application catalog (270 apps across 17 category JSON files). |
 | `src/lib/data.ts` | `DistroId` definitions, `AppData` types, icon URL resolver, and availability predicates. |
 | `src/lib/generateInstallScript.ts` | Entry point for both `generateInstallScript()` (full Bash/Nix output) and `generateCommandline()` (one-liner output). Do not duplicate command-building logic in hooks or components. |
 | `src/lib/scripts/*.ts` | Per-ecosystem script generators (`ubuntu`, `debian`, `arch`, `fedora`, `opensuse`, `nix`, `flatpak`, `snap`, `homebrew`) and `shared.ts` POSIX/Bash helpers. |
@@ -37,7 +37,7 @@ TuxMate generates cross-distro Linux package install commands and shell scripts 
 | `src/lib/fedora-rpmfusion.json` | Fedora package names requiring RPM Fusion (`free` or `nonfree`). |
 | `src/lib/nix-unfree.json` | Nixpkgs attribute names marked `meta.unfree = true`. |
 | `src/lib/verified-flatpaks.json` | Synced Flathub verified application IDs (`npm run sync:flatpaks`). |
-| `src/lib/verified-snaps.json` | Verified Snap Store publisher allowlist. |
+| `src/lib/verified-snaps.json` | Verified Snap Store publisher allowlist (checked against live Snapcraft API by `verify:pkgs`). |
 | `public/icons/` & `src/lib/icon-manifest.json` | Locally bundled distro and application icons synced via `npm run sync:icons`. |
 | `scripts/verify-packages.mts` | Live upstream repository index verifier across all 9 ecosystems. |
 | `scripts/sync-icons.mts` | Deterministic local icon bundler using `@iconify-json/*` sets and verified upstream image URLs. |
@@ -57,11 +57,11 @@ npm run dev
 
 Open `http://localhost:3000`.
 
-To run the production static export via Docker (Nginx on port `80`):
+To run the production static export via Docker (non-root Nginx on container port `8080`):
 
 ```bash
 docker build -t tuxmate:local .
-docker run --rm -p 3000:80 tuxmate:local
+docker run --rm -p 3000:8080 tuxmate:local
 ```
 
 ### Mandatory Pre-PR Verification
@@ -93,7 +93,7 @@ When modifying `src/lib/scripts/*.ts` or `src/lib/generateInstallScript.ts`, tes
 docker run -it --rm ubuntu:latest bash -c "apt-get update && bash"
 
 # Arch Linux
-docker run -it --rm archlinux:latest bash -c "pacman -Sy && bash"
+docker run -it --rm archlinux:latest bash -c "pacman -Syu --noconfirm && bash"
 
 # Fedora
 docker run -it --rm fedora:latest bash -c "dnf makecache && bash"
@@ -155,18 +155,18 @@ Add entries to the matching category file under `src/lib/apps/*.json`:
 
 ### Valid Categories
 
-Every entry's `category` must match one of the 16 defined categories in `src/lib/data.ts`:
+Every entry's `category` must match one of the 17 defined categories in `src/lib/data.ts`:
 
 - `Web Browsers`, `Communication`, `Media`, `Gaming`, `Office`, `Creative`
 - `System`, `File Sharing`, `Security`, `VPN & Network`
 - `Dev: Editors`, `Dev: Languages`, `Dev: Tools`
-- `Terminal`, `CLI Tools`, `AI Tools`
+- `Terminal`, `CLI Tools`, `Ricing`, `AI Tools`
 
 ### Target Resolution & Fallbacks
 
 1. **Native targets first:** Ecosystem targets (`ubuntu`, `debian`, `arch`, `fedora`, `opensuse`, `nix`, `flatpak`, `snap`, `homebrew`) always take priority when present.
 2. **Cross-distro Flatpak fallback:** On Linux distributions (`ubuntu`, `debian`, `arch`, `fedora`, `opensuse`), users can opt into Flatpak fallback in the UI. Any app missing a native target on that distro automatically unlocks if `targets.flatpak` is defined.
-3. **Universal targets (`npm` and `script`):** Used only when an app has no native target (and no active Flatpak fallback) for the selected distro.
+3. **Universal targets (`npm` and `script`):** Applied only on OS ecosystems (`ubuntu`, `debian`, `arch`, `fedora`, `opensuse`, `homebrew`) when an app has no native target (never injected into `flatpak`, `snap`, or `nix`).
    - `npm`: global package name installed via `npm install -g <pkg>`.
    - `script`: official upstream standalone installer using `curl -fsSL https://... | sh` from the vendor's primary domain. Never pipe untrusted third-party scripts or prepend `sudo` before `curl`.
    - When `npm` or `script` is present, include a concise `note` explaining the runtime requirement or fallback behavior.
@@ -202,8 +202,9 @@ TuxMate bundles all distro and application icons locally under `public/icons/` s
 
 ### Shell Script Generation
 
-- Every generated Bash script must begin with `set -euo pipefail`, `umask 077`, and an explicit system `PATH`. Ecosystems installed outside `/usr/bin` (such as Homebrew) must evaluate `shellenv` from known prefixes (`/opt/homebrew`, `/usr/local`, `/home/linuxbrew/.linuxbrew`) before checking `command -v`.
-- Interpolate application display names strictly via `escapeShellString()`.
+- Every generated Bash script must begin with `set -euo pipefail`, `umask 022` (with private `0600` log files created atomically via `mktemp`), and an explicit system `PATH` (`/usr/bin` before `$HOME/.local/bin`). Ecosystems installed outside `/usr/bin` (such as Homebrew) must evaluate `shellenv` from known prefixes (`/opt/homebrew`, `/usr/local`, `/home/linuxbrew/.linuxbrew`) before checking `command -v`.
+- Interpolate application display names and package targets strictly via `escapeShellString()`.
+- Use `start_sudo_keepalive`, `CLEANUP_PATHS`, and `EXIT`/`INT`/`TERM`/`ERR` traps from `src/lib/scripts/shared.ts` instead of raw inline keepalives or standalone `EXIT` traps. Pass `DEBIAN_FRONTEND=noninteractive` inside `sudo env ... </dev/null` on Debian/Ubuntu.
 - Logging helpers in `src/lib/scripts/shared.ts` (`info`, `warn`, `success`, `error`, `skip`) already write formatted output to file descriptor `3` (user TTY) and plain output to stdout/stderr (log file). Do not append redundant `>&3` to calls to those functions.
 - Always emit real `\n` newlines in TypeScript string and template literals; generated scripts are validated with `bash -n` in `src/__tests__/scripts.test.ts`.
 

@@ -89,12 +89,14 @@ describe('Script Generators & Command Engine', () => {
             expect(script).not.toContain('paru');
         });
 
-        it('auto-detects installed AUR helpers and bootstraps -bin package if missing', () => {
+        it('auto-detects installed AUR helpers, registers temp dir in CLEANUP_PATHS, and bootstraps -bin package', () => {
             const scriptWithYay = generateArchScript([officialPkg, aurPkg], 'yay');
             assertValidBashSyntax(scriptWithYay);
             expect(scriptWithYay).toContain('AUR_HELPER="yay"');
             expect(scriptWithYay).toContain('for candidate in paru yay; do');
             expect(scriptWithYay).toContain('https://aur.archlinux.org/${AUR_HELPER}-bin.git');
+            expect(scriptWithYay).toContain('CLEANUP_PATHS+=("$tmp")');
+            expect(scriptWithYay).not.toContain("trap 'rm -rf");
             expect(scriptWithYay).toContain('install_pkg "Mock AUR App" "mock-aur-bin" "$AUR_HELPER"');
 
             const scriptWithParu = generateArchScript([officialPkg, aurPkg], 'paru');
@@ -108,17 +110,19 @@ describe('Script Generators & Command Engine', () => {
     describe('Ubuntu & Debian Generators', () => {
         const pkg: PackageInfo = { app: mockAppOfficial, pkg: 'mock-pkg' };
 
-        it('enables universe/multiverse idempotently on Ubuntu and uses native apt lock timeout', () => {
+        it('passes DEBIAN_FRONTEND through sudo, detaches stdin, and enables universe/multiverse on Ubuntu', () => {
             const script = generateUbuntuScript([pkg]);
             assertValidBashSyntax(script);
+            expect(script).toContain('sudo env DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get -o DPkg::Lock::Timeout=60 "$@" </dev/null');
+            expect(script).toContain('sudo env DEBIAN_FRONTEND=noninteractive dpkg --configure -a </dev/null');
             expect(script).toContain('add-apt-repository -y universe');
             expect(script).toContain('add-apt-repository -y multiverse');
-            expect(script).toContain('DPkg::Lock::Timeout=60');
         });
 
-        it('generates valid Debian script', () => {
+        it('passes DEBIAN_FRONTEND through sudo and detaches stdin on Debian', () => {
             const script = generateDebianScript([pkg]);
             assertValidBashSyntax(script);
+            expect(script).toContain('sudo env DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get -o DPkg::Lock::Timeout=60 "$@" </dev/null');
             expect(script).toContain('install_pkg "Mock Official App" "mock-pkg"');
         });
     });
@@ -151,38 +155,96 @@ describe('Script Generators & Command Engine', () => {
 
     describe('openSUSE, Flatpak, Snap & Homebrew Generators', () => {
         const pkg: PackageInfo = { app: mockAppOfficial, pkg: 'mock-pkg' };
+        const caskPkg: PackageInfo = { app: mockAppOfficial, pkg: '--cask virtualbox' };
 
-        it('generates valid bash across openSUSE, Flatpak, Snap, and Homebrew', () => {
-            assertValidBashSyntax(generateOpenSUSEScript([pkg]));
+        it('generates hardened bash across openSUSE, Flatpak, Snap, and Homebrew', () => {
+            const suseScript = generateOpenSUSEScript([pkg]);
+            assertValidBashSyntax(suseScript);
+            expect(suseScript).toContain('zypper_install()');
+            expect(suseScript).toContain('0|102|103) return 0 ;;');
+            expect(suseScript).toContain('106) is_installed "$pkg" ;;');
+            expect(suseScript).toContain('if [[ "$file" == *.pid ]]; then');
 
             const flatpakScript = generateFlatpakScript([{ app: mockAppOfficial, pkg: 'org.mock.App' }]);
             assertValidBashSyntax(flatpakScript);
-            expect(flatpakScript).toContain('flatpak install flathub -y --noninteractive "$appid"');
-            expect(flatpakScript).toContain('flatpak remotes --columns=name 2>/dev/null | grep -Fxq flathub');
-            expect(flatpakScript).toContain('with_retry sudo flatpak remote-add --if-not-exists flathub');
+            expect(flatpakScript).toContain('flatpak install --user -y --noninteractive flathub "$appid"');
+            expect(flatpakScript).toContain('flatpak remotes --user --columns=name 2>/dev/null | grep -Fxq flathub');
+            expect(flatpakScript).toContain('with_retry flatpak remote-add --user --if-not-exists flathub');
+            expect(flatpakScript).not.toContain('sudo flatpak');
 
-            assertValidBashSyntax(generateSnapScript([{ app: mockAppOfficial, pkg: 'code --classic' }]));
+            const snapScript = generateSnapScript([{ app: mockAppOfficial, pkg: 'code --classic' }]);
+            assertValidBashSyntax(snapScript);
+            expect(snapScript).toContain('snap list "$snap_name" &>/dev/null');
+            expect(snapScript).toContain('sudo snap wait system seed.loaded');
 
-            const brewScript = generateHomebrewScript([pkg]);
-            assertValidBashSyntax(brewScript);
+            const brewFormulaScript = generateHomebrewScript([pkg]);
+            assertValidBashSyntax(brewFormulaScript);
             for (const prefix of ['/opt/homebrew', '/usr/local', '/home/linuxbrew/.linuxbrew']) {
-                expect(brewScript).toContain(`${prefix}/bin/brew`);
+                expect(brewFormulaScript).toContain(`${prefix}/bin/brew`);
             }
-            expect(brewScript.indexOf('shellenv')).toBeLessThan(brewScript.indexOf('command -v brew'));
+            expect(brewFormulaScript.indexOf('shellenv')).toBeLessThan(brewFormulaScript.indexOf('command -v brew'));
+            expect(brewFormulaScript).not.toContain('    start_sudo_keepalive');
+
+            const brewCaskScript = generateHomebrewScript([caskPkg]);
+            assertValidBashSyntax(brewCaskScript);
+            expect(brewCaskScript).toContain('    start_sudo_keepalive');
         });
     });
 
-    describe('Full Integration: Universal Packages & Commandline Engine', () => {
+    describe('Full Integration: Shared Safety, Universal Packages & Commandline Engine', () => {
         const bashDistros: DistroId[] = ['ubuntu', 'debian', 'arch', 'fedora', 'opensuse', 'flatpak', 'snap', 'homebrew'];
 
-        it('produces valid bash -n scripts when combining native and universal (npm + script) apps', () => {
+        it('enforces umask 022, atomic mktemp log, FD-3 keepalive hygiene, and ERR/EXIT/INT traps across all Bash distros', () => {
             const mixedSelection = new Set(['firefox', 'codex', 'claude-code']);
             for (const distroId of bashDistros) {
                 const script = generateInstallScript({ distroId, selectedAppIds: mixedSelection });
                 assertValidBashSyntax(script);
-                expect(script).toContain('print_summary');
+                expect(script).toContain('umask 022');
+                expect(script).not.toContain('umask 077');
+                expect(script).toContain('LOG=$(mktemp "/tmp/tuxmate-');
+                expect(script).toContain('3>&- &');
+                expect(script).toContain('trap cleanup EXIT');
+                expect(script).toContain('trap on_interrupt INT TERM');
+                expect(script).toContain("trap 'on_error $LINENO' ERR");
                 expect(script).toContain('$HOME/.local/bin');
             }
+        });
+
+        it('injects Flatpak fallback and universal blocks AFTER native installs and BEFORE the final print_summary call', () => {
+            const archMixed = generateInstallScript({
+                distroId: 'arch',
+                selectedAppIds: new Set(['firefox', 'parabolic']),
+                useFlatpakFallback: true,
+            });
+            assertValidBashSyntax(archMixed);
+            const fnDefIdx = archMixed.indexOf('print_summary() {');
+            const sudoIdx = archMixed.indexOf('start_sudo_keepalive\n');
+            const syuIdx = archMixed.indexOf('sudo pacman -Syu --noconfirm');
+            const nativeInstallIdx = archMixed.indexOf('install_pkg "Firefox"');
+            const fallbackInstallIdx = archMixed.indexOf('install_flatpak_fallback "Parabolic"');
+            const finalSummaryIdx = archMixed.indexOf('\nprint_summary\n');
+
+            expect(fnDefIdx).toBeGreaterThan(0);
+            expect(sudoIdx).toBeGreaterThan(fnDefIdx);
+            expect(syuIdx).toBeGreaterThan(sudoIdx);
+            expect(nativeInstallIdx).toBeGreaterThan(syuIdx);
+            expect(fallbackInstallIdx).toBeGreaterThan(nativeInstallIdx);
+            expect(finalSummaryIdx).toBeGreaterThan(fallbackInstallIdx);
+
+            // Native npm must install before universal npm packages like codex
+            const ubuntuNpmMixed = generateInstallScript({
+                distroId: 'ubuntu',
+                selectedAppIds: new Set(['firefox', 'codex', 'ollama']),
+            });
+            assertValidBashSyntax(ubuntuNpmMixed);
+            expect(ubuntuNpmMixed.indexOf('install_pkg "Firefox"')).toBeLessThan(
+                ubuntuNpmMixed.indexOf('npm_global_install "@openai/codex"')
+            );
+            expect(ubuntuNpmMixed.indexOf('https://ollama.com/install.sh')).toBeLessThan(
+                ubuntuNpmMixed.indexOf('\nprint_summary\n')
+            );
+            // Replacer callback must never corrupt $$ inside kill -0 "$$"
+            expect(ubuntuNpmMixed).toContain('kill -0 "$$"');
         });
 
         it('does not leak universal script or npm fallbacks into Flatpak or Snap', () => {
@@ -198,13 +260,13 @@ describe('Script Generators & Command Engine', () => {
             }
         });
 
-        it('caches sudo only for standalone script installers that need root and discovers user npm paths', () => {
+        it('caches sudo only for standalone script installers needing root and handles unwritable npm global prefix', () => {
             const ollamaOnly = generateInstallScript({
                 distroId: 'ubuntu',
                 selectedAppIds: new Set(['ollama']),
             });
             assertValidBashSyntax(ollamaOnly);
-            expect(ollamaOnly).toContain('sudo -v || exit 1');
+            expect(ollamaOnly).toContain('    start_sudo_keepalive');
             expect(ollamaOnly).toContain('https://ollama.com/install.sh');
 
             const claudeOnly = generateInstallScript({
@@ -212,7 +274,7 @@ describe('Script Generators & Command Engine', () => {
                 selectedAppIds: new Set(['claude-code']),
             });
             assertValidBashSyntax(claudeOnly);
-            expect(claudeOnly).not.toContain('sudo -v');
+            expect(claudeOnly).not.toContain('    start_sudo_keepalive');
             expect(claudeOnly).toContain('$HOME/.local/bin');
 
             const codexOnly = generateInstallScript({
@@ -220,19 +282,45 @@ describe('Script Generators & Command Engine', () => {
                 selectedAppIds: new Set(['codex']),
             });
             assertValidBashSyntax(codexOnly);
-            expect(codexOnly).not.toContain('sudo -v');
+            expect(codexOnly).not.toContain('    start_sudo_keepalive');
             expect(codexOnly).toContain('$HOME/.nvm/versions/node');
             expect(codexOnly).toContain('$HOME/.volta/bin');
-            expect(codexOnly).toContain('npm install -g "@openai/codex"');
+            expect(codexOnly).toContain('--prefix "$HOME/.local"');
+            expect(codexOnly).toContain('npm_global_install "@openai/codex"');
+
+            const codexCmd = generateCommandline({
+                distroId: 'ubuntu',
+                selectedAppIds: new Set(['codex']),
+            });
+            expect(codexCmd).toContain('--prefix "$HOME/.local" @openai/codex');
+            assertValidBashSyntax(codexCmd);
         });
 
-        it('produces multi-line NixOS snippets without literal backslash-n sequences', () => {
-            const cmd = generateCommandline({
+        it('produces multi-line NixOS snippets with allowUnfree warnings when unfree apps are selected', () => {
+            const freeCmd = generateCommandline({
                 distroId: 'nix',
                 selectedAppIds: new Set(['firefox', 'codex']),
             });
-            expect(cmd).toContain('environment.systemPackages = with pkgs; [\n  codex\n  firefox\n];');
-            expect(cmd).not.toContain('\\n');
+            expect(freeCmd).toContain('environment.systemPackages = with pkgs; [\n  codex\n  firefox\n];');
+            expect(freeCmd).not.toContain('allowUnfree');
+            expect(freeCmd).not.toContain('\\n');
+
+            const unfreeCmd = generateCommandline({
+                distroId: 'nix',
+                selectedAppIds: new Set(['firefox', 'steam']),
+            });
+            expect(unfreeCmd).toContain('# Unfree: steam');
+            expect(unfreeCmd).toContain('# Requires: nixpkgs.config.allowUnfree = true;');
+            expect(unfreeCmd).toContain('environment.systemPackages = with pkgs; [\n  firefox\n  steam\n];');
+        });
+
+        it('includes apt update on Ubuntu/Debian and --auto-agree-with-licenses on openSUSE one-liners', () => {
+            expect(generateCommandline({ distroId: 'ubuntu', selectedAppIds: new Set(['firefox']) }))
+                .toBe('sudo apt update && sudo apt install -y firefox');
+            expect(generateCommandline({ distroId: 'debian', selectedAppIds: new Set(['firefox']) }))
+                .toBe('sudo apt update && sudo apt install -y firefox-esr');
+            expect(generateCommandline({ distroId: 'opensuse', selectedAppIds: new Set(['steam']) }))
+                .toBe('sudo zypper install -y --auto-agree-with-licenses steam');
         });
 
         it('prepends RPM Fusion setup on Fedora one-liner unless hasRpmFusionInstalled is true', () => {
@@ -286,8 +374,6 @@ describe('Script Generators & Command Engine', () => {
             const linuxDistros: DistroId[] = ['ubuntu', 'debian', 'arch', 'fedora', 'opensuse'];
 
             for (const distroId of linuxDistros) {
-                // Discord is missing natively on ubuntu/debian; Brave is missing on ubuntu/debian/fedora/opensuse;
-                // Parabolic is missing natively on ALL 5 Linux distros and has a Flathub target.
                 const mixed = new Set(['firefox', 'parabolic']);
                 const mixedScript = generateInstallScript({
                     distroId,
@@ -296,7 +382,8 @@ describe('Script Generators & Command Engine', () => {
                 });
                 assertValidBashSyntax(mixedScript);
                 expect(mixedScript).toContain('install_flatpak_fallback');
-                expect(mixedScript).toContain('with_retry sudo flatpak remote-add --if-not-exists flathub');
+                expect(mixedScript).toContain('with_retry flatpak remote-add --user --if-not-exists flathub');
+                expect(mixedScript).toContain('flatpak install --user -y --noninteractive flathub "$appid"');
                 expect(mixedScript).toContain('org.nickvision.tubeconverter');
 
                 const mixedCmd = generateCommandline({
@@ -304,8 +391,8 @@ describe('Script Generators & Command Engine', () => {
                     selectedAppIds: mixed,
                     useFlatpakFallback: true,
                 });
-                expect(mixedCmd).toContain('flatpak remote-add --if-not-exists flathub');
-                expect(mixedCmd).toContain('flatpak install flathub -y org.nickvision.tubeconverter');
+                expect(mixedCmd).toContain('flatpak remote-add --user --if-not-exists flathub');
+                expect(mixedCmd).toContain('flatpak install --user -y flathub org.nickvision.tubeconverter');
 
                 // Fallback-only selection (no native packages)
                 const fallbackOnly = new Set(['parabolic']);
@@ -315,9 +402,21 @@ describe('Script Generators & Command Engine', () => {
                     useFlatpakFallback: true,
                 });
                 assertValidBashSyntax(fallbackOnlyScript);
-                expect(fallbackOnlyScript).toContain('sudo -v');
+                expect(fallbackOnlyScript).toContain('start_sudo_keepalive');
                 expect(fallbackOnlyScript).toContain('org.nickvision.tubeconverter');
+                if (distroId === 'arch') {
+                    expect(fallbackOnlyScript).toContain('wait_for_lock /var/lib/pacman/db.lck');
+                    expect(fallbackOnlyScript).toContain('sudo pacman -Syu --needed --noconfirm flatpak');
+                }
             }
+
+            // Arch fallback-only one-liner uses pacman -Syu
+            const archFallbackOnlyCmd = generateCommandline({
+                distroId: 'arch',
+                selectedAppIds: new Set(['parabolic']),
+                useFlatpakFallback: true,
+            });
+            expect(archFallbackOnlyCmd).toContain('sudo pacman -Syu --needed --noconfirm flatpak');
 
             // Selecting flatpaksupport natively avoids duplicate command -v flatpak bootstrap in one-liner
             const withFlatpakApp = generateCommandline({
@@ -325,9 +424,9 @@ describe('Script Generators & Command Engine', () => {
                 selectedAppIds: new Set(['flatpaksupport', 'discord']),
                 useFlatpakFallback: true,
             });
-            expect(withFlatpakApp).toContain('sudo apt install -y flatpak');
+            expect(withFlatpakApp).toContain('sudo apt update && sudo apt install -y flatpak');
             expect(withFlatpakApp).not.toContain('command -v flatpak');
-            expect(withFlatpakApp).toContain('flatpak install flathub -y com.discordapp.Discord');
+            expect(withFlatpakApp).toContain('flatpak install --user -y flathub com.discordapp.Discord');
         });
     });
 });

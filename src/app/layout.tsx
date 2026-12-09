@@ -28,18 +28,22 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://tuxmate.com"),
+  alternates: {
+    canonical: "/",
+  },
   title: "TuxMate - Linux Bulk App Installer",
-  description: "Generate inspectable cross-distro install commands and shell scripts for 235+ Linux applications across Ubuntu, Debian, Arch, Fedora, openSUSE, NixOS, Flatpak, Snap, and Homebrew.",
+  description: "Generate inspectable cross-distro install commands and shell scripts for 270+ Linux applications across Ubuntu, Debian, Arch, Fedora, openSUSE, NixOS, Flatpak, Snap, and Homebrew.",
   openGraph: {
     title: "TuxMate - Linux Bulk App Installer",
-    description: "Generate inspectable install commands and scripts for 235+ apps across 9 Linux package ecosystems.",
+    description: "Generate inspectable install commands and scripts for 270+ apps across 9 Linux package ecosystems.",
     type: "website",
-    url: "https://tuxmate.abusov.com",
+    url: "https://tuxmate.com",
   },
   twitter: {
     card: "summary_large_image",
     title: "TuxMate - Linux Bulk App Installer",
-    description: "Generate inspectable install commands and scripts for 235+ apps across 9 Linux package ecosystems.",
+    description: "Generate inspectable install commands and scripts for 270+ apps across 9 Linux package ecosystems.",
   },
 };
 

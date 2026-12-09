@@ -5,7 +5,7 @@ export function generateSnapScript(packages: PackageInfo[], totalCount = package
 is_installed() {
     local snap_name
     snap_name=$(echo "$1" | awk '{print $1}')
-    snap list 2>/dev/null | grep -q "^$snap_name "
+    snap list "$snap_name" &>/dev/null
 }
 
 install_pkg() {
@@ -43,15 +43,15 @@ command -v snap &>/dev/null || {
     exit 1
 }
 
-info "Caching sudo credentials..."
-sudo -v || exit 1
-while true; do sudo -n true; sleep 60; kill -0 "$$" || exit; done 2>/dev/null &
+start_sudo_keepalive
 
 if command -v systemctl &>/dev/null && ! systemctl is-active --quiet snapd; then
     info "Starting snapd..."
-    sudo systemctl enable --now snapd.socket >/dev/null 2>&1
-    sudo systemctl start snapd >/dev/null 2>&1
-    sleep 2
+    if ! sudo systemctl enable --now snapd.socket || ! sudo systemctl start snapd; then
+        error "Failed to start snapd (see $LOG)"
+        exit 1
+    fi
+    sudo snap wait system seed.loaded || true
     printf "\\r\\033[K" >&3
     success "snapd started"
 fi
@@ -60,7 +60,7 @@ echo >&3
 info "Installing $TOTAL packages"
 echo >&3
 
-${packages.map(({ app, pkg }) => `install_pkg "${escapeShellString(app.name)}" "${pkg}"`).join('\n')}
+${packages.map(({ app, pkg }) => `install_pkg "${escapeShellString(app.name)}" "${escapeShellString(pkg)}"`).join('\n')}
 
 print_summary
 `;

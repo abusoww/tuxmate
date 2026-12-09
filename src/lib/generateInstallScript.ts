@@ -1,6 +1,7 @@
 import { distros, FLATPAK_APP_ID, supportsFlatpakFallback, type DistroId } from './data';
 import { isAurPackage } from './aur';
 import { isRpmFusionPackage } from './rpmFusion';
+import { isUnfreePackage } from './nixUnfree';
 import {
     FLATHUB_REPO_URL,
     getSelectedPackages,
@@ -91,7 +92,7 @@ export function generateInstallScript(options: GenerateOptions): string {
     const injectExtras = (script: string) => {
         let result = script;
         if (trailingBlocks) {
-            result = result.replace('\nprint_summary', `\n${trailingBlocks}\nprint_summary`);
+            result = result.replace(/\nprint_summary(?=\n|$)/, () => `\n${trailingBlocks}\nprint_summary`);
         }
         if (flatpakFallbackPkgs.length > 0) {
             result += 'echo >&3\ninfo "Restart session for new Flatpak apps to appear in menu."\n';
@@ -137,8 +138,9 @@ export function generateCommandline(options: GenerateOptions): string {
     const npmPkgs = getUniversalPackages(selectedAppIds, 'npm', distroId);
     const scriptPkgs = getUniversalPackages(selectedAppIds, 'script', distroId);
 
+    const npmTargetStr = npmPkgs.map(p => p.pkg).join(' ');
     const extrasStr = npmPkgs.length > 0
-        ? `npm install -g ${npmPkgs.map(p => p.pkg).join(' ')}`
+        ? `([ -w "$(npm prefix -g 2>/dev/null)" ] && npm install -g ${npmTargetStr} || npm install -g --prefix "$HOME/.local" ${npmTargetStr})`
         : '';
 
     const appendPart = (base: string, part: string) => {
@@ -153,8 +155,12 @@ export function generateCommandline(options: GenerateOptions): string {
 
     if (distroId === 'nix') {
         const sortedPkgs = packages.map(p => p.pkg.trim()).filter(Boolean).sort();
+        const unfreePkgs = sortedPkgs.filter(pkg => isUnfreePackage(pkg));
+        const unfreeHeader = unfreePkgs.length > 0
+            ? `# Unfree: ${unfreePkgs.join(', ')}\n# Requires: nixpkgs.config.allowUnfree = true;\n\n`
+            : '';
         let combined = sortedPkgs.length > 0
-            ? `environment.systemPackages = with pkgs; [\n${sortedPkgs.map(p => `  ${p}`).join('\n')}\n];`
+            ? `${unfreeHeader}environment.systemPackages = with pkgs; [\n${sortedPkgs.map(p => `  ${p}`).join('\n')}\n];`
             : '';
         if (extrasStr) {
             combined += `${combined ? '\n' : ''}# Global npm packages:\n# ${extrasStr}`;
@@ -219,8 +225,8 @@ export function generateCommandline(options: GenerateOptions): string {
         const installsFlatpakNatively = pkgNames.includes('flatpak');
         const ensureFlatpak = installsFlatpakNatively
             ? ''
-            : `(command -v flatpak >/dev/null 2>&1 || (${getNativeFlatpakInstallCmd(distroId)})) && `;
-        flatpakCmd = `${ensureFlatpak}flatpak remote-add --if-not-exists flathub ${FLATHUB_REPO_URL} && flatpak install flathub -y ${fpIds}`;
+            : `(command -v flatpak >/dev/null 2>&1 || (${getNativeFlatpakInstallCmd(distroId, pkgNames.length === 0)})) && `;
+        flatpakCmd = `${ensureFlatpak}flatpak remote-add --user --if-not-exists flathub ${FLATHUB_REPO_URL} && flatpak install --user -y flathub ${fpIds}`;
     }
 
     const scriptsStr = scriptPkgs.length > 0 ? scriptPkgs.map(p => p.pkg).join(' && ') : '';

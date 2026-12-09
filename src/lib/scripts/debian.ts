@@ -2,7 +2,9 @@ import { generateAsciiHeader, generateSharedUtils, escapeShellString, type Packa
 
 export function generateDebianScript(packages: PackageInfo[], totalCount = packages.length): string {
     return generateAsciiHeader('Debian', totalCount) + generateSharedUtils('debian', totalCount) + `
-export DEBIAN_FRONTEND=noninteractive
+apt_noninteractive() {
+    sudo env DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get -o DPkg::Lock::Timeout=60 "$@" </dev/null
+}
 
 is_installed() { dpkg -l "$1" 2>/dev/null | grep -q "^ii"; }
 
@@ -18,7 +20,7 @@ install_pkg() {
 
     local start=$(date +%s)
 
-    with_retry sudo apt-get -o DPkg::Lock::Timeout=60 install -y "$pkg" &
+    with_retry apt_noninteractive install -y "$pkg" &
     local pid=$!
 
     if animate_progress "$name" $pid; then
@@ -30,8 +32,8 @@ install_pkg() {
         printf "\\r\\033[K" >&3
         if tail -n 50 "$LOG" | grep -q "unmet dependencies"; then
             warn "Fixing dependencies for $name..."
-            if sudo apt-get -o DPkg::Lock::Timeout=60 --fix-broken install -y >/dev/null 2>&1; then
-                sudo apt-get -o DPkg::Lock::Timeout=60 install -y "$pkg" &
+            if apt_noninteractive --fix-broken install -y; then
+                apt_noninteractive install -y "$pkg" &
                 if animate_progress "$name (retry)" $!; then
                     local elapsed=$(($(date +%s) - start))
                     success "$name" "\${elapsed}s, deps fixed"
@@ -49,14 +51,12 @@ install_pkg() {
 
 [ "$EUID" -eq 0 ] && { error "Do not run as root."; exit 1; }
 
-info "Caching sudo credentials..."
-sudo -v || exit 1
-while true; do sudo -n true; sleep 60; kill -0 "$$" || exit; done 2>/dev/null &
+start_sudo_keepalive
 
-sudo dpkg --configure -a >/dev/null 2>&1 || true
+sudo env DEBIAN_FRONTEND=noninteractive dpkg --configure -a </dev/null || true
 
 info "Updating package lists..."
-with_retry sudo apt-get -o DPkg::Lock::Timeout=60 update -qq &
+with_retry apt_noninteractive update -qq &
 if animate_progress "Updating..." $!; then
     printf "\\r\\033[K" >&3
     success "Updated"
@@ -69,7 +69,7 @@ echo >&3
 info "Installing $TOTAL packages"
 echo >&3
 
-${packages.map(({ app, pkg }) => `install_pkg "${escapeShellString(app.name)}" "${pkg}"`).join('\n')}
+${packages.map(({ app, pkg }) => `install_pkg "${escapeShellString(app.name)}" "${escapeShellString(pkg)}"`).join('\n')}
 
 print_summary
 `;

@@ -1,10 +1,10 @@
 <!-- markdownlint-disable MD041 -->
 
 <div align="center">
-  <h1><a href="https://tuxmate.abusov.com/"><img alt="TuxMate" src="TUXMATE.png" width="600" /></a></h1>
+  <h1><a href="https://tuxmate.com/"><img alt="TuxMate" src="TUXMATE.png" width="600" /></a></h1>
 
 ![Linux](https://img.shields.io/badge/Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black)
-![Website](https://img.shields.io/website?url=https://tuxmate.abusov.com&style=for-the-badge)
+![Website](https://img.shields.io/website?url=https://tuxmate.com&style=for-the-badge)
 ![Maintained](https://img.shields.io/badge/Maintained-Yes-green?style=for-the-badge)
 [![GitHub issues](https://img.shields.io/github/issues/abusoww/tuxmate?color=red&style=for-the-badge)](https://github.com/abusoww/tuxmate/issues)
 [![GitHub stars](https://img.shields.io/github/stars/abusoww/tuxmate?color=green&style=for-the-badge)](https://github.com/abusoww/tuxmate/stargazers)
@@ -15,7 +15,6 @@
 <div align="center">
   <h2>🐧 The only Mate you need for setup</h2>
   <p><strong>TuxMate is a cross-distro install command generator built for real Linux workflows.</strong></p>
-  <p>Choose apps once, generate inspectable commands/scripts for your distro, and run only what you understand.</p>
 </div>
 
 > [!NOTE]
@@ -34,13 +33,13 @@
 
 ## Features
 
-- **9 ecosystems, 235+ verified applications:** Generates commands for `apt` (Ubuntu/Debian), `pacman` + `yay`/`paru` (Arch/AUR), `dnf` + RPM Fusion (Fedora), `zypper` (openSUSE), declarative `configuration.nix` snippets (NixOS), Flatpak, Snap, and Homebrew across 16 categories.
-- **Cross-distro Flatpak fallback:** Optional toggle on Ubuntu, Debian, Arch, Fedora, and openSUSE unlocks Flathub targets for apps missing in official distro repositories and appends Flatpak setup automatically.
-- **Inspectable shell scripts:** Switch between a copyable one-liner and a full Bash script (`set -euo pipefail`, installed-package checks, lock handling, retries with backoff, progress output, and summary logs).
-- **Live upstream verification:** Automated index verifier (`npm run verify:pkgs`) checks Arch `.db` + AUR RPC, Ubuntu/Debian `Packages.gz`, Fedora + RPM Fusion `primary.xml`, openSUSE `primary.xml`, Nixpkgs `packages.json.br`, Flathub, Snapcraft, and Homebrew APIs.
-- **Source & license badges:** Clear pills for `AUR`, Fedora `RPMF`, Nix `UNFREE`, `FLATPAK` fallbacks, and verified Flathub/Snap publishers, paired with distro-specific unavailability tooltips.
-- **Portable setups:** Share selections via URL query parameters (`s`) or export and import validated JSON profiles.
-- **Keyboard-driven & offline-ready:** Vim (`hjkl`)/arrow navigation, `/` search, `[` sidebar toggle, `p` script preview, locally bundled icons, and a service worker for offline use.
+- **9 ecosystems, 270 verified applications:** Generates commands for `apt` (Ubuntu/Debian), `pacman -Syu` + auto-detected `yay`/`paru` (`-bin`) (Arch/AUR), `dnf` + RPM Fusion (Fedora), `zypper` (openSUSE), declarative `configuration.nix` snippets (NixOS), Flatpak (`--user`), Snap, and Homebrew across 17 categories (including dedicated Ricing and AI Tools categories).
+- **Cross-distro Flatpak fallback:** Optional toggle on Ubuntu, Debian, Arch, Fedora, and openSUSE unlocks Flathub targets for apps missing in official distro repositories and configures Flathub automatically.
+- **Hardened, inspectable shell scripts:** Switch between a copyable one-liner and a full Bash script (`set -euo pipefail`, `umask 022`, atomic `mktemp` logs, noninteractive `sudo env DEBIAN_FRONTEND`, lock/PID checks, retries with backoff, cleanup traps, and summary logs).
+- **Live upstream verification:** Automated index verifier (`npm run verify:pkgs`) checks Arch `.db` + AUR RPC, Ubuntu/Debian `Packages.gz`, Fedora + RPM Fusion `primary.xml`, openSUSE `primary.xml`, Nixpkgs `packages.json.br`, Flathub, Snapcraft (`amd64`, default track, confinement, verified publishers), and Homebrew APIs.
+- **Source & license badges:** Clear pills for `AUR`, Fedora `RPMF`, Nix `UNFREE`, `FLATPAK` fallbacks, and live-verified Flathub/Snap publishers, paired with distro-specific unavailability tooltips.
+- **Portable setups:** Share selections via URL query parameters or export and import validated JSON profiles.
+- **Responsive, keyboard-driven & offline-ready:** Dedicated mobile UI with bottom sheets, desktop Vim (`hjkl`)/arrow navigation, `/` search, `[` sidebar toggle, `p` script preview, locally bundled icons, and an offline-first service worker.
 
 ## Screenshots
 
@@ -92,20 +91,20 @@ npm run verify:pkgs   # Live check against all 9 upstream package indexes
 <details>
 <summary><h3>Docker Deployment</h3></summary>
 
-The production image compiles the static export and serves `./out` with Nginx on container port `80`.
+The production image compiles the static export and serves `./out` with non-root Nginx on container port `8080`.
 
 ### Build Locally
 
 ```bash
 docker build -t tuxmate:local .
-docker run --rm -p 3000:80 tuxmate:local
+docker run --rm -p 3000:8080 tuxmate:local
 ```
 
 ### Prebuilt Image (GHCR)
 
 ```bash
 docker pull ghcr.io/abusoww/tuxmate:latest
-docker run --rm -p 3000:80 ghcr.io/abusoww/tuxmate:latest
+docker run --rm -p 3000:8080 ghcr.io/abusoww/tuxmate:latest
 ```
 
 ### Docker Compose
@@ -138,7 +137,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
 ### Completed
 - [x] 9 package ecosystems (Ubuntu, Debian, Arch/AUR, Fedora/RPM Fusion, openSUSE, NixOS, Flatpak, Snap, Homebrew)
 - [x] Cross-distro Flatpak fallback on Linux distributions
-- [x] 235+ verified applications across 16 categories with locally bundled icons
+- [x] 270 verified applications across 17 categories (including Ricing and AI Tools) with locally bundled icons
+- [x] Dedicated mobile interface with bottom sheets and swipe gestures
 - [x] Live upstream repository verifier (`npm run verify:pkgs`)
 - [x] Tabbed one-liner and full `.sh` / `configuration.nix` script inspector
 - [x] AUR helper (`yay`/`paru`), Fedora RPM Fusion, and Nix unfree package handling

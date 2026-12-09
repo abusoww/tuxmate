@@ -12,6 +12,8 @@ const APPS_DIR = path.join(ROOT_DIR, 'src/lib/apps');
 const AUR_FILE = path.join(ROOT_DIR, 'src/lib/aur-packages.json');
 const NIX_UNFREE_FILE = path.join(ROOT_DIR, 'src/lib/nix-unfree.json');
 const RPMFUSION_FILE = path.join(ROOT_DIR, 'src/lib/fedora-rpmfusion.json');
+const VERIFIED_SNAPS_FILE = path.join(ROOT_DIR, 'src/lib/verified-snaps.json');
+const SAFE_SNAP_NAME_RE = /^[a-z0-9][a-z0-9-]*$/;
 
 const USER_AGENT = 'tuxmate-verifier/2.0 (+https://github.com/abusoww/tuxmate)';
 const AUR_SUFFIXES = ['-bin', '-git', '-appimage'];
@@ -192,8 +194,14 @@ async function loadDebPackagesIndex(urls: string[]): Promise<Set<string>> {
     return names;
 }
 
-async function loadRpmPrimaryNames(repomdUrls: Array<string | string[]>): Promise<Set<string>> {
+interface RpmPrimaryMetadata {
+    names: Set<string>;
+    provides: Set<string>;
+}
+
+async function loadRpmPrimaryMetadata(repomdUrls: Array<string | string[]>): Promise<RpmPrimaryMetadata> {
     const names = new Set<string>();
+    const provides = new Set<string>();
     await Promise.all(
         repomdUrls.map(async (entry) => {
             const candidates = Array.isArray(entry) ? entry : [entry];
@@ -220,18 +228,24 @@ async function loadRpmPrimaryNames(repomdUrls: Array<string | string[]>): Promis
             }
 
             const pkgNameRegex = /<name>([^<]+)<\/name>/g;
+            const providesBlockRegex = /<rpm:provides>([\s\S]*?)<\/rpm:provides>/g;
             const entryRegex = /<rpm:entry name="([^"()]+)"/g;
 
             let m: RegExpExecArray | null;
             while ((m = pkgNameRegex.exec(content)) !== null) {
-                names.add(m[1]);
-            }
-            while ((m = entryRegex.exec(content)) !== null) {
                 names.add(m[1].trim());
+            }
+            while ((m = providesBlockRegex.exec(content)) !== null) {
+                const block = m[1];
+                entryRegex.lastIndex = 0;
+                let em: RegExpExecArray | null;
+                while ((em = entryRegex.exec(block)) !== null) {
+                    provides.add(em[1].trim());
+                }
             }
         })
     );
-    return names;
+    return { names, provides };
 }
 
 async function verifyArch(apps: AppEntry[], findings: Finding[]): Promise<void> {
@@ -372,12 +386,12 @@ async function verifyFedora(apps: AppEntry[], findings: Finding[]): Promise<void
     const rpmFusionConfig = JSON.parse(await fs.readFile(RPMFUSION_FILE, 'utf8')) as { packages: string[] };
     const rpmFusionAllowlist = new Set(rpmFusionConfig.packages);
 
-    const [officialSet, rpmFusionSet] = await Promise.all([
-        loadRpmPrimaryNames([
+    const [official, rpmFusion] = await Promise.all([
+        loadRpmPrimaryMetadata([
             'https://dl.fedoraproject.org/pub/fedora/linux/releases/44/Everything/x86_64/os/repodata/repomd.xml',
             'https://dl.fedoraproject.org/pub/fedora/linux/updates/44/Everything/x86_64/repodata/repomd.xml',
         ]),
-        loadRpmPrimaryNames([
+        loadRpmPrimaryMetadata([
             [
                 'https://download1.rpmfusion.org/free/fedora/releases/44/Everything/x86_64/os/repodata/repomd.xml',
                 'https://mirror.fcix.net/rpmfusion/free/fedora/releases/44/Everything/x86_64/os/repodata/repomd.xml',
@@ -403,8 +417,8 @@ async function verifyFedora(apps: AppEntry[], findings: Finding[]): Promise<void
 
     for (const app of fedoraApps) {
         const pkg = app.targets.fedora!;
-        const inOfficial = officialSet.has(pkg);
-        const inRpmFusion = rpmFusionSet.has(pkg);
+        const inOfficial = official.names.has(pkg) || official.provides.has(pkg);
+        const inRpmFusion = rpmFusion.names.has(pkg) || rpmFusion.provides.has(pkg);
 
         if (!inOfficial && !inRpmFusion) {
             findings.push({
@@ -429,7 +443,7 @@ async function verifyFedora(apps: AppEntry[], findings: Finding[]): Promise<void
                 target: pkg,
                 reason: 'Requires RPM Fusion but is missing from src/lib/fedora-rpmfusion.json',
             });
-        } else if (inOfficial && rpmFusionAllowlist.has(pkg) && pkg !== 'ffmpeg') {
+        } else if (inOfficial && rpmFusionAllowlist.has(pkg)) {
             findings.push({
                 severity: 'warning',
                 distro: 'fedora',
@@ -459,7 +473,7 @@ async function verifyFedora(apps: AppEntry[], findings: Finding[]): Promise<void
 }
 
 async function verifyOpenSUSE(apps: AppEntry[], findings: Finding[]): Promise<void> {
-    const suseSet = await loadRpmPrimaryNames([
+    const suse = await loadRpmPrimaryMetadata([
         [
             'https://cdn.opensuse.org/tumbleweed/repo/oss/repodata/repomd.xml',
             'https://download.opensuse.org/tumbleweed/repo/oss/repodata/repomd.xml',
@@ -472,7 +486,8 @@ async function verifyOpenSUSE(apps: AppEntry[], findings: Finding[]): Promise<vo
 
     for (const app of apps) {
         const pkg = app.targets.opensuse;
-        if (pkg && !suseSet.has(pkg)) {
+        if (!pkg) continue;
+        if (!suse.names.has(pkg) && !suse.provides.has(pkg)) {
             findings.push({
                 severity: 'error',
                 distro: 'opensuse',
@@ -494,18 +509,15 @@ async function verifyNix(apps: AppEntry[], findings: Finding[]): Promise<void> {
     const nixPackages = data.packages || {};
 
     const unfreeConfig = JSON.parse(await fs.readFile(NIX_UNFREE_FILE, 'utf8')) as { packages: string[] };
-    const unfreeList = unfreeConfig.packages.map((p) => p.toLowerCase());
-    const matchesUnfree = (pkg: string) => {
-        const clean = pkg.trim().toLowerCase();
-        return unfreeList.some((u) => clean === u || clean.includes(u));
-    };
+    const unfreeSet = new Set(unfreeConfig.packages.map((p) => p.trim().toLowerCase()));
+    const matchesUnfree = (pkg: string) => unfreeSet.has(pkg.trim().toLowerCase());
 
-    const usedNixTargets: string[] = [];
+    const usedNixTargets = new Set<string>();
 
     for (const app of apps) {
         const pkg = app.targets.nix;
         if (!pkg) continue;
-        usedNixTargets.push(pkg.toLowerCase());
+        usedNixTargets.add(pkg.trim().toLowerCase());
 
         const entry = nixPackages[pkg];
         if (!entry) {
@@ -547,9 +559,8 @@ async function verifyNix(apps: AppEntry[], findings: Finding[]): Promise<void> {
     }
 
     for (const entry of unfreeConfig.packages) {
-        const low = entry.toLowerCase();
-        const used = usedNixTargets.some((t) => t === low || t.includes(low));
-        if (!used) {
+        const low = entry.trim().toLowerCase();
+        if (!usedNixTargets.has(low)) {
             findings.push({
                 severity: 'warning',
                 distro: 'nix',
@@ -557,7 +568,7 @@ async function verifyNix(apps: AppEntry[], findings: Finding[]): Promise<void> {
                 appName: 'nix-unfree.json',
                 file: 'src/lib/nix-unfree.json',
                 target: entry,
-                reason: 'Unused pattern in src/lib/nix-unfree.json',
+                reason: 'Unused entry in src/lib/nix-unfree.json',
             });
         }
     }
@@ -586,15 +597,38 @@ async function verifyFlatpak(apps: AppEntry[], findings: Finding[]): Promise<voi
 
 async function verifySnap(apps: AppEntry[], findings: Finding[]): Promise<void> {
     const snapApps = apps.filter((a) => a.targets.snap);
+    const verifiedConfig = JSON.parse(await fs.readFile(VERIFIED_SNAPS_FILE, 'utf8')) as { apps: string[] };
+    const verifiedAllowlist = new Set(verifiedConfig.apps);
+    const usedSnapNames = new Set<string>();
+
     await mapConcurrent(snapApps, 5, async (app) => {
         const raw = app.targets.snap!;
         const parts = raw.trim().split(/\s+/);
         const snapName = parts[0];
-        const hasClassicFlag = parts.includes('--classic');
+        const validFormat =
+            SAFE_SNAP_NAME_RE.test(snapName) &&
+            (parts.length === 1 || (parts.length === 2 && parts[1] === '--classic'));
 
-        const res = await fetchWithRetry(`https://api.snapcraft.io/v2/snaps/info/${encodeURIComponent(snapName)}`, {
-            headers: { 'Snap-Device-Series': '16' },
-        });
+        if (!validFormat) {
+            findings.push({
+                severity: 'error',
+                distro: 'snap',
+                appId: app.id,
+                appName: app.name,
+                file: app.file,
+                target: raw,
+                reason: 'Invalid Snap target format (only "<name>" or "<name> --classic" is allowed)',
+            });
+            return;
+        }
+
+        usedSnapNames.add(snapName);
+        const hasClassicFlag = parts.length === 2 && parts[1] === '--classic';
+
+        const res = await fetchWithRetry(
+            `https://api.snapcraft.io/v2/snaps/info/${encodeURIComponent(snapName)}?fields=confinement,publisher`,
+            { headers: { 'Snap-Device-Series': '16' } }
+        );
 
         if (!res.ok) {
             findings.push({
@@ -612,15 +646,25 @@ async function verifySnap(apps: AppEntry[], findings: Finding[]): Promise<void> 
         }
 
         const info = (await res.json()) as {
+            'default-track'?: string | null;
+            snap?: {
+                publisher?: { validation?: string; username?: string };
+            };
             'channel-map'?: Array<{
-                channel?: { risk?: string; architecture?: string };
+                channel?: { risk?: string; architecture?: string; track?: string };
                 confinement?: string;
             }>;
         };
 
+        const defaultTrack = info['default-track'] || 'latest';
         const channels = info['channel-map'] || [];
-        const stableChannels = channels.filter((c) => c.channel?.risk === 'stable');
-        if (stableChannels.length === 0) {
+        const matchingChannels = channels.filter(
+            (c) =>
+                c.channel?.risk === 'stable' &&
+                c.channel?.architecture === 'amd64' &&
+                (c.channel?.track || 'latest') === defaultTrack
+        );
+        if (matchingChannels.length === 0) {
             findings.push({
                 severity: 'error',
                 distro: 'snap',
@@ -628,12 +672,12 @@ async function verifySnap(apps: AppEntry[], findings: Finding[]): Promise<void> 
                 appName: app.name,
                 file: app.file,
                 target: raw,
-                reason: 'No stable channel published in Snap Store',
+                reason: `No amd64 stable channel published on default track '${defaultTrack}' in Snap Store`,
             });
             return;
         }
 
-        const requiresClassic = stableChannels.some((c) => c.confinement === 'classic');
+        const requiresClassic = matchingChannels.some((c) => c.confinement === 'classic');
         if (requiresClassic && !hasClassicFlag) {
             findings.push({
                 severity: 'error',
@@ -644,8 +688,55 @@ async function verifySnap(apps: AppEntry[], findings: Finding[]): Promise<void> 
                 target: raw,
                 reason: 'Snap uses classic confinement; target must include --classic',
             });
+        } else if (!requiresClassic && hasClassicFlag) {
+            findings.push({
+                severity: 'warning',
+                distro: 'snap',
+                appId: app.id,
+                appName: app.name,
+                file: app.file,
+                target: raw,
+                reason: 'Snap uses strict confinement; remove unnecessary --classic flag',
+            });
+        }
+
+        const isApiVerified = info.snap?.publisher?.validation === 'verified';
+        if (verifiedAllowlist.has(snapName) && !isApiVerified) {
+            findings.push({
+                severity: 'error',
+                distro: 'snap',
+                appId: app.id,
+                appName: app.name,
+                file: 'src/lib/verified-snaps.json',
+                target: snapName,
+                reason: `Listed in verified-snaps.json but publisher validation is '${info.snap?.publisher?.validation ?? 'unknown'}'`,
+            });
+        } else if (!verifiedAllowlist.has(snapName) && isApiVerified) {
+            findings.push({
+                severity: 'warning',
+                distro: 'snap',
+                appId: app.id,
+                appName: app.name,
+                file: 'src/lib/verified-snaps.json',
+                target: snapName,
+                reason: 'Officially verified publisher on Snap Store; add to src/lib/verified-snaps.json',
+            });
         }
     });
+
+    for (const entry of verifiedConfig.apps) {
+        if (!usedSnapNames.has(entry)) {
+            findings.push({
+                severity: 'warning',
+                distro: 'snap',
+                appId: '_metadata',
+                appName: 'verified-snaps.json',
+                file: 'src/lib/verified-snaps.json',
+                target: entry,
+                reason: 'Unused entry in src/lib/verified-snaps.json',
+            });
+        }
+    }
 }
 
 async function verifyHomebrew(apps: AppEntry[], findings: Finding[]): Promise<void> {

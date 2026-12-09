@@ -34,7 +34,7 @@ interface MobileViewProps {
     onExportProfile: () => void;
     onImportProfile: () => void;
     onSheetOpen: () => void;
-    onNotify: (message: string) => void;
+    onNotify: (message: string, tone?: 'ok' | 'err') => void;
     searchQuery: string;
     onSearchChange: (query: string) => void;
     useFlatpakFallback: boolean;
@@ -259,6 +259,7 @@ export function MobileView({
                 useFlatpakFallback={useFlatpakFallback}
                 hasFlatpakFallbackPackages={hasFlatpakFallbackPackages}
                 flatpakFallbackAppNames={flatpakFallbackAppNames}
+                onNotify={onNotify}
             />
 
             <MobileUnavailableSheet
