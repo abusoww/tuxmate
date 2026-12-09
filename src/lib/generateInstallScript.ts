@@ -1,7 +1,7 @@
 import { distros, FLATPAK_APP_ID, supportsFlatpakFallback, type DistroId } from './data';
 import { isAurPackage } from './aur';
 import { isRpmFusionPackage } from './rpmFusion';
-import { isUnfreePackage } from './nixUnfree';
+import { getPostInstallNotes, generatePostInstallNotesBlock } from './postInstallNotes';
 import {
     FLATHUB_REPO_URL,
     getSelectedPackages,
@@ -18,6 +18,7 @@ import {
     generateFedoraScript,
     generateOpenSUSEScript,
     generateNixConfig,
+    generateNixSnippet,
     generateFlatpakScript,
     generateSnapScript,
     generateHomebrewScript,
@@ -76,6 +77,7 @@ export function generateInstallScript(options: GenerateOptions): string {
 
     const fpScript = generateFlatpakFallbackScript(flatpakFallbackPkgs, distroId, packages.length === 0);
     const trailingBlocks = [fpScript, uScript].filter(Boolean).join('\n');
+    const postInstallNotes = generatePostInstallNotesBlock(getPostInstallNotes(packages, distroId));
 
     if (packages.length === 0) {
         return (
@@ -96,6 +98,10 @@ export function generateInstallScript(options: GenerateOptions): string {
         }
         if (flatpakFallbackPkgs.length > 0) {
             result += 'echo >&3\ninfo "Restart session for new Flatpak apps to appear in menu."\n';
+        }
+        if (postInstallNotes) {
+            if (!result.endsWith('\n')) result += '\n';
+            result += postInstallNotes;
         }
         return result;
     };
@@ -154,19 +160,12 @@ export function generateCommandline(options: GenerateOptions): string {
     }
 
     if (distroId === 'nix') {
-        const sortedPkgs = packages.map(p => p.pkg.trim()).filter(Boolean).sort();
-        const unfreePkgs = sortedPkgs.filter(pkg => isUnfreePackage(pkg));
-        const unfreeHeader = unfreePkgs.length > 0
-            ? `# Unfree: ${unfreePkgs.join(', ')}\n# Requires: nixpkgs.config.allowUnfree = true;\n\n`
-            : '';
-        let combined = sortedPkgs.length > 0
-            ? `${unfreeHeader}environment.systemPackages = with pkgs; [\n${sortedPkgs.map(p => `  ${p}`).join('\n')}\n];`
-            : '';
+        let combined = generateNixSnippet(packages, '  ');
         if (extrasStr) {
-            combined += `${combined ? '\n' : ''}# Global npm packages:\n# ${extrasStr}`;
+            combined += `${combined ? '\n\n' : ''}# Global npm packages:\n# ${extrasStr}`;
         }
         if (scriptPkgs.length > 0) {
-            combined += `${combined ? '\n' : ''}# Custom install scripts:\n# ${scriptPkgs.map(p => p.pkg).join('\n# ')}`;
+            combined += `${combined ? '\n\n' : ''}# Custom install scripts:\n# ${scriptPkgs.map(p => p.pkg).join('\n# ')}`;
         }
         return combined;
     }
@@ -199,7 +198,7 @@ export function generateCommandline(options: GenerateOptions): string {
             }
             case 'snap': {
                 baseCmd = pkgNames.length === 1
-                    ? `${distro.installPrefix} ${pkgNames[0]}`
+                    ? `${distro.installPrefix ?? 'sudo snap install'} ${pkgNames[0]}`
                     : pkgNames.map(p => `sudo snap install ${p}`).join(' && ');
                 break;
             }
@@ -213,7 +212,7 @@ export function generateCommandline(options: GenerateOptions): string {
                 break;
             }
             default: {
-                baseCmd = `${distro.installPrefix} ${pkgNames.join(' ')}`;
+                baseCmd = `${distro.installPrefix ?? ''} ${pkgNames.join(' ')}`.trim();
                 break;
             }
         }

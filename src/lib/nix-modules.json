@@ -1,0 +1,62 @@
+{
+  "description": "NixOS packages that require a NixOS module option (daemons, setuid wrappers, kernel modules, firewall rules, shell registration, or 32-bit GPU drivers) instead of bare environment.systemPackages.",
+  "modules": {
+    "steam": [
+      "programs.steam.enable = true;"
+    ],
+    "gamemode": [
+      "programs.gamemode.enable = true;"
+    ],
+    "docker": [
+      "virtualisation.docker.enable = true;"
+    ],
+    "podman": [
+      "virtualisation.podman.enable = true;"
+    ],
+    "incus": [
+      "virtualisation.incus.enable = true;"
+    ],
+    "virt-manager": [
+      "programs.virt-manager.enable = true;",
+      "virtualisation.libvirtd.enable = true;"
+    ],
+    "virtualbox": [
+      "virtualisation.virtualbox.host.enable = true;"
+    ],
+    "wireshark": [
+      "programs.wireshark.enable = true;",
+      "programs.wireshark.package = pkgs.wireshark;"
+    ],
+    "tailscale": [
+      "services.tailscale.enable = true;"
+    ],
+    "localsend": [
+      "programs.localsend.enable = true;"
+    ],
+    "ollama": [
+      "services.ollama.enable = true;"
+    ],
+    "flatpak": [
+      "services.flatpak.enable = true;"
+    ],
+    "mullvad-vpn": [
+      "services.mullvad-vpn.enable = true;",
+      "services.mullvad-vpn.package = pkgs.mullvad-vpn;"
+    ],
+    "kdePackages.kdeconnect-kde": [
+      "programs.kdeconnect.enable = true;"
+    ],
+    "firejail": [
+      "programs.firejail.enable = true;"
+    ],
+    "openrgb": [
+      "services.hardware.openrgb.enable = true;"
+    ],
+    "zsh": [
+      "programs.zsh.enable = true;"
+    ],
+    "fish": [
+      "programs.fish.enable = true;"
+    ]
+  }
+}

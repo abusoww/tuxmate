@@ -307,11 +307,12 @@ describe('Script Generators & Command Engine', () => {
 
             const unfreeCmd = generateCommandline({
                 distroId: 'nix',
-                selectedAppIds: new Set(['firefox', 'steam']),
+                selectedAppIds: new Set(['firefox', 'steam', 'spotify']),
             });
-            expect(unfreeCmd).toContain('# Unfree: steam');
+            expect(unfreeCmd).toContain('# Unfree: spotify, steam');
             expect(unfreeCmd).toContain('# Requires: nixpkgs.config.allowUnfree = true;');
-            expect(unfreeCmd).toContain('environment.systemPackages = with pkgs; [\n  firefox\n  steam\n];');
+            expect(unfreeCmd).toContain('programs.steam.enable = true;');
+            expect(unfreeCmd).toContain('environment.systemPackages = with pkgs; [\n  firefox\n  spotify\n];');
         });
 
         it('includes apt update on Ubuntu/Debian and --auto-agree-with-licenses on openSUSE one-liners', () => {
@@ -427,6 +428,64 @@ describe('Script Generators & Command Engine', () => {
             expect(withFlatpakApp).toContain('sudo apt update && sudo apt install -y flatpak');
             expect(withFlatpakApp).not.toContain('command -v flatpak');
             expect(withFlatpakApp).toContain('flatpak install --user -y flathub com.discordapp.Discord');
+        });
+
+        it('emits NixOS module options for daemon/driver packages and omits them from systemPackages', () => {
+            const mixedCmd = generateCommandline({
+                distroId: 'nix',
+                selectedAppIds: new Set(['steam', 'docker', 'virtmanager', 'wireshark', 'firefox']),
+            });
+            expect(mixedCmd).toContain('# Unfree: steam');
+            expect(mixedCmd).toContain('# Requires: nixpkgs.config.allowUnfree = true;');
+            expect(mixedCmd).toContain('programs.steam.enable = true;');
+            expect(mixedCmd).toContain('programs.virt-manager.enable = true;');
+            expect(mixedCmd).toContain('virtualisation.libvirtd.enable = true;');
+            expect(mixedCmd).toContain('virtualisation.docker.enable = true;');
+            expect(mixedCmd).toContain('programs.wireshark.enable = true;');
+            expect(mixedCmd).toContain('programs.wireshark.package = pkgs.wireshark;');
+            expect(mixedCmd).toContain('environment.systemPackages = with pkgs; [\n  firefox\n];');
+
+            // Module-only selection should not emit an empty systemPackages block
+            const modulesOnlyCfg = generateInstallScript({
+                distroId: 'nix',
+                selectedAppIds: new Set(['docker', 'tailscale']),
+            });
+            expect(modulesOnlyCfg).toContain('# https://tuxmate.com');
+            expect(modulesOnlyCfg).toContain('services.tailscale.enable = true;');
+            expect(modulesOnlyCfg).toContain('virtualisation.docker.enable = true;');
+            expect(modulesOnlyCfg).not.toContain('environment.systemPackages');
+        });
+
+        it('prints optional post-install setup hints after print_summary on Linux OS distros only', () => {
+            const ubuntuScript = generateInstallScript({
+                distroId: 'ubuntu',
+                selectedAppIds: new Set(['docker', 'virtmanager', 'ollama']),
+            });
+            assertValidBashSyntax(ubuntuScript);
+            const summaryIdx = ubuntuScript.lastIndexOf('\nprint_summary');
+            const hintIdx = ubuntuScript.indexOf('Optional post-install setup:');
+            expect(hintIdx).toBeGreaterThan(summaryIdx);
+            expect(ubuntuScript).toContain('sudo systemctl enable --now docker');
+            expect(ubuntuScript).toContain('sudo systemctl enable --now libvirtd');
+            // Ollama on Ubuntu uses its official install script which already configures systemd
+            expect(ubuntuScript).not.toContain('sudo systemctl enable --now ollama');
+
+            const archOllamaScript = generateInstallScript({
+                distroId: 'arch',
+                selectedAppIds: new Set(['ollama', 'tailscale']),
+            });
+            assertValidBashSyntax(archOllamaScript);
+            expect(archOllamaScript).toContain('sudo systemctl enable --now ollama');
+            expect(archOllamaScript).toContain('sudo systemctl enable --now tailscaled');
+
+            // Homebrew should not get Linux systemd hints
+            const brewScript = generateInstallScript({
+                distroId: 'homebrew',
+                selectedAppIds: new Set(['docker', 'tailscale']),
+            });
+            assertValidBashSyntax(brewScript);
+            expect(brewScript).not.toContain('Optional post-install setup:');
+            expect(brewScript).not.toContain('systemctl');
         });
     });
 });

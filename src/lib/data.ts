@@ -67,7 +67,7 @@ export interface Distro {
     name: string;
     iconUrl: string;
     color: string;
-    installPrefix: string;
+    installPrefix?: string;
 }
 
 export interface AppData {
@@ -102,8 +102,8 @@ export const distros: Distro[] = [
     { id: 'debian', name: 'Debian', iconUrl: manifestDistros.debian ?? '/icons/distros/debian.svg', color: '#A81D33', installPrefix: 'sudo apt update && sudo apt install -y' },
     { id: 'arch', name: 'Arch', iconUrl: manifestDistros.arch ?? '/icons/distros/arch.svg', color: '#1793D1', installPrefix: 'sudo pacman -Syu --needed --noconfirm' },
     { id: 'fedora', name: 'Fedora', iconUrl: manifestDistros.fedora ?? '/icons/distros/fedora.svg', color: '#51A2DA', installPrefix: 'sudo dnf install -y' },
-    { id: 'opensuse', name: 'OpenSUSE', iconUrl: manifestDistros.opensuse ?? '/icons/distros/opensuse.svg', color: '#73BA25', installPrefix: 'sudo zypper install -y --auto-agree-with-licenses' },
-    { id: 'nix', name: 'Nix', iconUrl: manifestDistros.nix ?? '/icons/distros/nix.svg', color: '#5277C3', installPrefix: 'nix-env -iA nixpkgs.' },
+    { id: 'opensuse', name: 'openSUSE', iconUrl: manifestDistros.opensuse ?? '/icons/distros/opensuse.svg', color: '#73BA25', installPrefix: 'sudo zypper install -y --auto-agree-with-licenses' },
+    { id: 'nix', name: 'Nix', iconUrl: manifestDistros.nix ?? '/icons/distros/nix.svg', color: '#5277C3' },
     { id: 'flatpak', name: 'Flatpak', iconUrl: manifestDistros.flatpak ?? '/icons/distros/flatpak.svg', color: '#4A90D9', installPrefix: 'flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo && flatpak install --user -y flathub' },
     { id: 'snap', name: 'Snap', iconUrl: manifestDistros.snap ?? '/icons/distros/snap.svg', color: '#82BEA0', installPrefix: 'sudo snap install' },
     { id: 'homebrew', name: 'Homebrew', iconUrl: manifestDistros.homebrew ?? '/icons/distros/homebrew.svg', color: '#FBB040', installPrefix: 'brew install' },

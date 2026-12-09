@@ -1,0 +1,33 @@
+{
+  "description": "Optional post-install setup hints printed after installing native Linux packages that require enabling a systemd service or joining a system group.",
+  "notes": {
+    "docker": {
+      "distros": ["ubuntu", "debian", "arch", "fedora", "opensuse"],
+      "note": "Docker: sudo systemctl enable --now docker && sudo usermod -aG docker \"$USER\" (re-login to take effect)"
+    },
+    "virtmanager": {
+      "distros": ["ubuntu", "debian", "arch", "fedora", "opensuse"],
+      "note": "Virt Manager: sudo systemctl enable --now libvirtd && sudo usermod -aG libvirt \"$USER\" (re-login to take effect)"
+    },
+    "tailscale": {
+      "distros": ["ubuntu", "debian", "arch", "fedora", "opensuse"],
+      "note": "Tailscale: sudo systemctl enable --now tailscaled && sudo tailscale up"
+    },
+    "syncthing": {
+      "distros": ["ubuntu", "debian", "arch", "fedora", "opensuse"],
+      "note": "Syncthing: systemctl --user enable --now syncthing"
+    },
+    "ollama": {
+      "distros": ["arch", "fedora", "opensuse"],
+      "note": "Ollama: sudo systemctl enable --now ollama"
+    },
+    "podman": {
+      "distros": ["ubuntu", "debian", "arch", "fedora", "opensuse"],
+      "note": "Podman (optional rootless socket): systemctl --user enable --now podman.socket"
+    },
+    "wireshark": {
+      "distros": ["ubuntu", "debian", "arch", "fedora", "opensuse"],
+      "note": "Wireshark (non-root capture): sudo usermod -aG wireshark \"$USER\" (re-login to take effect)"
+    }
+  }
+}

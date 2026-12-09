@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { distros, apps, categories, getAppsByCategory, isAppAvailable } from '@/lib/data';
 import { isUnfreePackage } from '@/lib/nixUnfree';
+import { NIX_MODULE_MAP } from '@/lib/nixModules';
+import { POST_INSTALL_NOTES } from '@/lib/postInstallNotes';
 
 describe('Data Module', () => {
     describe('distros', () => {
@@ -16,11 +18,16 @@ describe('Data Module', () => {
             expect(distroIds).toContain('snap');
         });
 
-        it('should have valid install prefixes', () => {
+        it('should have valid install prefixes for imperative distros and canonical openSUSE casing', () => {
             distros.forEach(distro => {
-                expect(distro.installPrefix).toBeTruthy();
-                expect(typeof distro.installPrefix).toBe('string');
+                if (distro.id === 'nix') {
+                    expect(distro.installPrefix).toBeUndefined();
+                } else {
+                    expect(distro.installPrefix).toBeTruthy();
+                    expect(typeof distro.installPrefix).toBe('string');
+                }
             });
+            expect(distros.find(d => d.id === 'opensuse')?.name).toBe('openSUSE');
         });
 
         it('should have local icon paths', () => {
@@ -138,6 +145,26 @@ describe('Data Module', () => {
             expect(isUnfreePackage('steam-run')).toBe(false);
             expect(isUnfreePackage('spotify-player')).toBe(false);
             expect(isUnfreePackage('vscode-langservers-extracted')).toBe(false);
+        });
+    });
+
+    describe('NIX_MODULE_MAP & POST_INSTALL_NOTES registries', () => {
+        it('only references Nix targets that exist in the catalog', () => {
+            const catalogNixTargets = new Set(
+                apps.map(a => a.targets.nix?.trim()).filter((v): v is string => Boolean(v))
+            );
+            for (const pkg of Object.keys(NIX_MODULE_MAP)) {
+                expect(catalogNixTargets.has(pkg)).toBe(true);
+                expect(NIX_MODULE_MAP[pkg].length).toBeGreaterThan(0);
+            }
+        });
+
+        it('only references valid catalog app IDs in post-install notes', () => {
+            const catalogIds = new Set(apps.map(a => a.id));
+            for (const appId of Object.keys(POST_INSTALL_NOTES)) {
+                expect(catalogIds.has(appId)).toBe(true);
+                expect(POST_INSTALL_NOTES[appId].note.length).toBeGreaterThan(0);
+            }
         });
     });
 });
