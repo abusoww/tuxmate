@@ -1,0 +1,49 @@
+name: Broken or outdated package
+description: Report a package name that failed to install, was renamed, or was removed upstream
+title: "Broken package: "
+labels: ["broken-package"]
+body:
+  - type: dropdown
+    id: distro
+    attributes:
+      label: Ecosystem / Distro
+      options:
+        - Ubuntu (apt)
+        - Debian (apt)
+        - Arch / AUR (pacman / yay / paru)
+        - Fedora / RPM Fusion (dnf)
+        - openSUSE Tumbleweed (zypper)
+        - Nix / NixOS
+        - Flatpak (Flathub)
+        - Snap (Snapcraft)
+        - Homebrew
+    validations:
+      required: true
+
+  - type: input
+    id: app
+    attributes:
+      label: App name in TuxMate
+      placeholder: e.g. Docker, OBS Studio, Nushell
+    validations:
+      required: true
+
+  - type: dropdown
+    id: method
+    attributes:
+      label: How did you run it?
+      options:
+        - One-liner command
+        - Downloaded .sh script
+        - NixOS configuration.nix snippet
+    validations:
+      required: true
+
+  - type: textarea
+    id: error
+    attributes:
+      label: Terminal error or log excerpt
+      description: Paste the failing command output or relevant lines from /tmp/tuxmate-*.
+      render: shell
+    validations:
+      required: true

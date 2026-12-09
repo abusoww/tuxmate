@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Contribution Guidelines
+    url: https://github.com/abusoww/tuxmate/blob/main/CONTRIBUTING.md
+    about: How to add apps, verify package names, and run local checks before opening a PR.

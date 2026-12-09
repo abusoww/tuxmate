@@ -1,0 +1,47 @@
+name: Verify Packages
+
+on:
+  schedule:
+    - cron: '0 6 * * 0'
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'src/lib/apps/**'
+      - 'src/lib/aur-packages.json'
+      - 'src/lib/fedora-rpmfusion.json'
+      - 'src/lib/nix-unfree.json'
+      - 'src/lib/nix-modules.json'
+      - 'src/lib/verified-flatpaks.json'
+      - 'src/lib/verified-snaps.json'
+      - 'scripts/verify-packages.mts'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-pkgs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-packages:
+    name: Verify 9 Package Ecosystems
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify live upstream package indexes
+        run: npm run verify:pkgs

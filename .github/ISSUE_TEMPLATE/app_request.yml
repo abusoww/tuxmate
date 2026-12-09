@@ -1,0 +1,62 @@
+name: Request an app
+description: Suggest a new application to add to TuxMate
+title: "Add "
+labels: ["app-request"]
+body:
+  - type: input
+    id: app_name
+    attributes:
+      label: Application name
+      placeholder: e.g. Flatseal, Distrobox, Joplin
+    validations:
+      required: true
+
+  - type: input
+    id: homepage
+    attributes:
+      label: Official website or repository URL
+      placeholder: https://...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options:
+        - Web Browsers
+        - Communication
+        - Media
+        - Gaming
+        - Office
+        - Creative
+        - System
+        - File Sharing
+        - Security
+        - VPN & Network
+        - "Dev: Editors"
+        - "Dev: Languages"
+        - "Dev: Tools"
+        - Terminal
+        - CLI Tools
+        - Ricing
+        - AI Tools
+    validations:
+      required: true
+
+  - type: textarea
+    id: packages
+    attributes:
+      label: Known package names (optional)
+      description: Only official distro repos, AUR, RPM Fusion, Nixpkgs, Flathub, Snapcraft, or Homebrew (no PPAs/COPRs).
+      placeholder: |
+        ubuntu: ...
+        arch: ...
+        fedora: ...
+        flatpak: ...
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Why should this app be included? (optional)
+      placeholder: Short description of what the app does and why Linux users install it.
