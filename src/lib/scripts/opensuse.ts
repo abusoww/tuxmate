@@ -2,7 +2,7 @@ import { generateAsciiHeader, generateSharedUtils, escapeShellString, type Packa
 
 export function generateOpenSUSEScript(packages: PackageInfo[], totalCount = packages.length): string {
     return generateAsciiHeader('openSUSE', totalCount) + generateSharedUtils('opensuse', totalCount) + `
-is_installed() { rpm -q "$1" &>/dev/null; }
+is_installed() { rpm -q --whatprovides "$1" &>/dev/null; }
 
 zypper_install() {
     local pkg=$1 rc=0

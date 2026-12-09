@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { distros, apps, categories, getAppsByCategory, isAppAvailable } from '@/lib/data';
+import { isUnfreePackage } from '@/lib/nixUnfree';
 
 describe('Data Module', () => {
     describe('distros', () => {
@@ -126,6 +127,17 @@ describe('Data Module', () => {
             expect(isAppAvailable(claudeCode, 'flatpak')).toBe(false);
             expect(isAppAvailable(claudeCode, 'snap')).toBe(false);
             expect(isAppAvailable(opencode, 'snap')).toBe(true);
+        });
+    });
+
+    describe('isUnfreePackage', () => {
+        it('matches exact unfree Nix attributes case-insensitively without substring false positives', () => {
+            expect(isUnfreePackage('steam')).toBe(true);
+            expect(isUnfreePackage('STEAM')).toBe(true);
+            expect(isUnfreePackage('sublime4')).toBe(true);
+            expect(isUnfreePackage('steam-run')).toBe(false);
+            expect(isUnfreePackage('spotify-player')).toBe(false);
+            expect(isUnfreePackage('vscode-langservers-extracted')).toBe(false);
         });
     });
 });

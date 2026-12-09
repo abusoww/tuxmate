@@ -97,14 +97,34 @@ function renderIconifySvg(def: IconifyDef): string | null {
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${left} ${top} ${width} ${height}" width="${width}" height="${height}">${body}</svg>\n`;
 }
 
-function detectExtension(url: string, contentType: string, buf: Buffer): string | null {
+class IconSecurityError extends Error {
+    constructor(message: string) {
+        super(message);
+        this.name = 'IconSecurityError';
+    }
+}
+
+const UNSAFE_SVG_PATTERNS: Array<{ re: RegExp; label: string }> = [
+    { re: /<script[\s>]/i, label: '<script> tag' },
+    { re: /\bon[a-z]+\s*=/i, label: 'inline event handler attribute' },
+    { re: /javascript\s*:/i, label: 'javascript: URI' },
+    { re: /<(?:foreignObject|iframe|embed|object)[\s>]/i, label: 'embedded active content element' },
+    { re: /<(?:use|image)\b[^>]*(?:href|xlink:href)\s*=\s*["']https?:/i, label: 'external SVG resource reference' },
+];
+
+function detectExtension(contentType: string, buf: Buffer): string | null {
     const ct = contentType.toLowerCase();
     const head = buf.subarray(0, 512).toString('utf8').trimStart();
+    const headLower = head.toLowerCase();
 
-    if (head.startsWith('<!doctype html') || head.startsWith('<html') || head.startsWith('<HTML')) {
+    if (ct.includes('text/html') || headLower.startsWith('<!doctype html') || headLower.startsWith('<html')) {
         return null;
     }
-    if (ct.includes('svg') || head.startsWith('<svg') || (head.startsWith('<?xml') && buf.toString('utf8').includes('<svg'))) {
+    if (
+        headLower.startsWith('<svg') ||
+        (headLower.startsWith('<?xml') && buf.toString('utf8').toLowerCase().includes('<svg')) ||
+        (ct.includes('svg') && buf.toString('utf8').toLowerCase().includes('<svg'))
+    ) {
         return 'svg';
     }
     if (buf.length >= 8 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) {
@@ -123,11 +143,15 @@ function detectExtension(url: string, contentType: string, buf: Buffer): string 
         return 'ico';
     }
 
-    if (ct.includes('png') || url.toLowerCase().endsWith('.png')) return 'png';
-    if (ct.includes('webp') || url.toLowerCase().endsWith('.webp')) return 'webp';
-    if (ct.includes('avif') || url.toLowerCase().endsWith('.avif')) return 'avif';
-    if (ct.includes('jpeg') || ct.includes('jpg')) return 'jpg';
     return null;
+}
+
+function validateSvgSecurity(svgText: string, url: string): void {
+    for (const { re, label } of UNSAFE_SVG_PATTERNS) {
+        if (re.test(svgText)) {
+            throw new IconSecurityError(`Rejected SVG from ${url}: contains ${label}`);
+        }
+    }
 }
 
 function findExistingAppIcon(appId: string): string | null {
@@ -161,16 +185,17 @@ async function fetchUrlIcon(url: string): Promise<{ ext: string; data: Buffer } 
             }
             const buf = Buffer.from(await res.arrayBuffer());
             if (buf.length < 32) return null;
-            const ext = detectExtension(url, res.headers.get('content-type') || '', buf);
+            const ext = detectExtension(res.headers.get('content-type') || '', buf);
             if (!ext) return null;
             if (ext === 'svg') {
-                const text = buf.toString('utf8');
-                if (/<script[\s>]/i.test(text)) {
-                    throw new Error(`Unsafe <script> tag in SVG from ${url}`);
-                }
+                validateSvgSecurity(buf.toString('utf8'), url);
             }
             return { ext, data: buf };
         } catch (err) {
+            if (err instanceof IconSecurityError) {
+                console.error(`  [SEC] ${err.message}`);
+                return null;
+            }
             if (attempt === 3) {
                 console.error(`  [ERR] ${url}: ${err instanceof Error ? err.message : String(err)}`);
                 return null;

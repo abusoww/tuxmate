@@ -20,7 +20,7 @@ fi
 ` : '';
 
     return generateAsciiHeader('Fedora', totalCount) + generateSharedUtils('fedora', totalCount) + `
-is_installed() { rpm -q "$1" &>/dev/null; }
+is_installed() { rpm -q --whatprovides "$1" &>/dev/null; }
 
 install_pkg() {
     local name=$1 pkg=$2
