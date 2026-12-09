@@ -21,6 +21,7 @@ import { HowItWorks, GitHubLink, ContributeLink } from '@/components/header';
 import { DistroSelector, DistroIcon } from '@/components/distro';
 import { CategorySection } from '@/components/app';
 import { CommandFooter, CommandDrawer } from '@/components/command';
+import { ShareSetupModal, SharedSetupModal } from '@/components/share';
 import { Tooltip, LoadingSkeleton } from '@/components/common';
 import { Sidebar } from '@/components/sidebar';
 import { MobileView } from '@/components/mobile';
@@ -72,7 +73,8 @@ export default function Home() {
         applyProfile,
         buildShareUrl,
         exportProfileJson,
-        sharedRestoredCount,
+        sharedSetup,
+        dismissSharedSetup,
         isHydrated,
     } = useLinuxInit();
 
@@ -83,6 +85,7 @@ export default function Home() {
 
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
     const [drawerOpen, setDrawerOpen] = useState(false);
+    const [shareModalOpen, setShareModalOpen] = useState(false);
     const [copied, setCopied] = useState(false);
     const [linkCopied, setLinkCopied] = useState(false);
     const [activeShortcut, setActiveShortcut] = useState<string | null>(null);
@@ -121,13 +124,6 @@ export default function Home() {
         clearToast();
         setDrawerOpen(open);
     }, [clearToast]);
-
-    useEffect(() => {
-        if (sharedRestoredCount !== null && sharedRestoredCount > 0) {
-            // eslint-disable-next-line react-hooks/set-state-in-effect
-            showToast(`Loaded ${sharedRestoredCount} shared package${sharedRestoredCount !== 1 ? 's' : ''}`);
-        }
-    }, [sharedRestoredCount, showToast]);
 
     const pulseShortcut = useCallback((key: string) => {
         setActiveShortcut(key);
@@ -184,19 +180,19 @@ export default function Home() {
         analytics.scriptDownloaded(currentDistro?.name || selectedDistro, selectedCount);
     }, [selectedCount, selectedDistro, selectedApps, selectedHelper, hasYayInstalled, hasRpmFusionInstalled, useFlatpakFallback, currentDistro]);
 
-    const handleShareLink = useCallback(async () => {
+    const handleOpenShareModal = useCallback(() => {
         if (selectedCount === 0) return;
-        const url = buildShareUrl();
-        const ok = await copyToClipboard(url);
-        if (!ok) {
-            showToast('Clipboard blocked. Copy URL from address bar.', 'err');
-            return;
-        }
+        clearToast();
+        setDrawerOpen(false);
+        setShareModalOpen(true);
+    }, [selectedCount, clearToast]);
+
+    const handleShareLinkCopied = useCallback(() => {
         setLinkCopied(true);
         showToast('Shareable setup URL copied to clipboard');
         if (linkCopyTimerRef.current) clearTimeout(linkCopyTimerRef.current);
         linkCopyTimerRef.current = setTimeout(() => setLinkCopied(false), 2500);
-    }, [selectedCount, buildShareUrl, showToast]);
+    }, [showToast]);
 
     const handleExportProfile = useCallback(() => {
         if (selectedCount === 0) return;
@@ -280,7 +276,7 @@ export default function Home() {
                 case 's':
                     if (selectedCount > 0) {
                         pulseShortcut('s');
-                        void handleShareLink();
+                        handleOpenShareModal();
                     }
                     break;
                 case '1':
@@ -297,7 +293,7 @@ export default function Home() {
 
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [selectedCount, clearAll, handleCopy, handleDownload, handleShareLink, hasAurPackages, setSelectedHelper, toggleTheme, theme, pulseShortcut, setPreviewOpen]);
+    }, [selectedCount, clearAll, handleCopy, handleDownload, handleOpenShareModal, hasAurPackages, setSelectedHelper, toggleTheme, theme, pulseShortcut, setPreviewOpen]);
 
     const unfilteredCategoriesWithApps = useMemo(
         () => categories.map(cat => ({ category: cat, apps: getAppsByCategory(cat) })),
@@ -424,7 +420,7 @@ export default function Home() {
                 linkCopied={linkCopied}
                 onCopy={handleCopy}
                 onDownload={handleDownload}
-                onShareLink={handleShareLink}
+                onShareLink={handleOpenShareModal}
                 onExportProfile={handleExportProfile}
                 onImportProfile={handleTriggerImport}
                 onOpenDrawer={() => selectedCount > 0 && setPreviewOpen(true)}
@@ -471,8 +467,7 @@ export default function Home() {
                 linkCopied={linkCopied}
                 onCopy={handleCopy}
                 onDownload={handleDownload}
-                onShareLink={handleShareLink}
-                buildShareUrl={buildShareUrl}
+                onShareLink={handleOpenShareModal}
                 onExportProfile={handleExportProfile}
                 onImportProfile={handleTriggerImport}
                 onSheetOpen={clearToast}
@@ -705,7 +700,7 @@ export default function Home() {
                 linkCopied={linkCopied}
                 onCopyCommand={handleCopy}
                 onDownload={handleDownload}
-                onShareLink={handleShareLink}
+                onShareLink={handleOpenShareModal}
                 onExportProfile={handleExportProfile}
                 onImportProfile={handleTriggerImport}
                 distroColor={distroColor}
@@ -723,6 +718,45 @@ export default function Home() {
                 hasUnfreePackages={hasUnfreePackages}
                 unfreeAppNames={unfreeAppNames}
                 useFlatpakFallback={useFlatpakFallback}
+                hasFlatpakFallbackPackages={hasFlatpakFallbackPackages}
+                flatpakFallbackAppNames={flatpakFallbackAppNames}
+                onNotify={showToast}
+            />
+
+            <ShareSetupModal
+                isOpen={shareModalOpen}
+                onClose={() => setShareModalOpen(false)}
+                distroId={selectedDistro}
+                selectedCount={selectedCount}
+                buildShareUrl={buildShareUrl}
+                onCopied={handleShareLinkCopied}
+                onNotify={showToast}
+            />
+
+            <SharedSetupModal
+                sharedSetup={sharedSetup}
+                onDismiss={dismissSharedSetup}
+                command={generatedCommand}
+                selectedApps={selectedApps}
+                copied={copied}
+                onCopyCommand={handleCopy}
+                onDownload={handleDownload}
+                distroId={selectedDistro}
+                useFlatpakFallback={useFlatpakFallback}
+                isFlatpakFallback={isFlatpakFallback}
+                getPackageName={getPackageName}
+                hasAurPackages={hasAurPackages}
+                aurAppNames={aurAppNames}
+                hasYayInstalled={hasYayInstalled}
+                setHasYayInstalled={setHasYayInstalled}
+                selectedHelper={selectedHelper}
+                setSelectedHelper={setSelectedHelper}
+                hasRpmFusionPackages={hasRpmFusionPackages}
+                rpmFusionAppNames={rpmFusionAppNames}
+                hasRpmFusionInstalled={hasRpmFusionInstalled}
+                setHasRpmFusionInstalled={setHasRpmFusionInstalled}
+                hasUnfreePackages={hasUnfreePackages}
+                unfreeAppNames={unfreeAppNames}
                 hasFlatpakFallbackPackages={hasFlatpakFallbackPackages}
                 flatpakFallbackAppNames={flatpakFallbackAppNames}
                 onNotify={showToast}

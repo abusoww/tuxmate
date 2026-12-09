@@ -7,10 +7,24 @@ import {
     type DistroId,
 } from './data';
 
+export const MAX_SHARE_NOTE_LENGTH = 80;
+
+export function sanitizeShareNote(raw: unknown): string | undefined {
+    if (typeof raw !== 'string') return undefined;
+    const cleaned = raw
+        .replace(/[\u0000-\u001F\u007F]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, MAX_SHARE_NOTE_LENGTH)
+        .trim();
+    return cleaned.length > 0 ? cleaned : undefined;
+}
+
 export interface TuxMateProfile {
     version: 1;
     distro: DistroId;
     apps: string[];
+    note?: string;
     settings?: {
         aurHelper?: 'yay' | 'paru';
         hasAurHelperInstalled?: boolean;
@@ -45,6 +59,7 @@ function filterValidAppsForDistro(
 export function createProfile(input: {
     distro: DistroId;
     selectedApps: Iterable<string>;
+    note?: string;
     aurHelper?: 'yay' | 'paru';
     hasAurHelperInstalled?: boolean;
     hasRpmFusionInstalled?: boolean;
@@ -55,6 +70,7 @@ export function createProfile(input: {
         input.distro,
         Boolean(input.useFlatpakFallback)
     );
+    const note = sanitizeShareNote(input.note);
     const settings: NonNullable<TuxMateProfile['settings']> = {};
 
     if (input.aurHelper === 'yay' || input.aurHelper === 'paru') {
@@ -74,6 +90,7 @@ export function createProfile(input: {
         version: 1,
         distro: input.distro,
         apps: validApps,
+        ...(note ? { note } : {}),
         ...(Object.keys(settings).length > 0 ? { settings } : {}),
     };
 }
@@ -117,6 +134,7 @@ export function parseProfileJson(raw: string): TuxMateProfile {
     return createProfile({
         distro: rawDistro,
         selectedApps: validApps,
+        note: sanitizeShareNote(record.note),
         aurHelper:
             rawSettings.aurHelper === 'paru'
                 ? 'paru'
@@ -155,6 +173,10 @@ export function encodeShareSearchParams(profile: TuxMateProfile): string {
     if (supportsFlatpakFallback(profile.distro) && profile.settings?.useFlatpakFallback) {
         params.set('flatpak', '1');
     }
+    const note = sanitizeShareNote(profile.note);
+    if (note) {
+        params.set('note', note);
+    }
 
     return `?${params.toString().replace(/%2C/gi, ',')}`;
 }
@@ -178,10 +200,12 @@ export function parseShareSearchParams(search: string): TuxMateProfile | null {
     const rawIds = appsParam ? appsParam.split(',').map((s) => s.trim()).filter(Boolean) : [];
     const helperParam = params.get('helper');
     const useFlatpakFallback = params.get('flatpak') === '1' ? true : undefined;
+    const note = sanitizeShareNote(params.get('note') ?? params.get('title') ?? params.get('n'));
 
     const profile = createProfile({
         distro,
         selectedApps: rawIds,
+        note,
         aurHelper: helperParam === 'paru' ? 'paru' : helperParam === 'yay' ? 'yay' : undefined,
         hasAurHelperInstalled: params.get('aurReady') === '1' ? true : undefined,
         hasRpmFusionInstalled: params.get('rpmfReady') === '1' ? true : undefined,

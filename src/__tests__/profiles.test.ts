@@ -86,4 +86,29 @@ describe('Profiles & Shareable Setup URLs', () => {
         expect(decoded?.apps).toEqual(['discord', 'firefox']);
         expect(decoded?.settings?.useFlatpakFallback).toBe(true);
     });
+
+    it('sanitizes, encodes, and decodes optional share notes with length capping and alias support', () => {
+        const longNote = `  My\t\nFedora\u0007  Gaming Setup ${'x'.repeat(100)} `;
+        const profile = createProfile({
+            distro: 'fedora',
+            selectedApps: ['firefox', 'steam'],
+            note: longNote,
+        });
+
+        expect(profile.note).toBeDefined();
+        expect(profile.note!.length).toBeLessThanOrEqual(80);
+        expect(profile.note).toMatch(/^My Fedora Gaming Setup x+$/);
+
+        const query = encodeShareSearchParams(profile);
+        expect(query).toContain('&note=');
+
+        const decoded = parseShareSearchParams(query);
+        expect(decoded?.note).toBe(profile.note);
+
+        const fromAlias = parseShareSearchParams('?distro=arch&apps=firefox&title=Hyprland+rice+deps');
+        expect(fromAlias?.note).toBe('Hyprland rice deps');
+
+        const fromShort = parseShareSearchParams('?d=ubuntu&a=firefox&n=Fresh+laptop');
+        expect(fromShort?.note).toBe('Fresh laptop');
+    });
 });

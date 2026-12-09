@@ -15,7 +15,7 @@ const KEYBINDINGS: ReadonlyArray<[string, string]> = [
     ['p', 'Preview script'],
     ['y', 'Copy command'],
     ['d', 'Download script'],
-    ['s', 'Copy share link'],
+    ['s', 'Share setup'],
     ['c', 'Clear selection'],
     ['1 / 2', 'AUR helper (yay/paru)'],
     ['[', 'Toggle sidebar'],

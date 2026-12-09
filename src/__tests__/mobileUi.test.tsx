@@ -137,7 +137,6 @@ describe('mobile UI components', () => {
                     onCopyCommand={vi.fn()}
                     onDownload={vi.fn()}
                     onShareLink={vi.fn()}
-                    buildShareUrl={() => 'https://tuxmate.abusov.com/?distro=ubuntu&apps=firefox'}
                     onToggleApp={onToggleApp}
                     onClearAll={onClearAll}
                     getPackageName={() => 'firefox'}
@@ -185,7 +184,6 @@ describe('mobile UI components', () => {
             onCopyCommand: vi.fn(),
             onDownload: vi.fn(),
             onShareLink: vi.fn(),
-            buildShareUrl: () => 'https://tuxmate.com/?distro=ubuntu&apps=firefox',
             onToggleApp: vi.fn(),
             onClearAll,
             getPackageName: () => 'firefox',

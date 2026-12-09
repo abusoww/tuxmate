@@ -23,7 +23,6 @@ interface MobileCommandSheetProps {
     onCopyCommand: () => void;
     onDownload: () => void;
     onShareLink: () => void;
-    buildShareUrl: () => string;
     onToggleApp: (appId: string) => void;
     onClearAll: () => void;
     getPackageName: (appId: string) => string | null;
@@ -56,7 +55,6 @@ function MobileCommandSheetContent({
     onCopyCommand,
     onDownload,
     onShareLink,
-    buildShareUrl,
     onToggleApp,
     onClearAll,
     getPackageName,
@@ -124,21 +122,9 @@ function MobileCommandSheetContent({
         }
     };
 
-    const handleNativeShare = async () => {
+    const handleOpenShare = () => {
         if (selectedCount === 0) return;
-        const url = buildShareUrl();
-        if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-            try {
-                await navigator.share({
-                    title: `TuxMate (${currentDistro?.name})`,
-                    text: `Install ${selectedCount} ${selectedCount === 1 ? 'app' : 'apps'} on ${currentDistro?.name}`,
-                    url,
-                });
-                return;
-            } catch (err) {
-                if (err instanceof DOMException && err.name === 'AbortError') return;
-            }
-        }
+        onClose();
         onShareLink();
     };
 
@@ -348,7 +334,7 @@ function MobileCommandSheetContent({
 
                     <button
                         type="button"
-                        onClick={handleNativeShare}
+                        onClick={handleOpenShare}
                         className={`h-10 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-[0.97] transition-all ${
                             linkCopied
                                 ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-400'

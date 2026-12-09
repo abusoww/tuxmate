@@ -213,7 +213,7 @@ export function CommandDrawer({
                                         ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-400'
                                         : 'border-[var(--border-primary)] bg-[var(--bg-secondary)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                                 }`}
-                                title="Copy shareable setup URL"
+                                title="Share setup link"
                             >
                                 {linkCopied ? <Check className="w-3.5 h-3.5 check-draw" /> : <Share2 className="w-3.5 h-3.5" />}
                                 <span className="hidden sm:inline">{linkCopied ? 'Link Copied' : 'Share'}</span>

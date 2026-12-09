@@ -24,6 +24,13 @@ import {
 
 export { isAurPackage, AUR_PATTERNS, KNOWN_AUR_PACKAGES } from '@/lib/aur';
 
+export interface SharedSetupInfo {
+    distro: DistroId;
+    appIds: string[];
+    note?: string;
+    useFlatpakFallback: boolean;
+}
+
 export interface UseLinuxInitReturn {
     selectedDistro: DistroId;
     selectedApps: Set<string>;
@@ -57,9 +64,10 @@ export interface UseLinuxInitReturn {
     hasRpmFusionInstalled: boolean;
     setHasRpmFusionInstalled: (value: boolean) => void;
     applyProfile: (profile: TuxMateProfile) => number;
-    buildShareUrl: () => string;
+    buildShareUrl: (note?: string) => string;
     exportProfileJson: () => string;
-    sharedRestoredCount: number | null;
+    sharedSetup: SharedSetupInfo | null;
+    dismissSharedSetup: () => void;
     isHydrated: boolean;
 }
 
@@ -77,7 +85,7 @@ const LEGACY_KEYS = {
     helper: 'linuxinit_selected_helper',
 };
 
-const SHARE_PARAM_KEYS = ['distro', 'd', 'apps', 'a', 'helper', 'aurReady', 'rpmfReady', 'flatpak'];
+const SHARE_PARAM_KEYS = ['distro', 'd', 'apps', 'a', 'helper', 'aurReady', 'rpmfReady', 'flatpak', 'note', 'title', 'n'];
 
 export function useLinuxInit(): UseLinuxInitReturn {
     const [selectedDistro, setSelectedDistroState] = useState<DistroId>('ubuntu');
@@ -86,7 +94,7 @@ export function useLinuxInit(): UseLinuxInitReturn {
     const [selectedHelper, setSelectedHelper] = useState<'yay' | 'paru'>('yay');
     const [hasRpmFusionInstalled, setHasRpmFusionInstalled] = useState(false);
     const [useFlatpakFallbackState, setUseFlatpakFallbackState] = useState(false);
-    const [sharedRestoredCount, setSharedRestoredCount] = useState<number | null>(null);
+    const [sharedSetup, setSharedSetup] = useState<SharedSetupInfo | null>(null);
     const [hydrated, setHydrated] = useState(false);
     const restoredFromUrlRef = useRef(false);
 
@@ -106,7 +114,14 @@ export function useLinuxInit(): UseLinuxInitReturn {
                 setSelectedHelper(urlProfile.settings?.aurHelper ?? 'yay');
                 setHasYayInstalled(urlProfile.settings?.hasAurHelperInstalled ?? false);
                 setHasRpmFusionInstalled(urlProfile.settings?.hasRpmFusionInstalled ?? false);
-                setSharedRestoredCount(urlProfile.apps.length);
+                if (urlProfile.apps.length > 0) {
+                    setSharedSetup({
+                        distro: urlProfile.distro,
+                        appIds: urlProfile.apps,
+                        note: urlProfile.note,
+                        useFlatpakFallback: urlFallback,
+                    });
+                }
                 restoredFromUrlRef.current = true;
                 setHydrated(true);
                 return;
@@ -402,10 +417,11 @@ export function useLinuxInit(): UseLinuxInitReturn {
         return validApps.length;
     }, []);
 
-    const buildShareUrl = useCallback((): string => {
+    const buildShareUrl = useCallback((note?: string): string => {
         const profile = createProfile({
             distro: selectedDistro,
             selectedApps,
+            note,
             aurHelper: selectedHelper,
             hasAurHelperInstalled: hasYayInstalled,
             hasRpmFusionInstalled,
@@ -415,6 +431,10 @@ export function useLinuxInit(): UseLinuxInitReturn {
         if (typeof window === 'undefined') return query;
         return `${window.location.origin}${window.location.pathname}${query}`;
     }, [selectedDistro, selectedApps, selectedHelper, hasYayInstalled, hasRpmFusionInstalled, useFlatpakFallback]);
+
+    const dismissSharedSetup = useCallback(() => {
+        setSharedSetup(null);
+    }, []);
 
     const exportProfileJson = useCallback((): string => {
         const profile = createProfile({
@@ -483,7 +503,8 @@ export function useLinuxInit(): UseLinuxInitReturn {
         applyProfile,
         buildShareUrl,
         exportProfileJson,
-        sharedRestoredCount,
+        sharedSetup,
+        dismissSharedSetup,
         isHydrated: hydrated,
     };
 }

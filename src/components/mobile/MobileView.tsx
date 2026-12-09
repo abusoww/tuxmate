@@ -30,7 +30,6 @@ interface MobileViewProps {
     onCopy: () => void;
     onDownload: () => void;
     onShareLink: () => void;
-    buildShareUrl: () => string;
     onExportProfile: () => void;
     onImportProfile: () => void;
     onSheetOpen: () => void;
@@ -78,7 +77,6 @@ export function MobileView({
     onCopy,
     onDownload,
     onShareLink,
-    buildShareUrl,
     onExportProfile,
     onImportProfile,
     onSheetOpen,
@@ -240,7 +238,6 @@ export function MobileView({
                 onCopyCommand={onCopy}
                 onDownload={onDownload}
                 onShareLink={onShareLink}
-                buildShareUrl={buildShareUrl}
                 onToggleApp={toggleApp}
                 onClearAll={clearAll}
                 getPackageName={getPackageName}
