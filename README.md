@@ -15,7 +15,6 @@
 <div align="center">
   <h2>🐧 The only Mate you need for setup</h2>
   <p><strong>TuxMate is a cross-distro install command generator built for real Linux workflows.</strong></p>
-  <p>Choose apps once, generate inspectable commands/scripts for your distro, and run only what you understand.</p>
 </div>
 
 > [!NOTE]
