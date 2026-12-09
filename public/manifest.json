@@ -4,8 +4,8 @@
     "description": "Linux bulk app installer - select your apps, get your install script",
     "start_url": "/",
     "display": "standalone",
-    "background_color": "#0a0a0a",
-    "theme_color": "#8B5CF6",
+    "background_color": "#262522",
+    "theme_color": "#262522",
     "orientation": "any",
     "icons": [
         {

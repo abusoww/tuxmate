@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Search, X, PanelLeftOpen, Upload } from 'lucide-react';
+import { Search, X, PanelLeftOpen, Upload, ExternalLink } from 'lucide-react';
 
 import { useLinuxInit } from '@/hooks/useLinuxInit';
 import { useTooltip } from '@/hooks/useTooltip';
@@ -13,6 +13,7 @@ import { categories, distros, getAppsByCategory, supportsFlatpakFallback } from 
 import { generateInstallScript } from '@/lib/generateInstallScript';
 import { parseProfileJson } from '@/lib/profiles';
 import { copyToClipboard } from '@/lib/clipboard';
+import { buildAppRequestUrl } from '@/lib/utils';
 import { analytics } from '@/lib/analytics';
 
 import { ThemeToggle } from '@/components/ui/theme-toggle';
@@ -501,57 +502,41 @@ export default function Home() {
 
             <div className={`hidden md:flex flex-1 flex-col min-w-0 transition-[padding] duration-300 ${sidebarCollapsed ? '' : 'lg:pl-[340px] xl:pl-[364px]'}`}>
                 <header
-                    className={`sticky top-0 z-20 border-b border-[var(--border-primary)]/60 bg-[var(--bg-primary)]/90 backdrop-blur-md px-4 sm:px-6 py-3.5 ${
+                    className={`sticky top-0 z-20 border-b border-[var(--border-primary)]/60 bg-[var(--bg-primary)]/90 backdrop-blur-md px-4 sm:px-6 py-3 ${
                         sidebarCollapsed ? 'block' : 'lg:hidden'
                     }`}
                 >
-                    <div className="max-w-[1680px] mx-auto flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="flex items-center justify-between gap-3">
-                            <div className="flex items-center gap-3">
-                                {sidebarCollapsed && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setSidebarCollapsed(false)}
-                                        className="hidden lg:inline-flex items-center justify-center h-9 w-9 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-all active:scale-95"
-                                        title="Expand sidebar ([)"
-                                        aria-label="Expand sidebar"
-                                    >
-                                        <PanelLeftOpen className="w-4 h-4" />
-                                    </button>
-                                )}
-                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img
-                                    src="/tuxmate.png"
-                                    alt="TuxMate"
-                                    className="w-10 h-10 object-contain shrink-0"
-                                />
-                                <div>
-                                    <span className="text-lg font-extrabold tracking-tight text-[var(--text-primary)] block leading-none">
-                                        TuxMate
-                                    </span>
-                                    <span className="text-[10px] text-[var(--text-muted)] tracking-[0.12em] uppercase mt-1 block leading-none">
-                                        Linux Bulk App Installer
-                                    </span>
-                                </div>
-                            </div>
-
-                            <div className="flex sm:hidden items-center gap-1.5">
+                    <div className="max-w-[1680px] mx-auto flex flex-wrap lg:flex-nowrap items-center justify-between gap-x-3 gap-y-2.5">
+                        <div className="flex items-center gap-3 shrink-0">
+                            {sidebarCollapsed && (
                                 <button
                                     type="button"
-                                    onClick={handleTriggerImport}
-                                    className="inline-flex items-center justify-center w-8 h-8 rounded-lg hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
-                                    title="Import JSON profile"
-                                    aria-label="Import JSON profile"
+                                    onClick={() => setSidebarCollapsed(false)}
+                                    className="hidden lg:inline-flex items-center justify-center h-9 w-9 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-all active:scale-95"
+                                    title="Expand sidebar ([)"
+                                    aria-label="Expand sidebar"
                                 >
-                                    <Upload className="w-4 h-4" />
+                                    <PanelLeftOpen className="w-4 h-4" />
                                 </button>
-                                <HowItWorks onOpen={clearToast} />
-                                <DistroSelector selectedDistro={selectedDistro} onSelect={setSelectedDistro} />
+                            )}
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                                src="/tuxmate.png"
+                                alt="TuxMate"
+                                className="w-9 h-9 xl:w-10 xl:h-10 object-contain shrink-0"
+                            />
+                            <div>
+                                <span className="text-lg font-extrabold tracking-tight text-[var(--text-primary)] block leading-none">
+                                    TuxMate
+                                </span>
+                                <span className="hidden xl:block text-[10px] text-[var(--text-muted)] tracking-[0.12em] uppercase mt-1 leading-none">
+                                    Linux Bulk App Installer
+                                </span>
                             </div>
                         </div>
 
-                        <div className="flex items-center gap-2 flex-1 sm:max-w-sm lg:max-w-md">
-                            <div className="flex-1 flex items-center gap-2.5 px-3.5 h-9 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)]/70 focus-within:border-[var(--accent)] transition-colors">
+                        <div className="order-last lg:order-none w-full lg:w-auto lg:flex-1 lg:max-w-md min-w-0">
+                            <div className="flex items-center gap-2.5 px-3.5 h-9 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)]/70 focus-within:border-[var(--accent)] transition-colors">
                                 <Search className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
                                 <input
                                     ref={headerSearchRef}
@@ -578,14 +563,14 @@ export default function Home() {
                                         <X className="w-3.5 h-3.5" />
                                     </button>
                                 ) : (
-                                    <kbd className="hidden sm:inline text-[10px] text-[var(--text-muted)]/60 border border-[var(--border-primary)] rounded px-1.5 py-px font-mono">
+                                    <kbd className="inline text-[10px] text-[var(--text-muted)]/60 border border-[var(--border-primary)] rounded px-1.5 py-px font-mono">
                                         /
                                     </kbd>
                                 )}
                             </div>
                         </div>
 
-                        <div className="hidden sm:flex items-center gap-2 shrink-0">
+                        <div className="flex items-center gap-1.5 lg:gap-2 shrink-0">
                             {supportsFlatpakFallback(selectedDistro) && flatpakFallbackUnlockCount > 0 && (
                                 <button
                                     type="button"
@@ -624,17 +609,30 @@ export default function Home() {
                 <main className="flex-1 px-4 sm:px-7 lg:px-10 pt-6 lg:pt-8 pb-32">
                     <div className="max-w-[1640px] mx-auto">
                         {allCategoriesWithApps.length === 0 ? (
-                            <div className="py-24 text-center space-y-3 animate-fade-in">
+                            <div className="py-24 text-center space-y-4 animate-fade-in">
                                 <p className="text-base text-[var(--text-secondary)]">
                                     No applications matched <code className="px-2 py-0.5 rounded-md bg-[var(--bg-secondary)] font-mono text-sm">{searchQuery}</code>
                                 </p>
-                                <button
-                                    type="button"
-                                    onClick={() => setSearchQuery('')}
-                                    className="px-4 py-2 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] hover:bg-[var(--bg-hover)] text-sm font-medium text-[var(--text-primary)] transition-all active:scale-95"
-                                >
-                                    Clear search
-                                </button>
+                                <div className="flex flex-wrap items-center justify-center gap-2.5">
+                                    <button
+                                        type="button"
+                                        onClick={() => setSearchQuery('')}
+                                        className="px-4 py-2 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] hover:bg-[var(--bg-hover)] text-sm font-medium text-[var(--text-primary)] transition-all active:scale-95"
+                                    >
+                                        Clear search
+                                    </button>
+                                    {searchQuery.trim() && (
+                                        <a
+                                            href={buildAppRequestUrl(searchQuery)}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-tertiary)] hover:bg-[var(--bg-hover)] text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all active:scale-95"
+                                        >
+                                            <span>Request on GitHub</span>
+                                            <ExternalLink className="w-3.5 h-3.5" />
+                                        </a>
+                                    )}
+                                </div>
                             </div>
                         ) : (
                             <div

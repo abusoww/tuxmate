@@ -41,7 +41,7 @@ const TIPS_AND_WARNINGS: ReadonlyArray<{ tag: string; tone?: 'warn' | 'tip'; bod
         tone: 'tip',
         body: (
             <>
-                One-liners abort on the first error. For larger setups, download <code className={CODE}>.sh</code>: runs with <code className={CODE}>set -euo pipefail</code> and <code className={CODE}>umask 077</code>, skips installed apps, retries failures 3x, logs to <code className={CODE}>/tmp/tuxmate-*.log</code>, and prints a summary on <code className={CODE}>Ctrl+C</code>.
+                One-liners abort on the first error. For larger setups, download <code className={CODE}>.sh</code>: runs with <code className={CODE}>set -euo pipefail</code> and <code className={CODE}>umask 022</code>, skips installed apps, retries failures 3x, logs to a private <code className={CODE}>0600</code> file in <code className={CODE}>/tmp/tuxmate-*</code>, and prints a summary on <code className={CODE}>Ctrl+C</code>.
             </>
         ),
     },
@@ -64,7 +64,7 @@ const TIPS_AND_WARNINGS: ReadonlyArray<{ tag: string; tone?: 'warn' | 'tip'; bod
         tone: 'tip',
         body: (
             <>
-                Fedora <code className={CODE}>RPMF</code> enables RPM Fusion and passes <code className={CODE}>--allowerasing</code> for <code className={CODE}>ffmpeg</code> to replace <code className={CODE}>ffmpeg-free</code>. NixOS <code className={CODE}>UNFREE</code> apps require <code className={CODE}>nixpkgs.config.allowUnfree = true;</code>.
+                Fedora <code className={CODE}>RPMF</code> enables RPM Fusion and passes <code className={CODE}>--allowerasing</code> for <code className={CODE}>ffmpeg</code> to replace <code className={CODE}>ffmpeg-free</code>. NixOS emits native modules (Steam, Docker, Virt Manager, Tailscale, etc.) and flags <code className={CODE}>UNFREE</code> packages requiring <code className={CODE}>nixpkgs.config.allowUnfree = true;</code>.
             </>
         ),
     },

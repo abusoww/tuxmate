@@ -243,4 +243,31 @@ describe('mobile UI components', () => {
         expect(dialog?.innerHTML).not.toContain('animate-fade-out');
         expect(dialog?.innerHTML).not.toContain('animate-sheet-exit');
     });
+
+    it('renders a GitHub app request link when mobile search has no matches', () => {
+        const { getByRole } = render(
+            <MobileAppList
+                groups={[]}
+                activeFilter="all"
+                searchQuery="Distrobox"
+                selectedDistro="ubuntu"
+                selectedApps={new Set()}
+                isAppAvailable={() => true}
+                isFlatpakFallback={() => false}
+                useFlatpakFallback={false}
+                isVerified={() => false}
+                getVerificationSource={() => null}
+                onToggleApp={vi.fn()}
+                onInspectUnavailable={vi.fn()}
+                onClearSearch={vi.fn()}
+                onResetFilter={vi.fn()}
+            />
+        );
+
+        const requestLink = getByRole('link', { name: /Request on GitHub/i });
+        const href = requestLink.getAttribute('href') || '';
+        expect(href).toContain('template=app_request.yml');
+        expect(href).toContain('title=Add+Distrobox');
+        expect(href).toContain('app_name=Distrobox');
+    });
 });

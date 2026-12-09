@@ -1,7 +1,9 @@
 'use client';
 
 import { useMemo } from 'react';
+import { ExternalLink } from 'lucide-react';
 import { type AppData, type Category, type DistroId } from '@/lib/data';
+import { buildAppRequestUrl } from '@/lib/utils';
 import { MOBILE_CATEGORY_META } from './mobileMeta';
 import { MobileAppRow } from './MobileAppRow';
 import type { MobileCategoryFilter } from './MobileHeader';
@@ -74,13 +76,24 @@ export function MobileAppList({
                                 {searchQuery}
                             </code>
                         </p>
-                        <button
-                            type="button"
-                            onClick={onClearSearch}
-                            className="px-4 py-2.5 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] active:bg-[var(--bg-hover)] text-sm font-semibold text-[var(--text-primary)] transition-transform active:scale-95"
-                        >
-                            Clear search
-                        </button>
+                        <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                            <button
+                                type="button"
+                                onClick={onClearSearch}
+                                className="px-4 py-2.5 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] active:bg-[var(--bg-hover)] text-sm font-semibold text-[var(--text-primary)] transition-transform active:scale-95"
+                            >
+                                Clear search
+                            </button>
+                            <a
+                                href={buildAppRequestUrl(searchQuery)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-tertiary)] active:bg-[var(--bg-hover)] text-sm font-semibold text-[var(--text-secondary)] transition-transform active:scale-95"
+                            >
+                                <span>Request on GitHub</span>
+                                <ExternalLink className="w-3.5 h-3.5" />
+                            </a>
+                        </div>
                     </>
                 ) : (
                     <>
