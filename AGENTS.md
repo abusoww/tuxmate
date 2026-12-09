@@ -1,6 +1,6 @@
 # TuxMate Engineering & Agent Guidelines
 
-TuxMate (`https://tuxmate.abusov.com`) is a static Next.js 16 (App Router) + TypeScript cross-distro Linux package command and shell-script generator supporting 9 package ecosystems.
+TuxMate (`https://tuxmate.com`) is a static Next.js 16 (App Router) + TypeScript cross-distro Linux package command and shell-script generator supporting 9 package ecosystems.
 
 ## 1. Maintainer Doctrine & Code Standards
 
@@ -12,7 +12,7 @@ TuxMate (`https://tuxmate.abusov.com`) is a static Next.js 16 (App Router) + Typ
 
 ## 2. Architecture & Single Sources of Truth
 
-- `src/lib/apps/*.json` — Category-partitioned application catalog (210+ apps across 16 categories).
+- `src/lib/apps/*.json` — Category-partitioned application catalog (270 apps across 17 categories).
 - `src/lib/data.ts` — Supported `DistroId` definitions, `AppData` types, and availability predicates.
 - `src/lib/generateInstallScript.ts` — Canonical entry point for both `generateInstallScript()` (full Bash/Nix output) and `generateCommandline()` (one-liner output). Do not duplicate command-building logic in hooks or components.
 - `src/lib/scripts/*.ts` — Per-ecosystem script generators (`ubuntu`, `debian`, `arch`, `fedora`, `opensuse`, `nix`, `flatpak`, `snap`, `homebrew`) and `shared.ts` POSIX/Bash helpers.
@@ -21,7 +21,7 @@ TuxMate (`https://tuxmate.abusov.com`) is a static Next.js 16 (App Router) + Typ
   - `src/lib/fedora-rpmfusion.json` — Fedora targets requiring RPM Fusion (`free` or `nonfree`).
   - `src/lib/nix-unfree.json` — Nixpkgs attributes marked `meta.unfree = true`.
   - `src/lib/verified-flatpaks.json` — Deterministically synced Flathub verified app IDs (`npm run sync:flatpaks`).
-  - `src/lib/verified-snaps.json` — Verified Snap publisher allowlist.
+  - `src/lib/verified-snaps.json` — Verified Snap Store publisher allowlist (checked against live Snapcraft API by `verify:pkgs`).
 - `scripts/verify-packages.mts` — Live upstream repository index verifier across all 9 ecosystems.
 
 ## 3. Strict Package Repository Law
@@ -45,7 +45,7 @@ When an app is unavailable in an ecosystem, omit that key from `targets` and pro
 ## 4. Shell Script Safety Invariants
 
 - All generated Bash scripts start with `set -euo pipefail`, `umask 022` (with private `0600` log files created atomically via `mktemp`), and an explicit system `PATH` (ecosystems outside `/usr/bin` such as Homebrew must evaluate `shellenv` from known prefixes before `command -v`).
-- Interpolate application display names strictly via `escapeShellString()`.
+- Interpolate application display names and package targets strictly via `escapeShellString()`.
 - `info()`, `warn()`, `success()`, `error()`, and `skip()` in `shared.ts` already write formatted output to `>&3` (user TTY) and plain output to stdout/stderr (log file). Do **not** append redundant `>&3` to calls to those functions.
 - Always use real `\n` newlines in TypeScript template/string literals when assembling shell or Nix output; generated scripts are syntax-checked with `bash -n` in `src/__tests__/scripts.test.ts`.
 
