@@ -13,10 +13,29 @@ import { isRpmFusionPackage } from '@/lib/rpmFusion';
 import { type DistroId, type AppData } from '@/lib/data';
 import type { PackageInfo } from '@/lib/scripts/shared';
 
+function hasShellCheck(): boolean {
+    try {
+        execFileSync('shellcheck', ['--version'], { stdio: 'pipe' });
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+const SHELLCHECK_AVAILABLE = hasShellCheck();
+const REQUIRE_SHELLCHECK = process.env.CI === 'true';
+
 function assertValidBashSyntax(script: string) {
     expect(script).not.toContain('\\nprint_summary');
     expect(script).not.toContain('then\\n');
     execFileSync('bash', ['-n'], { input: script, stdio: 'pipe' });
+
+    if (SHELLCHECK_AVAILABLE || REQUIRE_SHELLCHECK) {
+        execFileSync('shellcheck', ['-s', 'bash', '-S', 'error', '-'], {
+            input: script,
+            stdio: 'pipe',
+        });
+    }
 }
 
 const mockAppOfficial: AppData = {

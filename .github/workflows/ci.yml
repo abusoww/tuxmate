@@ -41,6 +41,9 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      - name: Verify ShellCheck availability
+        run: shellcheck --version
+
       - name: Unit tests
         run: npm test
 
