@@ -39,11 +39,20 @@ export const metadata: Metadata = {
     description: "Generate inspectable install commands and scripts for 270+ apps across 9 Linux package ecosystems.",
     type: "website",
     url: "https://tuxmate.com",
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "TuxMate - The missing bulk installer for Linux",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "TuxMate - Linux Bulk App Installer",
     description: "Generate inspectable install commands and scripts for 270+ apps across 9 Linux package ecosystems.",
+    images: ["/og-image.png"],
   },
 };
 
