@@ -92,20 +92,20 @@ npm run verify:pkgs   # Live check against all 9 upstream package indexes
 <details>
 <summary><h3>Docker Deployment</h3></summary>
 
-The production image compiles the static export and serves `./out` with Nginx on container port `80`.
+The production image compiles the static export and serves `./out` with non-root Nginx on container port `8080`.
 
 ### Build Locally
 
 ```bash
 docker build -t tuxmate:local .
-docker run --rm -p 3000:80 tuxmate:local
+docker run --rm -p 3000:8080 tuxmate:local
 ```
 
 ### Prebuilt Image (GHCR)
 
 ```bash
 docker pull ghcr.io/abusoww/tuxmate:latest
-docker run --rm -p 3000:80 ghcr.io/abusoww/tuxmate:latest
+docker run --rm -p 3000:8080 ghcr.io/abusoww/tuxmate:latest
 ```
 
 ### Docker Compose
