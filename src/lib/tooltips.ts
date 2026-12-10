@@ -9,6 +9,7 @@ const DISTRO_PATTERNS: Record<DistroId, RegExp> = {
     fedora: /\b(fedora|copr|rpm\s*fusion|dnf)\b|(?:^|[\s(/])\.rpm\b/i,
     opensuse: /\b(opensuse|suse|zypper)\b/i,
     void: /\b(void(?:\s+linux)?|xbps(?:-install|-query)?)\b/i,
+    chimera: /\b(chimera(?:\s+linux)?|apk|cports)\b/i,
     nix: /\b(nix|nixos|nixpkgs)\b/i,
     flatpak: /\b(flatpak|flathub)\b/i,
     snap: /\b(snap|snapcraft)\b/i,

@@ -12,6 +12,7 @@ const APPS_DIR = path.join(ROOT_DIR, 'src/lib/apps');
 const AUR_FILE = path.join(ROOT_DIR, 'src/lib/aur-packages.json');
 const NIX_UNFREE_FILE = path.join(ROOT_DIR, 'src/lib/nix-unfree.json');
 const RPMFUSION_FILE = path.join(ROOT_DIR, 'src/lib/fedora-rpmfusion.json');
+const CHIMERA_USER_FILE = path.join(ROOT_DIR, 'src/lib/chimera-user.json');
 const VERIFIED_SNAPS_FILE = path.join(ROOT_DIR, 'src/lib/verified-snaps.json');
 const SAFE_SNAP_NAME_RE = /^[a-z0-9][a-z0-9-]*$/;
 
@@ -558,6 +559,120 @@ async function verifyVoid(apps: AppEntry[], findings: Finding[]): Promise<void> 
     }
 }
 
+async function loadChimeraApkIndex(url: string): Promise<Set<string>> {
+    const res = await fetchWithRetry(url, {}, 3, 120_000);
+    if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${url}`);
+    const raw = Buffer.from(await res.arrayBuffer());
+    if (raw.subarray(0, 4).toString('ascii') !== 'ADBd') {
+        throw new Error(`Unexpected Chimera APKINDEX format for ${url}`);
+    }
+    const buf = zlib.inflateRawSync(raw.subarray(4));
+    if (buf.subarray(0, 8).toString('ascii') !== 'ADB.indx') {
+        throw new Error(`Unexpected Chimera ADB schema for ${url}`);
+    }
+
+    const blockBase = 12;
+    const readVal = (val: number): string | null => {
+        const type = val >>> 28;
+        const off = (val & 0x0fffffff) + blockBase;
+        if (type === 0x8) return buf.subarray(off + 1, off + 1 + buf[off]).toString('utf8');
+        if (type === 0x9) return buf.subarray(off + 2, off + 2 + buf.readUInt16LE(off)).toString('utf8');
+        if (type === 0xa) return buf.subarray(off + 4, off + 4 + buf.readUInt32LE(off)).toString('utf8');
+        return null;
+    };
+    const readList = (val: number): number[] => {
+        const type = val >>> 28;
+        const off = (val & 0x0fffffff) + blockBase;
+        if (type !== 0xd && type !== 0xe) return [];
+        const cnt = buf.readUInt32LE(off);
+        const out: number[] = [];
+        for (let i = 1; i < cnt; i++) out.push(buf.readUInt32LE(off + i * 4));
+        return out;
+    };
+
+    const rootFields = readList(buf.readUInt32LE(16));
+    const pkgVals = readList(rootFields[1] ?? 0);
+    const names = new Set<string>();
+    for (const pv of pkgVals) {
+        const fields = readList(pv);
+        const name = fields.length > 0 ? readVal(fields[0]) : null;
+        if (name) names.add(name);
+    }
+    return names;
+}
+
+async function verifyChimera(apps: AppEntry[], findings: Finding[]): Promise<void> {
+    const [mainPkgs, userPkgs] = await Promise.all([
+        loadChimeraApkIndex('https://repo.chimera-linux.org/current/main/x86_64/APKINDEX.tar.gz'),
+        loadChimeraApkIndex('https://repo.chimera-linux.org/current/user/x86_64/APKINDEX.tar.gz'),
+    ]);
+    if (mainPkgs.size < 3000 || userPkgs.size < 1000) {
+        throw new Error(`Chimera APKINDEX parsed unexpectedly small (main=${mainPkgs.size}, user=${userPkgs.size})`);
+    }
+
+    const userConfig = JSON.parse(await fs.readFile(CHIMERA_USER_FILE, 'utf8')) as { packages: string[] };
+    const listedUser = new Set(userConfig.packages);
+    const usedChimeraTargets = new Set<string>();
+
+    for (const app of apps) {
+        const pkg = app.targets.chimera;
+        if (!pkg) continue;
+        usedChimeraTargets.add(pkg);
+
+        const inMain = mainPkgs.has(pkg);
+        const inUser = userPkgs.has(pkg);
+
+        if (!inMain && !inUser) {
+            findings.push({
+                severity: 'error',
+                distro: 'chimera',
+                appId: app.id,
+                appName: app.name,
+                file: app.file,
+                target: pkg,
+                reason: 'Not found in Chimera Linux official main or user repositories',
+            });
+            continue;
+        }
+
+        if (!inMain && inUser && !listedUser.has(pkg)) {
+            findings.push({
+                severity: 'error',
+                distro: 'chimera',
+                appId: app.id,
+                appName: app.name,
+                file: app.file,
+                target: pkg,
+                reason: 'Requires Chimera user repo (chimera-repo-user) but missing from src/lib/chimera-user.json',
+            });
+        } else if (inMain && listedUser.has(pkg)) {
+            findings.push({
+                severity: 'warning',
+                distro: 'chimera',
+                appId: app.id,
+                appName: app.name,
+                file: 'src/lib/chimera-user.json',
+                target: pkg,
+                reason: 'Listed in chimera-user.json but already available in Chimera main repository',
+            });
+        }
+    }
+
+    for (const entry of userConfig.packages) {
+        if (!usedChimeraTargets.has(entry)) {
+            findings.push({
+                severity: 'warning',
+                distro: 'chimera',
+                appId: '_metadata',
+                appName: 'chimera-user.json',
+                file: 'src/lib/chimera-user.json',
+                target: entry,
+                reason: 'Unused entry in src/lib/chimera-user.json',
+            });
+        }
+    }
+}
+
 async function verifyNix(apps: AppEntry[], findings: Finding[]): Promise<void> {
     const raw = await fetchDecompressedText('https://channels.nixos.org/nixos-unstable/packages.json.br', 3, 120_000);
     const data = JSON.parse(raw) as {
@@ -858,6 +973,7 @@ const KNOWN_DISTROS = new Set([
     'fedora',
     'opensuse',
     'void',
+    'chimera',
     'nix',
     'flatpak',
     'snap',
@@ -902,6 +1018,7 @@ async function main() {
     if (shouldRun('fedora')) taskFns.push(() => verifyFedora(apps, findings));
     if (shouldRun('opensuse')) taskFns.push(() => verifyOpenSUSE(apps, findings));
     if (shouldRun('void')) taskFns.push(() => verifyVoid(apps, findings));
+    if (shouldRun('chimera')) taskFns.push(() => verifyChimera(apps, findings));
     if (shouldRun('nix')) taskFns.push(() => verifyNix(apps, findings));
     if (shouldRun('flatpak')) taskFns.push(() => verifyFlatpak(apps, findings));
     if (shouldRun('snap')) taskFns.push(() => verifySnap(apps, findings));

@@ -11,6 +11,7 @@ on:
       - 'src/lib/apps/**'
       - 'src/lib/aur-packages.json'
       - 'src/lib/fedora-rpmfusion.json'
+      - 'src/lib/chimera-user.json'
       - 'src/lib/nix-unfree.json'
       - 'src/lib/nix-modules.json'
       - 'src/lib/verified-flatpaks.json'

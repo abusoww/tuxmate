@@ -1,6 +1,7 @@
 import { distros, FLATPAK_APP_ID, supportsFlatpakFallback, type DistroId } from './data';
 import { isAurPackage } from './aur';
 import { isRpmFusionPackage } from './rpmFusion';
+import { isChimeraUserPackage } from './chimeraUser';
 import { getPostInstallNotes, generatePostInstallNotesBlock } from './postInstallNotes';
 import {
     FLATHUB_REPO_URL,
@@ -18,6 +19,7 @@ import {
     generateFedoraScript,
     generateOpenSUSEScript,
     generateVoidScript,
+    generateChimeraScript,
     generateNixConfig,
     generateNixSnippet,
     generateFlatpakScript,
@@ -114,6 +116,7 @@ export function generateInstallScript(options: GenerateOptions): string {
         case 'fedora': return injectExtras(generateFedoraScript(packages, totalCount));
         case 'opensuse': return injectExtras(generateOpenSUSEScript(packages, totalCount));
         case 'void': return injectExtras(generateVoidScript(packages, totalCount));
+        case 'chimera': return injectExtras(generateChimeraScript(packages, totalCount));
         case 'flatpak': return injectExtras(generateFlatpakScript(packages, totalCount));
         case 'snap': return injectExtras(generateSnapScript(packages, totalCount));
         case 'homebrew': return injectExtras(generateHomebrewScript(packages, totalCount));
@@ -195,6 +198,14 @@ export function generateCommandline(options: GenerateOptions): string {
                 const installCmd = `sudo dnf install ${flags} ${pkgNames.join(' ')}`;
                 baseCmd = hasRpmFusion && !hasRpmFusionInstalled
                     ? `${RPMFUSION_SETUP_CMD} && ${installCmd}`
+                    : installCmd;
+                break;
+            }
+            case 'chimera': {
+                const needsUserRepo = pkgNames.some(p => isChimeraUserPackage(p));
+                const installCmd = `doas apk add ${pkgNames.join(' ')}`;
+                baseCmd = needsUserRepo
+                    ? `doas apk add chimera-repo-user && doas apk update && ${installCmd}`
                     : installCmd;
                 break;
             }

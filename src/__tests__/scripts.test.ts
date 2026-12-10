@@ -6,6 +6,7 @@ import { generateDebianScript } from '@/lib/scripts/debian';
 import { generateFedoraScript } from '@/lib/scripts/fedora';
 import { generateOpenSUSEScript } from '@/lib/scripts/opensuse';
 import { generateVoidScript } from '@/lib/scripts/void';
+import { generateChimeraScript } from '@/lib/scripts/chimera';
 import { generateFlatpakScript } from '@/lib/scripts/flatpak';
 import { generateSnapScript } from '@/lib/scripts/snap';
 import { generateHomebrewScript } from '@/lib/scripts/homebrew';
@@ -201,6 +202,12 @@ describe('Script Generators & Command Engine', () => {
             expect(voidScript).toContain('sudo xbps-install -Sy -u xbps');
             expect(voidScript).toContain('sudo xbps-install -Syu');
             expect(voidScript).toContain('sudo xbps-install -y "$pkg"');
+
+            const chimeraScript = generateChimeraScript([pkg]);
+            assertValidBashSyntax(chimeraScript);
+            expect(chimeraScript).toContain('apk info -e "$1" &>/dev/null');
+            expect(chimeraScript).toContain('ELEVATE="doas"');
+            expect(chimeraScript).toContain('"$ELEVATE" apk add "$pkg"');
         });
     });
 

@@ -69,6 +69,8 @@ export function getNativeFlatpakInstallCmd(distroId: DistroId, syncSystem = true
             return syncSystem
                 ? 'sudo xbps-install -Sy flatpak'
                 : 'sudo xbps-install -y flatpak';
+        case 'chimera':
+            return 'doas apk add flatpak';
         default:
             return 'sudo apt-get install -y flatpak';
     }
@@ -94,11 +96,17 @@ export function generateFlatpakFallbackScript(
                         ? (needsSudoAuth
                             ? 'with_retry sudo xbps-install -Sy flatpak </dev/null'
                             : 'with_retry sudo xbps-install -y flatpak </dev/null')
-                        : 'with_retry sudo zypper --non-interactive install flatpak';
+                        : distroId === 'chimera'
+                            ? 'with_retry "$CHIMERA_ELEVATE" apk add flatpak </dev/null'
+                            : 'with_retry sudo zypper --non-interactive install flatpak';
 
     const ensureSudoLine = needsSudoAuth
-        ? '    [ "$EUID" -eq 0 ] && { error "Do not run as root."; exit 1; }\n    start_sudo_keepalive\n'
-        : '';
+        ? (distroId === 'chimera'
+            ? '    [ "$EUID" -eq 0 ] && { error "Do not run as root."; exit 1; }\n    if command -v doas >/dev/null 2>&1; then CHIMERA_ELEVATE="doas"; doas true </dev/tty >&3 2>&3 || { error "doas authentication failed"; exit 1; }; elif command -v sudo >/dev/null 2>&1; then CHIMERA_ELEVATE="sudo"; start_sudo_keepalive; else error "Neither doas nor sudo found"; exit 1; fi\n'
+            : '    [ "$EUID" -eq 0 ] && { error "Do not run as root."; exit 1; }\n    start_sudo_keepalive\n')
+        : (distroId === 'chimera'
+            ? '    CHIMERA_ELEVATE="${ELEVATE:-doas}"\n'
+            : '');
 
     const installCalls = packages
         .map(({ app, pkg }) => `install_flatpak_fallback "${escapeShellString(app.name)}" "${escapeShellString(pkg)}"`)

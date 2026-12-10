@@ -50,13 +50,14 @@ interface IconifyCollection {
     aliases?: Record<string, { parent: string } & Partial<IconifyIconData>>;
 }
 
-const DISTRO_ICONS: Record<string, IconifyDef> = {
+const DISTRO_ICONS: Record<string, IconDef> = {
     ubuntu: { type: 'iconify', set: 'simple-icons', name: 'ubuntu', color: '#E95420' },
     debian: { type: 'iconify', set: 'simple-icons', name: 'debian', color: '#A81D33' },
     arch: { type: 'iconify', set: 'simple-icons', name: 'archlinux', color: '#1793D1' },
     fedora: { type: 'iconify', set: 'simple-icons', name: 'fedora', color: '#51A2DA' },
     opensuse: { type: 'iconify', set: 'simple-icons', name: 'opensuse', color: '#73BA25' },
     void: { type: 'iconify', set: 'simple-icons', name: 'voidlinux', color: '#478061' },
+    chimera: { type: 'url', url: 'https://raw.githubusercontent.com/chimera-linux/chimera-artwork/master/icons/chimera-logo.svg' },
     nix: { type: 'iconify', set: 'simple-icons', name: 'nixos', color: '#5277C3' },
     flatpak: { type: 'iconify', set: 'simple-icons', name: 'flatpak', color: '#4A90D9' },
     snap: { type: 'iconify', set: 'simple-icons', name: 'snapcraft', color: '#82BEA0' },
@@ -255,15 +256,34 @@ async function main() {
     };
     const failures: string[] = [];
 
-    // 1. Sync all distro icons from local Iconify JSON
+    // 1. Sync all distro icons from local Iconify JSON or official SVG URL
     for (const [distroId, def] of Object.entries(DISTRO_ICONS)) {
-        const svg = renderIconifySvg(def);
-        if (!svg) {
-            failures.push(`distro:${distroId} (${def.set}:${def.name} not found in @iconify-json/${def.set})`);
-            continue;
+        if (def.type === 'iconify') {
+            const svg = renderIconifySvg(def);
+            if (!svg) {
+                failures.push(`distro:${distroId} (${def.set}:${def.name} not found in @iconify-json/${def.set})`);
+                continue;
+            }
+            fs.writeFileSync(path.join(DISTROS_ICONS_DIR, `${distroId}.svg`), svg, 'utf8');
+            manifest.distros[distroId] = `/icons/distros/${distroId}.svg`;
+        } else {
+            const targetFile = path.join(DISTROS_ICONS_DIR, `${distroId}.svg`);
+            const sourceKey = `distro:${distroId}`;
+            const urlUnchanged = prevUrlSources[sourceKey] === def.url || !(sourceKey in prevUrlSources);
+            if (!forceDownload && urlUnchanged && fs.existsSync(targetFile) && fs.statSync(targetFile).size > 0) {
+                manifest.distros[distroId] = `/icons/distros/${distroId}.svg`;
+                manifest.urlSources[sourceKey] = def.url;
+                continue;
+            }
+            const fetched = await fetchUrlIcon(def.url);
+            if (!fetched || fetched.ext !== 'svg') {
+                failures.push(`distro:${distroId} (failed to fetch valid SVG from ${def.url})`);
+                continue;
+            }
+            fs.writeFileSync(targetFile, fetched.data);
+            manifest.distros[distroId] = `/icons/distros/${distroId}.svg`;
+            manifest.urlSources[sourceKey] = def.url;
         }
-        fs.writeFileSync(path.join(DISTROS_ICONS_DIR, `${distroId}.svg`), svg, 'utf8');
-        manifest.distros[distroId] = `/icons/distros/${distroId}.svg`;
     }
 
     // 2. Load all app records

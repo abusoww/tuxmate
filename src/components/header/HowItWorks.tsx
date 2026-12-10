@@ -95,6 +95,7 @@ const REPOS: ReadonlyArray<[string, string]> = [
     ['fedora', '44 official + updates + RPM Fusion (free, nonfree)'],
     ['opensuse', 'Tumbleweed (oss, non-oss)'],
     ['void', 'Void Linux (current free repo)'],
+    ['chimera', 'Chimera Linux (main + user via apk)'],
     ['nix', 'nixos-unstable (configuration.nix + allowUnfree check)'],
     ['flatpak', 'Flathub official store (also optional Linux fallback)'],
     ['snap', 'Snap Store stable channel (--classic when required)'],

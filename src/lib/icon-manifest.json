@@ -1,6 +1,7 @@
 {
   "distros": {
     "arch": "/icons/distros/arch.svg",
+    "chimera": "/icons/distros/chimera.svg",
     "debian": "/icons/distros/debian.svg",
     "fedora": "/icons/distros/fedora.svg",
     "flatpak": "/icons/distros/flatpak.svg",
@@ -297,6 +298,7 @@
     "cura": "https://dl.flathub.org/media/com/ultimaker/cura.desktop/9eeed6dfd5a5ec2c8e5c8917012db5ad/icons/128x128/com.ultimaker.cura.desktop.png",
     "darktable": "https://upload.wikimedia.org/wikipedia/commons/7/7b/Darktable_icon.svg",
     "dino": "https://dino.im/img/logo.svg",
+    "distro:chimera": "https://raw.githubusercontent.com/chimera-linux/chimera-artwork/master/icons/chimera-logo.svg",
     "ente-auth": "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/ente-auth.svg",
     "epiphany": "https://static.gnome.org/catalog/app-icon/scalable/org.gnome.Epiphany.svg",
     "falkon": "https://apps.kde.org/app-icons/org.kde.falkon.svg",

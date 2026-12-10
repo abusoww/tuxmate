@@ -1,0 +1,4 @@
+{
+  "description": "Chimera Linux packages that live in the official 'user' repository and require 'chimera-repo-user'.",
+  "packages": []
+}
