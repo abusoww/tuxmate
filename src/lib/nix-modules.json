@@ -7,6 +7,9 @@
     "gamemode": [
       "programs.gamemode.enable = true;"
     ],
+    "gamescope": [
+      "programs.gamescope.enable = true;"
+    ],
     "docker": [
       "virtualisation.docker.enable = true;"
     ],

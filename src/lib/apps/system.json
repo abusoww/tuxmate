@@ -343,5 +343,24 @@
       "ubuntu": "Available in newer Ubuntu releases as `openrgb`, or download from [openrgb.org](https://openrgb.org/).",
       "debian": "Available in Debian Sid as `openrgb`, or download from [openrgb.org](https://openrgb.org/)."
     }
+  },
+  {
+    "id": "flatseal",
+    "name": "Flatseal",
+    "description": "Graphical utility to review and modify Flatpak permissions",
+    "category": "System",
+    "targets": {
+      "ubuntu": "flatseal",
+      "debian": "flatseal",
+      "arch": "flatseal",
+      "fedora": "flatseal",
+      "opensuse": "flatseal",
+      "flatpak": "com.github.tchx84.Flatseal"
+    },
+    "unavailableReason": "Flatpak permission manager for Linux. Install via [Flathub](https://flathub.org/apps/com.github.tchx84.Flatseal).",
+    "icon": {
+      "type": "url",
+      "url": "https://dl.flathub.org/media/com/github/tchx84.Flatseal/462bde383c024a52b3132ae3df79704a/icons/128x128/com.github.tchx84.Flatseal.png"
+    }
   }
 ]

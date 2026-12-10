@@ -453,5 +453,27 @@
       "name": "docker",
       "color": "#2496ED"
     }
+  },
+  {
+    "id": "distrobox",
+    "name": "Distrobox",
+    "description": "Run any Linux distribution inside your terminal with tight host integration",
+    "category": "Dev: Tools",
+    "targets": {
+      "ubuntu": "distrobox",
+      "debian": "distrobox",
+      "arch": "distrobox",
+      "fedora": "distrobox",
+      "opensuse": "distrobox",
+      "nix": "distrobox",
+      "homebrew": "distrobox"
+    },
+    "unavailableReason": "CLI container wrapper requiring host container runtime access; not available via Flatpak or Snap.",
+    "icon": {
+      "type": "iconify",
+      "set": "simple-icons",
+      "name": "distrobox",
+      "color": "#DF4A16"
+    }
   }
 ]

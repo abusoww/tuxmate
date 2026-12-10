@@ -207,5 +207,41 @@
       "name": "dock-window",
       "color": "#6366F1"
     }
+  },
+  {
+    "id": "gamescope",
+    "name": "Gamescope",
+    "description": "Valve's Wayland micro-compositor for gaming upscaling and frame limiting",
+    "category": "Gaming",
+    "targets": {
+      "ubuntu": "gamescope",
+      "arch": "gamescope",
+      "fedora": "gamescope",
+      "opensuse": "gamescope",
+      "nix": "gamescope"
+    },
+    "unavailableReason": "Linux Wayland compositor requiring system graphics libraries.",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "monitor-shimmer",
+      "color": "#1A9FFF"
+    }
+  },
+  {
+    "id": "sunshine",
+    "name": "Sunshine",
+    "description": "Self-hosted low-latency game streaming server for Moonlight clients",
+    "category": "Gaming",
+    "targets": {
+      "arch": "sunshine-bin",
+      "nix": "sunshine",
+      "flatpak": "dev.lizardbyte.app.Sunshine"
+    },
+    "unavailableReason": "Download official packages from [LizardByte Sunshine](https://github.com/LizardByte/Sunshine/releases) or install via Flatpak.",
+    "icon": {
+      "type": "url",
+      "url": "https://dl.flathub.org/media/dev/lizardbyte/app.Sunshine/219a73dcd1eebd61e3acc9b07d9ab3b8/icons/128x128/dev.lizardbyte.app.Sunshine.png"
+    }
   }
 ]

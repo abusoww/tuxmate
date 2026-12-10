@@ -225,5 +225,24 @@
       "name": "trilium",
       "color": "#51A52D"
     }
+  },
+  {
+    "id": "anki",
+    "name": "Anki",
+    "description": "Powerful spaced-repetition flashcard study app",
+    "category": "Office",
+    "targets": {
+      "arch": "anki",
+      "nix": "anki",
+      "flatpak": "net.ankiweb.Anki",
+      "homebrew": "--cask anki"
+    },
+    "unavailableReason": "Download official builds from [apps.ankiweb.net](https://apps.ankiweb.net/) or install via Flatpak.",
+    "icon": {
+      "type": "iconify",
+      "set": "simple-icons",
+      "name": "anki",
+      "color": "#2980B9"
+    }
   }
 ]
