@@ -10,6 +10,7 @@
       "arch": "firefox",
       "fedora": "firefox",
       "opensuse": "MozillaFirefox",
+      "void": "firefox",
       "nix": "firefox",
       "flatpak": "org.mozilla.firefox",
       "snap": "firefox",
@@ -33,6 +34,7 @@
       "arch": "chromium",
       "fedora": "chromium",
       "opensuse": "chromium",
+      "void": "chromium",
       "nix": "chromium",
       "flatpak": "org.chromium.Chromium",
       "snap": "chromium"
@@ -107,6 +109,7 @@
       "arch": "torbrowser-launcher",
       "fedora": "torbrowser-launcher",
       "opensuse": "torbrowser-launcher",
+      "void": "torbrowser-launcher",
       "nix": "tor-browser",
       "flatpak": "org.torproject.torbrowser-launcher",
       "homebrew": "--cask tor-browser"
@@ -223,6 +226,7 @@
       "arch": "konqueror",
       "fedora": "konqueror",
       "opensuse": "konqueror",
+      "void": "konqueror",
       "nix": "kdePackages.konqueror",
       "snap": "konqueror"
     },
@@ -243,6 +247,7 @@
       "arch": "falkon",
       "fedora": "falkon",
       "opensuse": "falkon",
+      "void": "falkon",
       "nix": "kdePackages.falkon",
       "flatpak": "org.kde.falkon",
       "snap": "falkon"
@@ -264,6 +269,7 @@
       "arch": "epiphany",
       "fedora": "epiphany",
       "opensuse": "epiphany",
+      "void": "epiphany",
       "nix": "epiphany",
       "flatpak": "org.gnome.Epiphany",
       "snap": "epiphany"
@@ -285,6 +291,7 @@
       "arch": "qutebrowser",
       "fedora": "qutebrowser",
       "opensuse": "qutebrowser",
+      "void": "qutebrowser",
       "nix": "qutebrowser"
     },
     "unavailableReason": "Not in the official repos. See [qutebrowser.org](https://qutebrowser.org/doc/install.html) for installation instructions",
@@ -300,6 +307,7 @@
     "category": "Web Browsers",
     "targets": {
       "arch": "nyxt",
+      "void": "nyxt",
       "flatpak": "engineer.atlas.Nyxt",
       "nix": "nyxt",
       "opensuse": "nyxt"

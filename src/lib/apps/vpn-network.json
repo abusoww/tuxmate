@@ -62,6 +62,7 @@
       "arch": "tailscale",
       "fedora": "tailscale",
       "opensuse": "tailscale",
+      "void": "tailscale",
       "nix": "tailscale",
       "homebrew": "tailscale"
     },
@@ -84,6 +85,7 @@
       "arch": "wireguard-tools",
       "fedora": "wireguard-tools",
       "opensuse": "wireguard-tools",
+      "void": "wireguard-tools",
       "nix": "wireguard-tools",
       "homebrew": "wireguard-tools"
     },
@@ -106,6 +108,7 @@
       "arch": "openvpn",
       "fedora": "openvpn",
       "opensuse": "openvpn",
+      "void": "openvpn",
       "nix": "openvpn",
       "homebrew": "openvpn"
     },
@@ -148,6 +151,7 @@
       "arch": "openssh",
       "fedora": "openssh-clients",
       "opensuse": "openssh",
+      "void": "openssh",
       "nix": "openssh",
       "homebrew": "openssh"
     },
@@ -170,6 +174,7 @@
       "arch": "remmina",
       "fedora": "remmina",
       "opensuse": "remmina",
+      "void": "remmina",
       "nix": "remmina",
       "flatpak": "org.remmina.Remmina",
       "snap": "remmina"
@@ -191,6 +196,7 @@
       "arch": "mtr",
       "fedora": "mtr",
       "opensuse": "mtr",
+      "void": "mtr",
       "nix": "mtr",
       "homebrew": "mtr"
     },
@@ -212,6 +218,7 @@
       "debian": "gping",
       "arch": "gping",
       "opensuse": "gping",
+      "void": "gping",
       "nix": "gping",
       "snap": "gping",
       "homebrew": "gping"
@@ -234,6 +241,7 @@
       "debian": "termshark",
       "arch": "termshark",
       "opensuse": "termshark",
+      "void": "termshark",
       "nix": "termshark",
       "snap": "termshark"
     },
@@ -253,6 +261,7 @@
     "targets": {
       "ubuntu": "mitmproxy",
       "arch": "mitmproxy",
+      "void": "mitmproxy",
       "nix": "mitmproxy",
       "homebrew": "--cask mitmproxy"
     },

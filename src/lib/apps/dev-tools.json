@@ -10,6 +10,7 @@
       "arch": "git",
       "fedora": "git",
       "opensuse": "git",
+      "void": "git",
       "nix": "git",
       "homebrew": "git"
     },
@@ -32,6 +33,7 @@
       "arch": "git-lfs",
       "fedora": "git-lfs",
       "opensuse": "git-lfs",
+      "void": "git-lfs",
       "nix": "git-lfs",
       "homebrew": "git-lfs"
     },
@@ -54,6 +56,7 @@
       "arch": "lazygit",
       "fedora": "lazygit",
       "opensuse": "lazygit",
+      "void": "lazygit",
       "nix": "lazygit",
       "homebrew": "lazygit"
     },
@@ -75,6 +78,7 @@
       "arch": "docker",
       "fedora": "moby-engine",
       "opensuse": "docker",
+      "void": "docker",
       "nix": "docker",
       "snap": "docker",
       "homebrew": "docker"
@@ -98,6 +102,7 @@
       "arch": "podman",
       "fedora": "podman",
       "opensuse": "podman",
+      "void": "podman",
       "nix": "podman",
       "homebrew": "podman"
     },
@@ -137,6 +142,7 @@
       "arch": "incus",
       "fedora": "incus",
       "opensuse": "incus",
+      "void": "incus",
       "nix": "incus",
       "homebrew": "incus"
     },
@@ -157,6 +163,7 @@
       "arch": "kubectl",
       "fedora": "kubernetes-client",
       "opensuse": "kubernetes-client",
+      "void": "kubectl",
       "nix": "kubectl",
       "snap": "kubectl --classic",
       "homebrew": "kubernetes-cli"
@@ -198,6 +205,7 @@
       "ubuntu": "virtualbox",
       "arch": "virtualbox",
       "opensuse": "virtualbox",
+      "void": "virtualbox-ose",
       "nix": "virtualbox",
       "homebrew": "--cask virtualbox",
       "fedora": "VirtualBox"
@@ -224,6 +232,7 @@
       "arch": "gnome-boxes",
       "fedora": "gnome-boxes",
       "opensuse": "gnome-boxes",
+      "void": "gnome-boxes",
       "nix": "gnome-boxes",
       "flatpak": "org.gnome.Boxes",
       "snap": "gnome-boxes"
@@ -243,6 +252,7 @@
     "category": "Dev: Tools",
     "targets": {
       "arch": "dbeaver",
+      "void": "dbeaver",
       "nix": "dbeaver-bin",
       "flatpak": "io.dbeaver.DBeaverCommunity",
       "homebrew": "--cask dbeaver-community"
@@ -266,6 +276,7 @@
       "arch": "meld",
       "fedora": "meld",
       "opensuse": "meld",
+      "void": "meld",
       "nix": "meld",
       "flatpak": "org.gnome.meld",
       "homebrew": "--cask meld"
@@ -287,6 +298,7 @@
       "arch": "wireshark-qt",
       "fedora": "wireshark",
       "opensuse": "wireshark",
+      "void": "wireshark-qt",
       "nix": "wireshark",
       "flatpak": "org.wireshark.Wireshark",
       "homebrew": "--cask wireshark-app"
@@ -384,6 +396,7 @@
       "arch": "virt-manager",
       "fedora": "virt-manager",
       "opensuse": "virt-manager",
+      "void": "virt-manager",
       "nix": "virt-manager",
       "homebrew": "virt-manager"
     },
@@ -403,6 +416,7 @@
     "targets": {
       "arch": "imhex-bin",
       "fedora": "imhex",
+      "void": "imhex",
       "nix": "imhex",
       "flatpak": "net.werwolv.ImHex"
     },
@@ -425,6 +439,7 @@
       "arch": "cmake",
       "fedora": "cmake",
       "opensuse": "cmake",
+      "void": "cmake",
       "nix": "cmake",
       "snap": "cmake --classic",
       "homebrew": "cmake"
@@ -443,6 +458,7 @@
     "category": "Dev: Tools",
     "targets": {
       "arch": "lazydocker",
+      "void": "lazydocker",
       "nix": "lazydocker",
       "homebrew": "lazydocker"
     },

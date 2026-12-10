@@ -10,6 +10,7 @@
       "arch": "waybar",
       "fedora": "waybar",
       "opensuse": "waybar",
+      "void": "Waybar",
       "nix": "waybar"
     },
     "unavailableReason": "Wayland compositor bar, not available via Flatpak, Snap, or Homebrew.",
@@ -49,6 +50,7 @@
       "arch": "fuzzel",
       "fedora": "fuzzel",
       "opensuse": "fuzzel",
+      "void": "fuzzel",
       "nix": "fuzzel"
     },
     "unavailableReason": "Wayland launcher, not available via Flatpak, Snap, or Homebrew.",
@@ -70,6 +72,7 @@
       "arch": "rofi",
       "fedora": "rofi",
       "opensuse": "rofi",
+      "void": "rofi",
       "nix": "rofi",
       "homebrew": "rofi"
     },
@@ -92,6 +95,7 @@
       "arch": "swaync",
       "fedora": "SwayNotificationCenter",
       "opensuse": "SwayNotificationCenter",
+      "void": "SwayNotificationCenter",
       "nix": "swaynotificationcenter"
     },
     "unavailableReason": "Wayland notification center, not available via Flatpak, Snap, or Homebrew.",
@@ -110,6 +114,7 @@
     "targets": {
       "arch": "awww",
       "opensuse": "awww",
+      "void": "awww",
       "nix": "awww",
       "homebrew": "awww"
     },
@@ -148,6 +153,7 @@
     "targets": {
       "arch": "matugen",
       "fedora": "matugen",
+      "void": "matugen",
       "nix": "matugen"
     },
     "unavailableReason": "Install via `cargo install matugen` or see [github.com/InioX/matugen](https://github.com/InioX/matugen).",
@@ -183,6 +189,7 @@
     "targets": {
       "arch": "eww",
       "opensuse": "eww",
+      "void": "eww",
       "nix": "eww"
     },
     "unavailableReason": "Build from source via Cargo; see [elkowar.github.io/eww](https://elkowar.github.io/eww/).",
@@ -203,6 +210,7 @@
       "debian": "nwg-look",
       "arch": "nwg-look",
       "opensuse": "nwg-look",
+      "void": "nwg-look",
       "nix": "nwg-look"
     },
     "unavailableReason": "See [github.com/nwg-piotr/nwg-look](https://github.com/nwg-piotr/nwg-look) for installation instructions.",
@@ -224,6 +232,7 @@
       "arch": "kvantum",
       "fedora": "kvantum",
       "opensuse": "kvantum-manager",
+      "void": "kvantum",
       "nix": "kdePackages.qtstyleplugin-kvantum"
     },
     "unavailableReason": "Qt system theme engine, not available via Flatpak, Snap, or Homebrew.",
@@ -243,6 +252,7 @@
       "arch": "chezmoi",
       "fedora": "chezmoi",
       "opensuse": "chezmoi",
+      "void": "chezmoi",
       "nix": "chezmoi",
       "snap": "chezmoi --classic",
       "homebrew": "chezmoi"
@@ -266,6 +276,7 @@
       "arch": "stow",
       "fedora": "stow",
       "opensuse": "stow",
+      "void": "stow",
       "nix": "stow",
       "homebrew": "stow"
     },
@@ -288,6 +299,7 @@
       "arch": "cava",
       "fedora": "cava",
       "opensuse": "cava",
+      "void": "cava",
       "nix": "cava",
       "homebrew": "cava"
     },
@@ -310,6 +322,7 @@
       "arch": "cbonsai",
       "fedora": "cbonsai",
       "opensuse": "cbonsai",
+      "void": "cbonsai",
       "nix": "cbonsai",
       "homebrew": "cbonsai"
     },
@@ -332,6 +345,7 @@
       "arch": "polybar",
       "fedora": "polybar",
       "opensuse": "polybar",
+      "void": "polybar",
       "nix": "polybar"
     },
     "unavailableReason": "X11 status bar, not available via Flatpak, Snap, or Homebrew.",
@@ -353,6 +367,7 @@
       "arch": "wofi",
       "fedora": "wofi",
       "opensuse": "wofi",
+      "void": "wofi",
       "nix": "wofi"
     },
     "unavailableReason": "Wayland launcher, not available via Flatpak, Snap, or Homebrew.",
@@ -374,6 +389,7 @@
       "arch": "dunst",
       "fedora": "dunst",
       "opensuse": "dunst",
+      "void": "dunst",
       "nix": "dunst"
     },
     "unavailableReason": "Desktop notification daemon, not available via Flatpak, Snap, or Homebrew.",
@@ -395,6 +411,7 @@
       "arch": "mako",
       "fedora": "mako",
       "opensuse": "mako",
+      "void": "mako",
       "nix": "mako"
     },
     "unavailableReason": "Wayland notification daemon, not available via Flatpak, Snap, or Homebrew.",
@@ -416,6 +433,7 @@
       "arch": "swaylock",
       "fedora": "swaylock",
       "opensuse": "swaylock",
+      "void": "swaylock",
       "nix": "swaylock"
     },
     "unavailableReason": "Wayland screen locker, not available via Flatpak, Snap, or Homebrew.",
@@ -437,6 +455,7 @@
       "arch": "picom",
       "fedora": "picom",
       "opensuse": "picom",
+      "void": "picom",
       "nix": "picom"
     },
     "unavailableReason": "X11 compositor, not available via Flatpak, Snap, or Homebrew.",
@@ -458,6 +477,7 @@
       "arch": "feh",
       "fedora": "feh",
       "opensuse": "feh",
+      "void": "feh",
       "nix": "feh",
       "homebrew": "feh"
     },
@@ -480,6 +500,7 @@
       "arch": "conky",
       "fedora": "conky",
       "opensuse": "conky",
+      "void": "conky",
       "nix": "conky"
     },
     "unavailableReason": "Desktop widget system monitor, not available via Flatpak, Snap, or Homebrew.",
@@ -501,6 +522,7 @@
       "arch": "cmatrix",
       "fedora": "cmatrix",
       "opensuse": "cmatrix",
+      "void": "cmatrix",
       "nix": "cmatrix",
       "homebrew": "cmatrix"
     },
@@ -521,6 +543,7 @@
       "ubuntu": "tty-clock",
       "debian": "tty-clock",
       "arch": "tty-clock",
+      "void": "tty-clock",
       "nix": "tty-clock",
       "homebrew": "tty-clock"
     },

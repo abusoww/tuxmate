@@ -205,7 +205,7 @@ describe('Script Generators & Command Engine', () => {
     });
 
     describe('Full Integration: Shared Safety, Universal Packages & Commandline Engine', () => {
-        const bashDistros: DistroId[] = ['ubuntu', 'debian', 'arch', 'fedora', 'opensuse', 'flatpak', 'snap', 'homebrew'];
+        const bashDistros: DistroId[] = ['ubuntu', 'debian', 'arch', 'fedora', 'opensuse', 'void', 'flatpak', 'snap', 'homebrew'];
 
         it('enforces umask 022, atomic mktemp log, FD-3 keepalive hygiene, and ERR/EXIT/INT traps across all Bash distros', () => {
             const mixedSelection = new Set(['firefox', 'codex', 'claude-code']);
@@ -385,7 +385,7 @@ describe('Script Generators & Command Engine', () => {
         });
 
         it('generates valid bash -n scripts and one-liners for cross-distro Flatpak fallback', () => {
-            const linuxDistros: DistroId[] = ['ubuntu', 'debian', 'arch', 'fedora', 'opensuse'];
+            const linuxDistros: DistroId[] = ['ubuntu', 'debian', 'arch', 'fedora', 'opensuse', 'void'];
 
             for (const distroId of linuxDistros) {
                 const mixed = new Set(['firefox', 'parabolic']);

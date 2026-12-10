@@ -10,6 +10,7 @@
       "arch": "vlc",
       "fedora": "vlc",
       "opensuse": "vlc",
+      "void": "vlc",
       "nix": "vlc",
       "flatpak": "org.videolan.VLC",
       "snap": "vlc",
@@ -33,6 +34,7 @@
       "arch": "mpv",
       "fedora": "mpv",
       "opensuse": "mpv",
+      "void": "mpv",
       "nix": "mpv",
       "flatpak": "io.mpv.Mpv",
       "snap": "mpv",
@@ -56,6 +58,7 @@
       "arch": "celluloid",
       "fedora": "celluloid",
       "opensuse": "celluloid",
+      "void": "celluloid",
       "nix": "celluloid",
       "flatpak": "io.github.celluloid_player.Celluloid"
     },
@@ -78,6 +81,7 @@
       "arch": "strawberry",
       "fedora": "strawberry",
       "opensuse": "strawberry",
+      "void": "strawberry",
       "nix": "strawberry",
       "flatpak": "org.strawberrymusicplayer.strawberry"
     },
@@ -118,6 +122,7 @@
       "arch": "audacity",
       "fedora": "audacity",
       "opensuse": "audacity",
+      "void": "audacity",
       "nix": "audacity",
       "flatpak": "org.audacityteam.Audacity",
       "snap": "audacity",
@@ -141,6 +146,7 @@
       "arch": "kdenlive",
       "fedora": "kdenlive",
       "opensuse": "kdenlive",
+      "void": "kdenlive",
       "nix": "kdePackages.kdenlive",
       "flatpak": "org.kde.kdenlive",
       "snap": "kdenlive",
@@ -164,6 +170,7 @@
       "arch": "obs-studio",
       "fedora": "obs-studio",
       "opensuse": "obs-studio",
+      "void": "obs",
       "nix": "obs-studio",
       "flatpak": "com.obsproject.Studio",
       "snap": "obs-studio",
@@ -187,6 +194,7 @@
       "arch": "ffmpeg",
       "fedora": "ffmpeg",
       "opensuse": "ffmpeg",
+      "void": "ffmpeg",
       "nix": "ffmpeg",
       "homebrew": "ffmpeg"
     },
@@ -207,6 +215,7 @@
       "ubuntu": "handbrake",
       "debian": "handbrake",
       "arch": "handbrake",
+      "void": "handbrake",
       "nix": "handbrake",
       "flatpak": "fr.handbrake.ghb",
       "snap": "handbrake-jz",
@@ -227,6 +236,7 @@
     "category": "Media",
     "targets": {
       "arch": "stremio",
+      "void": "stremio-shell",
       "nix": "stremio-linux-shell",
       "flatpak": "com.stremio.Stremio",
       "homebrew": "--cask stremio"
@@ -249,6 +259,7 @@
       "debian": "kodi",
       "arch": "kodi",
       "fedora": "kodi",
+      "void": "kodi",
       "nix": "kodi",
       "flatpak": "tv.kodi.Kodi",
       "homebrew": "--cask kodi"
@@ -271,6 +282,7 @@
       "arch": "haruna",
       "fedora": "haruna",
       "opensuse": "haruna",
+      "void": "haruna",
       "nix": "haruna",
       "flatpak": "org.kde.haruna",
       "snap": "haruna"
@@ -291,6 +303,7 @@
       "ubuntu": "shortwave",
       "debian": "shortwave",
       "arch": "shortwave",
+      "void": "shortwave",
       "nix": "shortwave",
       "flatpak": "de.haeckerfelix.Shortwave",
       "snap": "shortwave",

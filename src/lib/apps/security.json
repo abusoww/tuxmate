@@ -30,6 +30,7 @@
       "arch": "keepassxc",
       "fedora": "keepassxc",
       "opensuse": "keepassxc",
+      "void": "keepassxc",
       "nix": "keepassxc",
       "flatpak": "org.keepassxc.KeePassXC",
       "snap": "keepassxc",
@@ -69,6 +70,7 @@
       "arch": "gnupg",
       "fedora": "gnupg2",
       "opensuse": "gnupg",
+      "void": "gnupg",
       "nix": "gnupg",
       "homebrew": "gnupg"
     },
@@ -91,6 +93,7 @@
       "arch": "firejail",
       "fedora": "firejail",
       "opensuse": "firejail",
+      "void": "firejail",
       "nix": "firejail"
     },
     "unavailableReason": "Firejail is a system security tool and not available via Flatpak or Snap.",
@@ -110,6 +113,7 @@
       "arch": "clamav",
       "fedora": "clamav",
       "opensuse": "clamav",
+      "void": "clamav",
       "nix": "clamav",
       "homebrew": "clamav"
     },

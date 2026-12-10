@@ -10,6 +10,7 @@
       "arch": "btop",
       "fedora": "btop",
       "opensuse": "btop",
+      "void": "btop",
       "nix": "btop",
       "homebrew": "btop"
     },
@@ -32,6 +33,7 @@
       "arch": "htop",
       "fedora": "htop",
       "opensuse": "htop",
+      "void": "htop",
       "nix": "htop",
       "snap": "htop",
       "homebrew": "htop"
@@ -55,6 +57,7 @@
       "fedora": "fastfetch",
       "arch": "fastfetch",
       "opensuse": "fastfetch",
+      "void": "fastfetch",
       "nix": "fastfetch",
       "homebrew": "fastfetch"
     },
@@ -76,6 +79,7 @@
       "debian": "eza",
       "arch": "eza",
       "opensuse": "eza",
+      "void": "eza",
       "nix": "eza",
       "homebrew": "eza"
     },
@@ -101,6 +105,7 @@
       "arch": "bat",
       "fedora": "bat",
       "opensuse": "bat",
+      "void": "bat",
       "nix": "bat",
       "homebrew": "bat"
     },
@@ -123,6 +128,7 @@
       "arch": "fzf",
       "fedora": "fzf",
       "opensuse": "fzf",
+      "void": "fzf",
       "nix": "fzf",
       "homebrew": "fzf"
     },
@@ -145,6 +151,7 @@
       "arch": "ripgrep",
       "fedora": "ripgrep",
       "opensuse": "ripgrep",
+      "void": "ripgrep",
       "nix": "ripgrep",
       "homebrew": "ripgrep"
     },
@@ -167,6 +174,7 @@
       "arch": "zoxide",
       "fedora": "zoxide",
       "opensuse": "zoxide",
+      "void": "zoxide",
       "nix": "zoxide",
       "homebrew": "zoxide"
     },
@@ -186,6 +194,7 @@
     "targets": {
       "arch": "tldr",
       "fedora": "tldr",
+      "void": "tldr",
       "nix": "tldr",
       "homebrew": "tlrc"
     },
@@ -212,6 +221,7 @@
       "arch": "wget",
       "fedora": "wget",
       "opensuse": "wget",
+      "void": "wget",
       "nix": "wget",
       "homebrew": "wget"
     },
@@ -234,6 +244,7 @@
       "arch": "curl",
       "fedora": "curl",
       "opensuse": "curl",
+      "void": "curl",
       "nix": "curl",
       "homebrew": "curl"
     },
@@ -256,6 +267,7 @@
       "arch": "aria2",
       "fedora": "aria2",
       "opensuse": "aria2",
+      "void": "aria2",
       "nix": "aria2",
       "homebrew": "aria2"
     },
@@ -275,6 +287,7 @@
     "targets": {
       "arch": "yazi",
       "opensuse": "yazi",
+      "void": "yazi",
       "nix": "yazi",
       "homebrew": "yazi"
     },
@@ -297,6 +310,7 @@
       "arch": "ranger",
       "fedora": "ranger",
       "opensuse": "ranger",
+      "void": "ranger",
       "nix": "ranger",
       "homebrew": "ranger"
     },
@@ -319,6 +333,7 @@
       "arch": "ncdu",
       "fedora": "ncdu",
       "opensuse": "ncdu",
+      "void": "ncdu",
       "nix": "ncdu",
       "homebrew": "ncdu"
     },
@@ -341,6 +356,7 @@
       "arch": "fd",
       "fedora": "fd-find",
       "opensuse": "fd",
+      "void": "fd",
       "nix": "fd",
       "homebrew": "fd"
     },
@@ -363,6 +379,7 @@
       "arch": "tmux",
       "fedora": "tmux",
       "opensuse": "tmux",
+      "void": "tmux",
       "nix": "tmux",
       "homebrew": "tmux"
     },
@@ -382,6 +399,7 @@
     "targets": {
       "arch": "zellij",
       "opensuse": "zellij",
+      "void": "zellij",
       "nix": "zellij",
       "homebrew": "zellij"
     },
@@ -422,6 +440,7 @@
       "arch": "rsync",
       "fedora": "rsync",
       "opensuse": "rsync",
+      "void": "rsync",
       "nix": "rsync",
       "homebrew": "rsync"
     },
@@ -444,6 +463,7 @@
       "arch": "jq",
       "fedora": "jq",
       "opensuse": "jq",
+      "void": "jq",
       "nix": "jq",
       "snap": "jq",
       "homebrew": "jq"
@@ -465,6 +485,7 @@
       "arch": "go-yq",
       "fedora": "yq",
       "opensuse": "yq",
+      "void": "yq",
       "nix": "yq-go",
       "snap": "yq",
       "homebrew": "yq"
@@ -491,6 +512,7 @@
       "debian": "xh",
       "arch": "xh",
       "opensuse": "xh",
+      "void": "xh",
       "nix": "xh",
       "homebrew": "xh"
     },
@@ -513,6 +535,7 @@
       "arch": "httpie",
       "fedora": "httpie",
       "opensuse": "httpie",
+      "void": "httpie",
       "nix": "httpie",
       "snap": "httpie",
       "homebrew": "httpie"
@@ -535,6 +558,7 @@
       "debian": "sd",
       "arch": "sd",
       "opensuse": "sd",
+      "void": "sd",
       "nix": "sd",
       "homebrew": "sd"
     },
@@ -557,6 +581,7 @@
       "arch": "duf",
       "fedora": "duf",
       "opensuse": "duf",
+      "void": "duf",
       "nix": "duf",
       "homebrew": "duf"
     },
@@ -579,6 +604,7 @@
       "arch": "dust",
       "fedora": "du-dust",
       "opensuse": "dust",
+      "void": "dust",
       "nix": "dust",
       "snap": "dust",
       "homebrew": "dust"
@@ -599,6 +625,7 @@
     "targets": {
       "arch": "skim",
       "opensuse": "skim",
+      "void": "skim",
       "nix": "skim",
       "snap": "skim",
       "homebrew": "sk"
@@ -621,6 +648,7 @@
       "debian": "lf",
       "arch": "lf",
       "opensuse": "lf",
+      "void": "lf",
       "nix": "lf",
       "homebrew": "lf"
     },
@@ -643,6 +671,7 @@
       "arch": "nnn",
       "fedora": "nnn",
       "opensuse": "nnn",
+      "void": "nnn",
       "nix": "nnn",
       "homebrew": "nnn"
     },
@@ -665,6 +694,7 @@
       "arch": "vifm",
       "fedora": "vifm",
       "opensuse": "vifm",
+      "void": "vifm",
       "nix": "vifm",
       "homebrew": "vifm"
     },
@@ -687,6 +717,7 @@
       "arch": "lsd",
       "fedora": "lsd",
       "opensuse": "lsd",
+      "void": "lsd",
       "nix": "lsd",
       "snap": "lsd",
       "homebrew": "lsd"
@@ -709,6 +740,7 @@
       "debian": "broot",
       "arch": "broot",
       "opensuse": "broot",
+      "void": "broot",
       "nix": "broot",
       "homebrew": "broot"
     },
@@ -731,6 +763,7 @@
       "arch": "git-delta",
       "fedora": "git-delta",
       "opensuse": "git-delta",
+      "void": "delta",
       "nix": "delta",
       "homebrew": "git-delta"
     },
@@ -771,6 +804,7 @@
       "debian": "glances",
       "arch": "glances",
       "fedora": "glances",
+      "void": "glances",
       "nix": "glances",
       "snap": "glances",
       "homebrew": "glances"
@@ -793,6 +827,7 @@
       "debian": "btm",
       "arch": "bottom",
       "opensuse": "bottom",
+      "void": "bottom",
       "nix": "bottom",
       "snap": "bottom",
       "homebrew": "bottom"
@@ -816,6 +851,7 @@
       "arch": "moreutils",
       "fedora": "moreutils",
       "opensuse": "moreutils",
+      "void": "moreutils",
       "nix": "moreutils",
       "homebrew": "moreutils"
     },

@@ -10,6 +10,7 @@
       "arch": "gparted",
       "fedora": "gparted",
       "opensuse": "gparted",
+      "void": "gparted",
       "nix": "gparted"
     },
     "unavailableReason": "GParted requires root access and is not available via Flatpak or Snap.",
@@ -31,6 +32,7 @@
       "arch": "partitionmanager",
       "fedora": "kde-partitionmanager",
       "opensuse": "partitionmanager",
+      "void": "partitionmanager",
       "nix": "kdePackages.partitionmanager"
     },
     "unavailableReason": "Not available via Flatpak, Snap, or Homebrew.",
@@ -52,6 +54,7 @@
       "arch": "kdeconnect",
       "fedora": "kde-connect",
       "opensuse": "kdeconnect-kde",
+      "void": "kdeconnect",
       "nix": "kdePackages.kdeconnect-kde"
     },
     "unavailableReason": "KDE Connect is not available via Flatpak or Snap.",
@@ -73,6 +76,7 @@
       "arch": "timeshift",
       "fedora": "timeshift",
       "opensuse": "timeshift",
+      "void": "timeshift",
       "nix": "timeshift"
     },
     "unavailableReason": "Requires root filesystem access; not available as Flatpak or Snap.",
@@ -94,6 +98,7 @@
       "arch": "bleachbit",
       "fedora": "bleachbit",
       "opensuse": "bleachbit",
+      "void": "bleachbit",
       "nix": "bleachbit",
       "flatpak": "org.bleachbit.BleachBit"
     },
@@ -114,6 +119,7 @@
       "arch": "flameshot",
       "fedora": "flameshot",
       "opensuse": "flameshot",
+      "void": "flameshot",
       "nix": "flameshot",
       "flatpak": "org.flameshot.Flameshot"
     },
@@ -134,6 +140,7 @@
       "arch": "gnome-tweaks",
       "fedora": "gnome-tweaks",
       "opensuse": "gnome-tweaks",
+      "void": "gnome-tweaks",
       "nix": "gnome-tweaks"
     },
     "unavailableReason": "GNOME Tweaks is not available via Flatpak or Snap.",
@@ -155,6 +162,7 @@
       "arch": "dconf-editor",
       "fedora": "dconf-editor",
       "opensuse": "dconf-editor",
+      "void": "dconf-editor",
       "nix": "dconf-editor"
     },
     "unavailableReason": "dconf Editor is not available via Flatpak or Snap.",
@@ -176,6 +184,7 @@
       "arch": "borg",
       "fedora": "borgbackup",
       "opensuse": "borgbackup",
+      "void": "borg",
       "nix": "borgbackup",
       "homebrew": "borgbackup"
     },
@@ -198,6 +207,7 @@
       "arch": "restic",
       "fedora": "restic",
       "opensuse": "restic",
+      "void": "restic",
       "nix": "restic",
       "homebrew": "restic"
     },
@@ -220,6 +230,7 @@
       "arch": "flatpak",
       "fedora": "flatpak",
       "opensuse": "flatpak",
+      "void": "flatpak",
       "nix": "flatpak"
     },
     "unavailableReason": "Flatpak is a system package manager and not available via Flatpak or Snap.",
@@ -241,6 +252,7 @@
       "arch": "filelight",
       "fedora": "filelight",
       "opensuse": "filelight",
+      "void": "filelight",
       "nix": "kdePackages.filelight",
       "flatpak": "org.kde.filelight",
       "snap": "filelight"
@@ -261,6 +273,7 @@
       "ubuntu": "fsearch",
       "debian": "fsearch",
       "arch": "fsearch",
+      "void": "fsearch",
       "nix": "fsearch",
       "flatpak": "io.github.cboxdoerfer.FSearch"
     },
@@ -297,6 +310,7 @@
       "debian": "cpu-x",
       "arch": "cpu-x",
       "fedora": "cpu-x",
+      "void": "CPU-X",
       "nix": "cpu-x",
       "flatpak": "io.github.thetumultuousunicornofdarkness.cpu-x"
     },
@@ -331,6 +345,7 @@
       "arch": "openrgb",
       "fedora": "openrgb",
       "opensuse": "OpenRGB",
+      "void": "openrgb",
       "nix": "openrgb",
       "flatpak": "org.openrgb.OpenRGB"
     },

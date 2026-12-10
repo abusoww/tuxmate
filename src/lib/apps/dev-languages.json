@@ -10,6 +10,7 @@
       "arch": "python",
       "fedora": "python3",
       "opensuse": "python3",
+      "void": "python3",
       "nix": "python3",
       "homebrew": "python@3.12"
     },
@@ -32,6 +33,7 @@
       "arch": "nodejs",
       "fedora": "nodejs",
       "opensuse": "nodejs",
+      "void": "nodejs",
       "nix": "nodejs",
       "snap": "node --classic",
       "homebrew": "node"
@@ -55,6 +57,7 @@
       "arch": "go",
       "fedora": "golang",
       "opensuse": "go",
+      "void": "go",
       "nix": "go",
       "snap": "go --classic",
       "homebrew": "go"
@@ -76,6 +79,7 @@
       "arch": "rustup",
       "fedora": "rustup",
       "opensuse": "rustup",
+      "void": "rustup",
       "nix": "rustup",
       "snap": "rustup --classic",
       "homebrew": "rust"
@@ -103,6 +107,7 @@
       "arch": "ruby",
       "fedora": "ruby",
       "opensuse": "ruby",
+      "void": "ruby",
       "nix": "ruby",
       "snap": "ruby --classic",
       "homebrew": "ruby"
@@ -126,6 +131,7 @@
       "arch": "php",
       "fedora": "php",
       "opensuse": "php8",
+      "void": "php",
       "nix": "php",
       "homebrew": "php"
     },
@@ -148,6 +154,7 @@
       "arch": "jdk-openjdk",
       "fedora": "java-25-openjdk",
       "opensuse": "java-21-openjdk",
+      "void": "openjdk",
       "nix": "openjdk",
       "homebrew": "openjdk"
     },
@@ -205,6 +212,7 @@
       "arch": "npm",
       "fedora": "nodejs-npm",
       "opensuse": "npm24",
+      "void": "nodejs",
       "nix": "nodejs",
       "snap": "node --classic",
       "homebrew": "node"
@@ -225,6 +233,7 @@
       "arch": "pnpm",
       "fedora": "pnpm",
       "opensuse": "pnpm",
+      "void": "pnpm",
       "nix": "pnpm",
       "homebrew": "pnpm"
     },
@@ -246,6 +255,7 @@
       "arch": "yarn",
       "fedora": "yarnpkg",
       "opensuse": "yarn",
+      "void": "yarn",
       "nix": "yarn",
       "homebrew": "yarn"
     },
@@ -263,6 +273,7 @@
     "category": "Dev: Languages",
     "targets": {
       "arch": "uv",
+      "void": "uv",
       "nix": "uv",
       "homebrew": "uv"
     },

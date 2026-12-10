@@ -10,6 +10,7 @@
       "arch": "libreoffice-fresh",
       "fedora": "libreoffice",
       "opensuse": "libreoffice",
+      "void": "libreoffice",
       "nix": "libreoffice",
       "flatpak": "org.libreoffice.LibreOffice",
       "snap": "libreoffice",
@@ -113,6 +114,7 @@
       "arch": "okular",
       "fedora": "okular",
       "opensuse": "okular",
+      "void": "okular",
       "nix": "kdePackages.okular",
       "flatpak": "org.kde.okular",
       "snap": "okular"
@@ -135,6 +137,7 @@
       "arch": "zathura",
       "fedora": "zathura",
       "opensuse": "zathura",
+      "void": "zathura",
       "nix": "zathura"
     },
     "unavailableReason": "Zathura is not available via Flatpak or Snap.",
@@ -154,6 +157,7 @@
       "arch": "calibre",
       "fedora": "calibre",
       "opensuse": "calibre",
+      "void": "calibre",
       "nix": "calibre",
       "flatpak": "com.calibre_ebook.calibre",
       "homebrew": "--cask calibre"
@@ -177,6 +181,7 @@
       "arch": "xournalpp",
       "fedora": "xournalpp",
       "opensuse": "xournalpp",
+      "void": "xournalpp",
       "nix": "xournalpp",
       "flatpak": "com.github.xournalpp.xournalpp"
     },
@@ -233,6 +238,7 @@
     "category": "Office",
     "targets": {
       "arch": "anki",
+      "void": "anki",
       "nix": "anki",
       "flatpak": "net.ankiweb.Anki",
       "homebrew": "--cask anki"

@@ -34,6 +34,7 @@
       "arch": "lutris",
       "fedora": "lutris",
       "opensuse": "lutris",
+      "void": "lutris",
       "nix": "lutris",
       "flatpak": "net.lutris.Lutris"
     },
@@ -73,6 +74,7 @@
     "category": "Gaming",
     "targets": {
       "arch": "prismlauncher",
+      "void": "PrismLauncher",
       "nix": "prismlauncher",
       "flatpak": "org.prismlauncher.PrismLauncher",
       "homebrew": "--cask prismlauncher"
@@ -94,6 +96,7 @@
       "arch": "retroarch",
       "fedora": "retroarch",
       "opensuse": "retroarch",
+      "void": "retroarch",
       "nix": "retroarch",
       "flatpak": "org.libretro.RetroArch",
       "snap": "retroarch",
@@ -117,6 +120,7 @@
       "arch": "mangohud",
       "fedora": "mangohud",
       "opensuse": "mangohud",
+      "void": "MangoHud",
       "nix": "mangohud"
     },
     "unavailableReason": "MangoHud is a system overlay and not available via Flatpak or Snap.",
@@ -138,6 +142,7 @@
       "arch": "gamemode",
       "fedora": "gamemode",
       "opensuse": "gamemode",
+      "void": "gamemode",
       "nix": "gamemode"
     },
     "unavailableReason": "GameMode is a system service and not available via Flatpak or Snap.",
@@ -175,6 +180,7 @@
       "arch": "antimicrox",
       "fedora": "antimicrox",
       "opensuse": "antimicrox",
+      "void": "antimicrox",
       "nix": "antimicrox",
       "flatpak": "io.github.antimicrox.antimicrox"
     },
@@ -218,6 +224,7 @@
       "arch": "gamescope",
       "fedora": "gamescope",
       "opensuse": "gamescope",
+      "void": "gamescope",
       "nix": "gamescope"
     },
     "unavailableReason": "Linux Wayland compositor requiring system graphics libraries.",
