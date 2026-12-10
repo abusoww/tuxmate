@@ -75,6 +75,7 @@
     "targets": {
       "arch": "prismlauncher",
       "void": "PrismLauncher",
+      "chimera": "prismlauncher",
       "nix": "prismlauncher",
       "flatpak": "org.prismlauncher.PrismLauncher",
       "homebrew": "--cask prismlauncher"
@@ -121,6 +122,7 @@
       "fedora": "mangohud",
       "opensuse": "mangohud",
       "void": "MangoHud",
+      "chimera": "mangohud",
       "nix": "mangohud"
     },
     "unavailableReason": "MangoHud is a system overlay and not available via Flatpak or Snap.",
@@ -143,6 +145,7 @@
       "fedora": "gamemode",
       "opensuse": "gamemode",
       "void": "gamemode",
+      "chimera": "gamemode",
       "nix": "gamemode"
     },
     "unavailableReason": "GameMode is a system service and not available via Flatpak or Snap.",
@@ -225,6 +228,7 @@
       "fedora": "gamescope",
       "opensuse": "gamescope",
       "void": "gamescope",
+      "chimera": "gamescope",
       "nix": "gamescope"
     },
     "unavailableReason": "Linux Wayland compositor requiring system graphics libraries.",

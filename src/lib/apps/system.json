@@ -11,6 +11,7 @@
       "fedora": "gparted",
       "opensuse": "gparted",
       "void": "gparted",
+      "chimera": "gparted",
       "nix": "gparted"
     },
     "unavailableReason": "GParted requires root access and is not available via Flatpak or Snap.",
@@ -33,6 +34,7 @@
       "fedora": "kde-partitionmanager",
       "opensuse": "partitionmanager",
       "void": "partitionmanager",
+      "chimera": "partitionmanager",
       "nix": "kdePackages.partitionmanager"
     },
     "unavailableReason": "Not available via Flatpak, Snap, or Homebrew.",
@@ -55,6 +57,7 @@
       "fedora": "kde-connect",
       "opensuse": "kdeconnect-kde",
       "void": "kdeconnect",
+      "chimera": "kdeconnect",
       "nix": "kdePackages.kdeconnect-kde"
     },
     "unavailableReason": "KDE Connect is not available via Flatpak or Snap.",
@@ -120,6 +123,7 @@
       "fedora": "flameshot",
       "opensuse": "flameshot",
       "void": "flameshot",
+      "chimera": "flameshot",
       "nix": "flameshot",
       "flatpak": "org.flameshot.Flameshot"
     },
@@ -141,6 +145,7 @@
       "fedora": "gnome-tweaks",
       "opensuse": "gnome-tweaks",
       "void": "gnome-tweaks",
+      "chimera": "gnome-tweaks",
       "nix": "gnome-tweaks"
     },
     "unavailableReason": "GNOME Tweaks is not available via Flatpak or Snap.",
@@ -163,6 +168,7 @@
       "fedora": "dconf-editor",
       "opensuse": "dconf-editor",
       "void": "dconf-editor",
+      "chimera": "dconf-editor",
       "nix": "dconf-editor"
     },
     "unavailableReason": "dconf Editor is not available via Flatpak or Snap.",
@@ -185,6 +191,7 @@
       "fedora": "borgbackup",
       "opensuse": "borgbackup",
       "void": "borg",
+      "chimera": "borg",
       "nix": "borgbackup",
       "homebrew": "borgbackup"
     },
@@ -208,6 +215,7 @@
       "fedora": "restic",
       "opensuse": "restic",
       "void": "restic",
+      "chimera": "restic",
       "nix": "restic",
       "homebrew": "restic"
     },
@@ -231,6 +239,7 @@
       "fedora": "flatpak",
       "opensuse": "flatpak",
       "void": "flatpak",
+      "chimera": "flatpak",
       "nix": "flatpak"
     },
     "unavailableReason": "Flatpak is a system package manager and not available via Flatpak or Snap.",
@@ -253,6 +262,7 @@
       "fedora": "filelight",
       "opensuse": "filelight",
       "void": "filelight",
+      "chimera": "filelight",
       "nix": "kdePackages.filelight",
       "flatpak": "org.kde.filelight",
       "snap": "filelight"

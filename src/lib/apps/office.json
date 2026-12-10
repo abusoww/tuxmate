@@ -11,6 +11,7 @@
       "fedora": "libreoffice",
       "opensuse": "libreoffice",
       "void": "libreoffice",
+      "chimera": "libreoffice",
       "nix": "libreoffice",
       "flatpak": "org.libreoffice.LibreOffice",
       "snap": "libreoffice",
@@ -115,6 +116,7 @@
       "fedora": "okular",
       "opensuse": "okular",
       "void": "okular",
+      "chimera": "okular",
       "nix": "kdePackages.okular",
       "flatpak": "org.kde.okular",
       "snap": "okular"
@@ -138,6 +140,7 @@
       "fedora": "zathura",
       "opensuse": "zathura",
       "void": "zathura",
+      "chimera": "zathura",
       "nix": "zathura"
     },
     "unavailableReason": "Zathura is not available via Flatpak or Snap.",
@@ -182,6 +185,7 @@
       "fedora": "xournalpp",
       "opensuse": "xournalpp",
       "void": "xournalpp",
+      "chimera": "xournalpp",
       "nix": "xournalpp",
       "flatpak": "com.github.xournalpp.xournalpp"
     },

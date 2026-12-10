@@ -11,6 +11,7 @@
       "fedora": "waybar",
       "opensuse": "waybar",
       "void": "Waybar",
+      "chimera": "waybar",
       "nix": "waybar"
     },
     "unavailableReason": "Wayland compositor bar, not available via Flatpak, Snap, or Homebrew.",
@@ -51,6 +52,7 @@
       "fedora": "fuzzel",
       "opensuse": "fuzzel",
       "void": "fuzzel",
+      "chimera": "fuzzel",
       "nix": "fuzzel"
     },
     "unavailableReason": "Wayland launcher, not available via Flatpak, Snap, or Homebrew.",
@@ -73,6 +75,7 @@
       "fedora": "rofi",
       "opensuse": "rofi",
       "void": "rofi",
+      "chimera": "rofi",
       "nix": "rofi",
       "homebrew": "rofi"
     },
@@ -96,6 +99,7 @@
       "fedora": "SwayNotificationCenter",
       "opensuse": "SwayNotificationCenter",
       "void": "SwayNotificationCenter",
+      "chimera": "swaync",
       "nix": "swaynotificationcenter"
     },
     "unavailableReason": "Wayland notification center, not available via Flatpak, Snap, or Homebrew.",
@@ -115,6 +119,7 @@
       "arch": "awww",
       "opensuse": "awww",
       "void": "awww",
+      "chimera": "awww",
       "nix": "awww",
       "homebrew": "awww"
     },
@@ -190,6 +195,7 @@
       "arch": "eww",
       "opensuse": "eww",
       "void": "eww",
+      "chimera": "eww",
       "nix": "eww"
     },
     "unavailableReason": "Build from source via Cargo; see [elkowar.github.io/eww](https://elkowar.github.io/eww/).",
@@ -211,6 +217,7 @@
       "arch": "nwg-look",
       "opensuse": "nwg-look",
       "void": "nwg-look",
+      "chimera": "nwg-look",
       "nix": "nwg-look"
     },
     "unavailableReason": "See [github.com/nwg-piotr/nwg-look](https://github.com/nwg-piotr/nwg-look) for installation instructions.",
@@ -233,6 +240,7 @@
       "fedora": "kvantum",
       "opensuse": "kvantum-manager",
       "void": "kvantum",
+      "chimera": "kvantum",
       "nix": "kdePackages.qtstyleplugin-kvantum"
     },
     "unavailableReason": "Qt system theme engine, not available via Flatpak, Snap, or Homebrew.",
@@ -253,6 +261,7 @@
       "fedora": "chezmoi",
       "opensuse": "chezmoi",
       "void": "chezmoi",
+      "chimera": "chezmoi",
       "nix": "chezmoi",
       "snap": "chezmoi --classic",
       "homebrew": "chezmoi"
@@ -277,6 +286,7 @@
       "fedora": "stow",
       "opensuse": "stow",
       "void": "stow",
+      "chimera": "stow",
       "nix": "stow",
       "homebrew": "stow"
     },
@@ -300,6 +310,7 @@
       "fedora": "cava",
       "opensuse": "cava",
       "void": "cava",
+      "chimera": "cava",
       "nix": "cava",
       "homebrew": "cava"
     },
@@ -323,6 +334,7 @@
       "fedora": "cbonsai",
       "opensuse": "cbonsai",
       "void": "cbonsai",
+      "chimera": "cbonsai",
       "nix": "cbonsai",
       "homebrew": "cbonsai"
     },
@@ -368,6 +380,7 @@
       "fedora": "wofi",
       "opensuse": "wofi",
       "void": "wofi",
+      "chimera": "wofi",
       "nix": "wofi"
     },
     "unavailableReason": "Wayland launcher, not available via Flatpak, Snap, or Homebrew.",
@@ -390,6 +403,7 @@
       "fedora": "dunst",
       "opensuse": "dunst",
       "void": "dunst",
+      "chimera": "dunst",
       "nix": "dunst"
     },
     "unavailableReason": "Desktop notification daemon, not available via Flatpak, Snap, or Homebrew.",
@@ -412,6 +426,7 @@
       "fedora": "mako",
       "opensuse": "mako",
       "void": "mako",
+      "chimera": "mako",
       "nix": "mako"
     },
     "unavailableReason": "Wayland notification daemon, not available via Flatpak, Snap, or Homebrew.",
@@ -434,6 +449,7 @@
       "fedora": "swaylock",
       "opensuse": "swaylock",
       "void": "swaylock",
+      "chimera": "swaylock",
       "nix": "swaylock"
     },
     "unavailableReason": "Wayland screen locker, not available via Flatpak, Snap, or Homebrew.",
@@ -456,6 +472,7 @@
       "fedora": "picom",
       "opensuse": "picom",
       "void": "picom",
+      "chimera": "picom",
       "nix": "picom"
     },
     "unavailableReason": "X11 compositor, not available via Flatpak, Snap, or Homebrew.",
@@ -478,6 +495,7 @@
       "fedora": "feh",
       "opensuse": "feh",
       "void": "feh",
+      "chimera": "feh",
       "nix": "feh",
       "homebrew": "feh"
     },
@@ -501,6 +519,7 @@
       "fedora": "conky",
       "opensuse": "conky",
       "void": "conky",
+      "chimera": "conky",
       "nix": "conky"
     },
     "unavailableReason": "Desktop widget system monitor, not available via Flatpak, Snap, or Homebrew.",
@@ -523,6 +542,7 @@
       "fedora": "cmatrix",
       "opensuse": "cmatrix",
       "void": "cmatrix",
+      "chimera": "cmatrix",
       "nix": "cmatrix",
       "homebrew": "cmatrix"
     },

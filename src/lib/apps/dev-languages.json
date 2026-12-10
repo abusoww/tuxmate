@@ -11,6 +11,7 @@
       "fedora": "python3",
       "opensuse": "python3",
       "void": "python3",
+      "chimera": "python",
       "nix": "python3",
       "homebrew": "python@3.12"
     },
@@ -34,6 +35,7 @@
       "fedora": "nodejs",
       "opensuse": "nodejs",
       "void": "nodejs",
+      "chimera": "nodejs",
       "nix": "nodejs",
       "snap": "node --classic",
       "homebrew": "node"
@@ -58,6 +60,7 @@
       "fedora": "golang",
       "opensuse": "go",
       "void": "go",
+      "chimera": "go",
       "nix": "go",
       "snap": "go --classic",
       "homebrew": "go"
@@ -80,6 +83,7 @@
       "fedora": "rustup",
       "opensuse": "rustup",
       "void": "rustup",
+      "chimera": "rust",
       "nix": "rustup",
       "snap": "rustup --classic",
       "homebrew": "rust"
@@ -108,6 +112,7 @@
       "fedora": "ruby",
       "opensuse": "ruby",
       "void": "ruby",
+      "chimera": "ruby",
       "nix": "ruby",
       "snap": "ruby --classic",
       "homebrew": "ruby"
@@ -132,6 +137,7 @@
       "fedora": "php",
       "opensuse": "php8",
       "void": "php",
+      "chimera": "php",
       "nix": "php",
       "homebrew": "php"
     },
@@ -155,6 +161,7 @@
       "fedora": "java-25-openjdk",
       "opensuse": "java-21-openjdk",
       "void": "openjdk",
+      "chimera": "java-jdk-openjdk21-default",
       "nix": "openjdk",
       "homebrew": "openjdk"
     },
@@ -213,6 +220,7 @@
       "fedora": "nodejs-npm",
       "opensuse": "npm24",
       "void": "nodejs",
+      "chimera": "nodejs",
       "nix": "nodejs",
       "snap": "node --classic",
       "homebrew": "node"
@@ -256,6 +264,7 @@
       "fedora": "yarnpkg",
       "opensuse": "yarn",
       "void": "yarn",
+      "chimera": "yarn",
       "nix": "yarn",
       "homebrew": "yarn"
     },
@@ -274,6 +283,7 @@
     "targets": {
       "arch": "uv",
       "void": "uv",
+      "chimera": "uv",
       "nix": "uv",
       "homebrew": "uv"
     },

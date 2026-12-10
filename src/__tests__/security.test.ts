@@ -97,7 +97,7 @@ describe('Security & Catalog Integrity Invariants', () => {
     });
 
     it('keeps safe system PATH ordering and zero Arch partial upgrades across all generated scripts', () => {
-        const bashDistros: DistroId[] = ['ubuntu', 'debian', 'arch', 'fedora', 'opensuse', 'void', 'flatpak', 'snap', 'homebrew'];
+        const bashDistros: DistroId[] = ['ubuntu', 'debian', 'arch', 'fedora', 'opensuse', 'void', 'chimera', 'flatpak', 'snap', 'homebrew'];
 
         for (const distroId of bashDistros) {
             const script = generateInstallScript({

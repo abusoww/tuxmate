@@ -11,6 +11,7 @@
       "fedora": "git",
       "opensuse": "git",
       "void": "git",
+      "chimera": "git",
       "nix": "git",
       "homebrew": "git"
     },
@@ -34,6 +35,7 @@
       "fedora": "git-lfs",
       "opensuse": "git-lfs",
       "void": "git-lfs",
+      "chimera": "git-lfs",
       "nix": "git-lfs",
       "homebrew": "git-lfs"
     },
@@ -57,6 +59,7 @@
       "fedora": "lazygit",
       "opensuse": "lazygit",
       "void": "lazygit",
+      "chimera": "lazygit",
       "nix": "lazygit",
       "homebrew": "lazygit"
     },
@@ -79,6 +82,7 @@
       "fedora": "moby-engine",
       "opensuse": "docker",
       "void": "docker",
+      "chimera": "moby",
       "nix": "docker",
       "snap": "docker",
       "homebrew": "docker"
@@ -103,6 +107,7 @@
       "fedora": "podman",
       "opensuse": "podman",
       "void": "podman",
+      "chimera": "podman",
       "nix": "podman",
       "homebrew": "podman"
     },
@@ -143,6 +148,7 @@
       "fedora": "incus",
       "opensuse": "incus",
       "void": "incus",
+      "chimera": "incus",
       "nix": "incus",
       "homebrew": "incus"
     },
@@ -233,6 +239,7 @@
       "fedora": "gnome-boxes",
       "opensuse": "gnome-boxes",
       "void": "gnome-boxes",
+      "chimera": "gnome-boxes",
       "nix": "gnome-boxes",
       "flatpak": "org.gnome.Boxes",
       "snap": "gnome-boxes"
@@ -277,6 +284,7 @@
       "fedora": "meld",
       "opensuse": "meld",
       "void": "meld",
+      "chimera": "meld",
       "nix": "meld",
       "flatpak": "org.gnome.meld",
       "homebrew": "--cask meld"
@@ -299,6 +307,7 @@
       "fedora": "wireshark",
       "opensuse": "wireshark",
       "void": "wireshark-qt",
+      "chimera": "wireshark",
       "nix": "wireshark",
       "flatpak": "org.wireshark.Wireshark",
       "homebrew": "--cask wireshark-app"
@@ -397,6 +406,7 @@
       "fedora": "virt-manager",
       "opensuse": "virt-manager",
       "void": "virt-manager",
+      "chimera": "virt-manager",
       "nix": "virt-manager",
       "homebrew": "virt-manager"
     },
@@ -417,6 +427,7 @@
       "arch": "imhex-bin",
       "fedora": "imhex",
       "void": "imhex",
+      "chimera": "imhex",
       "nix": "imhex",
       "flatpak": "net.werwolv.ImHex"
     },
@@ -440,6 +451,7 @@
       "fedora": "cmake",
       "opensuse": "cmake",
       "void": "cmake",
+      "chimera": "cmake",
       "nix": "cmake",
       "snap": "cmake --classic",
       "homebrew": "cmake"
@@ -459,6 +471,7 @@
     "targets": {
       "arch": "lazydocker",
       "void": "lazydocker",
+      "chimera": "lazydocker",
       "nix": "lazydocker",
       "homebrew": "lazydocker"
     },
@@ -481,6 +494,7 @@
       "arch": "distrobox",
       "fedora": "distrobox",
       "opensuse": "distrobox",
+      "chimera": "distrobox",
       "nix": "distrobox",
       "homebrew": "distrobox"
     },

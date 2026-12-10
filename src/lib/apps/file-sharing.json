@@ -11,6 +11,7 @@
       "fedora": "syncthing",
       "opensuse": "syncthing",
       "void": "syncthing",
+      "chimera": "syncthing",
       "nix": "syncthing",
       "flatpak": "me.kozec.syncthingtk",
       "homebrew": "syncthing"
@@ -35,6 +36,7 @@
       "fedora": "qbittorrent",
       "opensuse": "qbittorrent",
       "void": "qbittorrent",
+      "chimera": "qbittorrent",
       "nix": "qbittorrent",
       "flatpak": "org.qbittorrent.qBittorrent",
       "snap": "qbittorrent-desktop-tak"
@@ -58,6 +60,7 @@
       "fedora": "transmission",
       "opensuse": "transmission",
       "void": "transmission-gtk",
+      "chimera": "transmission-gtk",
       "nix": "transmission_4-gtk",
       "flatpak": "com.transmissionbt.Transmission",
       "homebrew": "--cask transmission"
@@ -124,6 +127,7 @@
       "fedora": "nextcloud-client",
       "opensuse": "nextcloud-desktop",
       "void": "nextcloud-client",
+      "chimera": "nextcloud-client",
       "nix": "nextcloud-client",
       "flatpak": "com.nextcloud.desktopclient.nextcloud",
       "homebrew": "--cask nextcloud"

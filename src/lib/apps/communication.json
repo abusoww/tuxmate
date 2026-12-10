@@ -153,6 +153,7 @@
       "fedora": "thunderbird",
       "opensuse": "MozillaThunderbird",
       "void": "thunderbird",
+      "chimera": "thunderbird",
       "nix": "thunderbird",
       "flatpak": "org.mozilla.thunderbird",
       "snap": "thunderbird",
@@ -198,6 +199,7 @@
       "fedora": "nheko",
       "opensuse": "nheko",
       "void": "nheko",
+      "chimera": "nheko",
       "nix": "nheko",
       "flatpak": "im.nheko.Nheko",
       "homebrew": "--cask nheko"
@@ -250,6 +252,7 @@
       "arch": "halloy",
       "opensuse": "halloy",
       "void": "halloy",
+      "chimera": "halloy",
       "nix": "halloy",
       "flatpak": "org.squidowl.halloy",
       "snap": "halloy",
@@ -273,6 +276,7 @@
       "fedora": "dino",
       "opensuse": "dino",
       "void": "dino",
+      "chimera": "dino",
       "nix": "dino",
       "flatpak": "im.dino.Dino",
       "snap": "dino-tsugu"

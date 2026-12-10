@@ -11,6 +11,7 @@
       "fedora": "zsh",
       "opensuse": "zsh",
       "void": "zsh",
+      "chimera": "zsh",
       "nix": "zsh",
       "homebrew": "zsh"
     },
@@ -50,6 +51,7 @@
       "fedora": "fish",
       "opensuse": "fish",
       "void": "fish-shell",
+      "chimera": "fish-shell",
       "nix": "fish",
       "homebrew": "fish"
     },
@@ -71,6 +73,7 @@
       "arch": "starship",
       "opensuse": "starship",
       "void": "starship",
+      "chimera": "starship",
       "nix": "starship",
       "homebrew": "starship"
     },
@@ -97,6 +100,7 @@
       "fedora": "alacritty",
       "opensuse": "alacritty",
       "void": "alacritty",
+      "chimera": "alacritty",
       "nix": "alacritty",
       "snap": "alacritty --classic"
     },
@@ -120,6 +124,7 @@
       "fedora": "kitty",
       "opensuse": "kitty",
       "void": "kitty",
+      "chimera": "kitty",
       "nix": "kitty",
       "homebrew": "--cask kitty"
     },
@@ -164,6 +169,7 @@
       "fedora": "foot",
       "opensuse": "foot",
       "void": "foot",
+      "chimera": "foot",
       "nix": "foot",
       "homebrew": "foot"
     },
@@ -206,6 +212,7 @@
       "fedora": "ptyxis",
       "opensuse": "ptyxis",
       "void": "ptyxis",
+      "chimera": "ptyxis",
       "nix": "ptyxis",
       "flatpak": "app.devsuite.Ptyxis"
     },
@@ -225,6 +232,7 @@
       "fedora": "nushell",
       "opensuse": "nushell",
       "void": "nushell",
+      "chimera": "nushell",
       "nix": "nushell",
       "snap": "nushell --classic",
       "homebrew": "nushell"
@@ -249,6 +257,7 @@
       "fedora": "atuin",
       "opensuse": "atuin",
       "void": "atuin",
+      "chimera": "atuin",
       "nix": "atuin",
       "snap": "atuin",
       "homebrew": "atuin"

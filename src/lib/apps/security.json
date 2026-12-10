@@ -71,6 +71,7 @@
       "fedora": "gnupg2",
       "opensuse": "gnupg",
       "void": "gnupg",
+      "chimera": "gnupg",
       "nix": "gnupg",
       "homebrew": "gnupg"
     },
@@ -94,6 +95,7 @@
       "fedora": "firejail",
       "opensuse": "firejail",
       "void": "firejail",
+      "chimera": "firejail",
       "nix": "firejail"
     },
     "unavailableReason": "Firejail is a system security tool and not available via Flatpak or Snap.",

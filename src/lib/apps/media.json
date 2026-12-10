@@ -11,6 +11,7 @@
       "fedora": "vlc",
       "opensuse": "vlc",
       "void": "vlc",
+      "chimera": "vlc",
       "nix": "vlc",
       "flatpak": "org.videolan.VLC",
       "snap": "vlc",
@@ -35,6 +36,7 @@
       "fedora": "mpv",
       "opensuse": "mpv",
       "void": "mpv",
+      "chimera": "mpv",
       "nix": "mpv",
       "flatpak": "io.mpv.Mpv",
       "snap": "mpv",
@@ -59,6 +61,7 @@
       "fedora": "celluloid",
       "opensuse": "celluloid",
       "void": "celluloid",
+      "chimera": "celluloid",
       "nix": "celluloid",
       "flatpak": "io.github.celluloid_player.Celluloid"
     },
@@ -82,6 +85,7 @@
       "fedora": "strawberry",
       "opensuse": "strawberry",
       "void": "strawberry",
+      "chimera": "strawberry",
       "nix": "strawberry",
       "flatpak": "org.strawberrymusicplayer.strawberry"
     },
@@ -147,6 +151,7 @@
       "fedora": "kdenlive",
       "opensuse": "kdenlive",
       "void": "kdenlive",
+      "chimera": "kdenlive",
       "nix": "kdePackages.kdenlive",
       "flatpak": "org.kde.kdenlive",
       "snap": "kdenlive",
@@ -171,6 +176,7 @@
       "fedora": "obs-studio",
       "opensuse": "obs-studio",
       "void": "obs",
+      "chimera": "obs-studio",
       "nix": "obs-studio",
       "flatpak": "com.obsproject.Studio",
       "snap": "obs-studio",
@@ -195,6 +201,7 @@
       "fedora": "ffmpeg",
       "opensuse": "ffmpeg",
       "void": "ffmpeg",
+      "chimera": "ffmpeg",
       "nix": "ffmpeg",
       "homebrew": "ffmpeg"
     },
@@ -283,6 +290,7 @@
       "fedora": "haruna",
       "opensuse": "haruna",
       "void": "haruna",
+      "chimera": "haruna",
       "nix": "haruna",
       "flatpak": "org.kde.haruna",
       "snap": "haruna"

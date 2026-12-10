@@ -11,6 +11,7 @@
       "fedora": "firefox",
       "opensuse": "MozillaFirefox",
       "void": "firefox",
+      "chimera": "firefox",
       "nix": "firefox",
       "flatpak": "org.mozilla.firefox",
       "snap": "firefox",
@@ -35,6 +36,7 @@
       "fedora": "chromium",
       "opensuse": "chromium",
       "void": "chromium",
+      "chimera": "chromium",
       "nix": "chromium",
       "flatpak": "org.chromium.Chromium",
       "snap": "chromium"
@@ -71,6 +73,7 @@
     "category": "Web Browsers",
     "targets": {
       "arch": "librewolf",
+      "chimera": "librewolf",
       "nix": "librewolf",
       "flatpak": "io.gitlab.librewolf-community",
       "homebrew": "--cask librewolf"
@@ -227,6 +230,7 @@
       "fedora": "konqueror",
       "opensuse": "konqueror",
       "void": "konqueror",
+      "chimera": "konqueror",
       "nix": "kdePackages.konqueror",
       "snap": "konqueror"
     },
@@ -270,6 +274,7 @@
       "fedora": "epiphany",
       "opensuse": "epiphany",
       "void": "epiphany",
+      "chimera": "epiphany",
       "nix": "epiphany",
       "flatpak": "org.gnome.Epiphany",
       "snap": "epiphany"
@@ -292,6 +297,7 @@
       "fedora": "qutebrowser",
       "opensuse": "qutebrowser",
       "void": "qutebrowser",
+      "chimera": "qutebrowser",
       "nix": "qutebrowser"
     },
     "unavailableReason": "Not in the official repos. See [qutebrowser.org](https://qutebrowser.org/doc/install.html) for installation instructions",

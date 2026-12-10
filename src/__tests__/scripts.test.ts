@@ -208,11 +208,19 @@ describe('Script Generators & Command Engine', () => {
             expect(chimeraScript).toContain('apk info -e "$1" &>/dev/null');
             expect(chimeraScript).toContain('ELEVATE="doas"');
             expect(chimeraScript).toContain('"$ELEVATE" apk add "$pkg"');
+
+            const chimeraMainCmd = generateCommandline({ distroId: 'chimera', selectedAppIds: new Set(['firefox']) });
+            expect(chimeraMainCmd).toBe('doas apk add firefox');
+            const chimeraUserCmd = generateCommandline({ distroId: 'chimera', selectedAppIds: new Set(['neovim']) });
+            expect(chimeraUserCmd).toBe('doas apk add chimera-repo-user && doas apk update && doas apk add neovim');
+            const chimeraUserScript = generateInstallScript({ distroId: 'chimera', selectedAppIds: new Set(['neovim']) });
+            assertValidBashSyntax(chimeraUserScript);
+            expect(chimeraUserScript).toContain('apk add chimera-repo-user');
         });
     });
 
     describe('Full Integration: Shared Safety, Universal Packages & Commandline Engine', () => {
-        const bashDistros: DistroId[] = ['ubuntu', 'debian', 'arch', 'fedora', 'opensuse', 'void', 'flatpak', 'snap', 'homebrew'];
+        const bashDistros: DistroId[] = ['ubuntu', 'debian', 'arch', 'fedora', 'opensuse', 'void', 'chimera', 'flatpak', 'snap', 'homebrew'];
 
         it('enforces umask 022, atomic mktemp log, FD-3 keepalive hygiene, and ERR/EXIT/INT traps across all Bash distros', () => {
             const mixedSelection = new Set(['firefox', 'codex', 'claude-code']);
@@ -392,7 +400,7 @@ describe('Script Generators & Command Engine', () => {
         });
 
         it('generates valid bash -n scripts and one-liners for cross-distro Flatpak fallback', () => {
-            const linuxDistros: DistroId[] = ['ubuntu', 'debian', 'arch', 'fedora', 'opensuse', 'void'];
+            const linuxDistros: DistroId[] = ['ubuntu', 'debian', 'arch', 'fedora', 'opensuse', 'void', 'chimera'];
 
             for (const distroId of linuxDistros) {
                 const mixed = new Set(['firefox', 'parabolic']);

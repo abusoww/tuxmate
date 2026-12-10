@@ -11,6 +11,7 @@
       "fedora": "btop",
       "opensuse": "btop",
       "void": "btop",
+      "chimera": "btop",
       "nix": "btop",
       "homebrew": "btop"
     },
@@ -34,6 +35,7 @@
       "fedora": "htop",
       "opensuse": "htop",
       "void": "htop",
+      "chimera": "htop",
       "nix": "htop",
       "snap": "htop",
       "homebrew": "htop"
@@ -58,6 +60,7 @@
       "arch": "fastfetch",
       "opensuse": "fastfetch",
       "void": "fastfetch",
+      "chimera": "fastfetch",
       "nix": "fastfetch",
       "homebrew": "fastfetch"
     },
@@ -80,6 +83,7 @@
       "arch": "eza",
       "opensuse": "eza",
       "void": "eza",
+      "chimera": "eza",
       "nix": "eza",
       "homebrew": "eza"
     },
@@ -106,6 +110,7 @@
       "fedora": "bat",
       "opensuse": "bat",
       "void": "bat",
+      "chimera": "bat",
       "nix": "bat",
       "homebrew": "bat"
     },
@@ -129,6 +134,7 @@
       "fedora": "fzf",
       "opensuse": "fzf",
       "void": "fzf",
+      "chimera": "fzf",
       "nix": "fzf",
       "homebrew": "fzf"
     },
@@ -152,6 +158,7 @@
       "fedora": "ripgrep",
       "opensuse": "ripgrep",
       "void": "ripgrep",
+      "chimera": "ripgrep",
       "nix": "ripgrep",
       "homebrew": "ripgrep"
     },
@@ -175,6 +182,7 @@
       "fedora": "zoxide",
       "opensuse": "zoxide",
       "void": "zoxide",
+      "chimera": "zoxide",
       "nix": "zoxide",
       "homebrew": "zoxide"
     },
@@ -195,6 +203,7 @@
       "arch": "tldr",
       "fedora": "tldr",
       "void": "tldr",
+      "chimera": "tealdeer",
       "nix": "tldr",
       "homebrew": "tlrc"
     },
@@ -222,6 +231,7 @@
       "fedora": "wget",
       "opensuse": "wget",
       "void": "wget",
+      "chimera": "wget2",
       "nix": "wget",
       "homebrew": "wget"
     },
@@ -245,6 +255,7 @@
       "fedora": "curl",
       "opensuse": "curl",
       "void": "curl",
+      "chimera": "curl",
       "nix": "curl",
       "homebrew": "curl"
     },
@@ -268,6 +279,7 @@
       "fedora": "aria2",
       "opensuse": "aria2",
       "void": "aria2",
+      "chimera": "aria2",
       "nix": "aria2",
       "homebrew": "aria2"
     },
@@ -288,6 +300,7 @@
       "arch": "yazi",
       "opensuse": "yazi",
       "void": "yazi",
+      "chimera": "yazi",
       "nix": "yazi",
       "homebrew": "yazi"
     },
@@ -334,6 +347,7 @@
       "fedora": "ncdu",
       "opensuse": "ncdu",
       "void": "ncdu",
+      "chimera": "ncdu",
       "nix": "ncdu",
       "homebrew": "ncdu"
     },
@@ -357,6 +371,7 @@
       "fedora": "fd-find",
       "opensuse": "fd",
       "void": "fd",
+      "chimera": "fd",
       "nix": "fd",
       "homebrew": "fd"
     },
@@ -380,6 +395,7 @@
       "fedora": "tmux",
       "opensuse": "tmux",
       "void": "tmux",
+      "chimera": "tmux",
       "nix": "tmux",
       "homebrew": "tmux"
     },
@@ -400,6 +416,7 @@
       "arch": "zellij",
       "opensuse": "zellij",
       "void": "zellij",
+      "chimera": "zellij",
       "nix": "zellij",
       "homebrew": "zellij"
     },
@@ -441,6 +458,7 @@
       "fedora": "rsync",
       "opensuse": "rsync",
       "void": "rsync",
+      "chimera": "rsync",
       "nix": "rsync",
       "homebrew": "rsync"
     },
@@ -464,6 +482,7 @@
       "fedora": "jq",
       "opensuse": "jq",
       "void": "jq",
+      "chimera": "jq",
       "nix": "jq",
       "snap": "jq",
       "homebrew": "jq"
@@ -486,6 +505,7 @@
       "fedora": "yq",
       "opensuse": "yq",
       "void": "yq",
+      "chimera": "yq",
       "nix": "yq-go",
       "snap": "yq",
       "homebrew": "yq"
@@ -513,6 +533,7 @@
       "arch": "xh",
       "opensuse": "xh",
       "void": "xh",
+      "chimera": "xh",
       "nix": "xh",
       "homebrew": "xh"
     },
@@ -605,6 +626,7 @@
       "fedora": "du-dust",
       "opensuse": "dust",
       "void": "dust",
+      "chimera": "dust",
       "nix": "dust",
       "snap": "dust",
       "homebrew": "dust"
@@ -626,6 +648,7 @@
       "arch": "skim",
       "opensuse": "skim",
       "void": "skim",
+      "chimera": "skim",
       "nix": "skim",
       "snap": "skim",
       "homebrew": "sk"
@@ -649,6 +672,7 @@
       "arch": "lf",
       "opensuse": "lf",
       "void": "lf",
+      "chimera": "lf",
       "nix": "lf",
       "homebrew": "lf"
     },
@@ -672,6 +696,7 @@
       "fedora": "nnn",
       "opensuse": "nnn",
       "void": "nnn",
+      "chimera": "nnn",
       "nix": "nnn",
       "homebrew": "nnn"
     },
@@ -718,6 +743,7 @@
       "fedora": "lsd",
       "opensuse": "lsd",
       "void": "lsd",
+      "chimera": "lsd",
       "nix": "lsd",
       "snap": "lsd",
       "homebrew": "lsd"
@@ -741,6 +767,7 @@
       "arch": "broot",
       "opensuse": "broot",
       "void": "broot",
+      "chimera": "broot",
       "nix": "broot",
       "homebrew": "broot"
     },
@@ -764,6 +791,7 @@
       "fedora": "git-delta",
       "opensuse": "git-delta",
       "void": "delta",
+      "chimera": "delta",
       "nix": "delta",
       "homebrew": "git-delta"
     },
@@ -828,6 +856,7 @@
       "arch": "bottom",
       "opensuse": "bottom",
       "void": "bottom",
+      "chimera": "bottom",
       "nix": "bottom",
       "snap": "bottom",
       "homebrew": "bottom"
@@ -852,6 +881,7 @@
       "fedora": "moreutils",
       "opensuse": "moreutils",
       "void": "moreutils",
+      "chimera": "moreutils",
       "nix": "moreutils",
       "homebrew": "moreutils"
     },

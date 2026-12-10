@@ -63,6 +63,7 @@
       "fedora": "tailscale",
       "opensuse": "tailscale",
       "void": "tailscale",
+      "chimera": "tailscale",
       "nix": "tailscale",
       "homebrew": "tailscale"
     },
@@ -86,6 +87,7 @@
       "fedora": "wireguard-tools",
       "opensuse": "wireguard-tools",
       "void": "wireguard-tools",
+      "chimera": "wireguard-tools",
       "nix": "wireguard-tools",
       "homebrew": "wireguard-tools"
     },
@@ -109,6 +111,7 @@
       "fedora": "openvpn",
       "opensuse": "openvpn",
       "void": "openvpn",
+      "chimera": "openvpn",
       "nix": "openvpn",
       "homebrew": "openvpn"
     },
@@ -131,6 +134,7 @@
       "arch": "nmap",
       "fedora": "nmap",
       "opensuse": "nmap",
+      "chimera": "nmap",
       "nix": "nmap",
       "homebrew": "nmap"
     },
@@ -152,6 +156,7 @@
       "fedora": "openssh-clients",
       "opensuse": "openssh",
       "void": "openssh",
+      "chimera": "openssh",
       "nix": "openssh",
       "homebrew": "openssh"
     },
@@ -197,6 +202,7 @@
       "fedora": "mtr",
       "opensuse": "mtr",
       "void": "mtr",
+      "chimera": "mtr",
       "nix": "mtr",
       "homebrew": "mtr"
     },
@@ -219,6 +225,7 @@
       "arch": "gping",
       "opensuse": "gping",
       "void": "gping",
+      "chimera": "gping",
       "nix": "gping",
       "snap": "gping",
       "homebrew": "gping"
