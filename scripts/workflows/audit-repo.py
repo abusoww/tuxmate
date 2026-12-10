@@ -23,9 +23,10 @@ AUDIT_DOMAINS = [
         "files": (
             "src/lib/scripts/shared.ts, src/lib/scripts/ubuntu.ts, src/lib/scripts/debian.ts, "
             "src/lib/scripts/arch.ts, src/lib/scripts/fedora.ts, src/lib/scripts/opensuse.ts, "
-            "src/lib/scripts/nix.ts, src/lib/scripts/flatpak.ts, src/lib/scripts/snap.ts, "
-            "src/lib/scripts/homebrew.ts, src/lib/generateInstallScript.ts, src/lib/aur.ts, "
-            "src/lib/rpmFusion.ts, src/lib/nixUnfree.ts"
+            "src/lib/scripts/void.ts, src/lib/scripts/chimera.ts, src/lib/scripts/nix.ts, "
+            "src/lib/scripts/flatpak.ts, src/lib/scripts/snap.ts, src/lib/scripts/homebrew.ts, "
+            "src/lib/generateInstallScript.ts, src/lib/aur.ts, src/lib/rpmFusion.ts, "
+            "src/lib/chimeraUser.ts, src/lib/nixUnfree.ts, src/lib/nixModules.ts, src/lib/postInstallNotes.ts"
         ),
         "focus": (
             "Read EVERY single file listed in full. Hunt ruthlessly for real runtime bugs when "
@@ -34,11 +35,11 @@ AUDIT_DOMAINS = [
             "- set -euo pipefail traps (e.g. arithmetic ((CURRENT++)), local var=$(cmd) SC2155 masking "
             "exit codes, grep returning 1 outside conditionals, unset vars, pipefail aborts)\n"
             "- Word splitting / unquoted variables / command injection in escapeShellString or pkg names\n"
-            "- Sudo keepalive background process leaks, subshell/TTY/Polkit hangs under `exec > \"$LOG\" 2>&1`\n"
+            "- Sudo/doas keepalive background process leaks, subshell/TTY/Polkit hangs under `exec > \"$LOG\" 2>&1`\n"
             "- trap EXIT/INT clobbering, temp file/dir leaks, lock-file race conditions\n"
-            "- Distro-specific pitfalls (Ubuntu add-apt-repository missing on minimal installs, Debian dpkg "
-            "state, Fedora dnf5 vs dnf4 flags, openSUSE zypper prompts/locks, Snap classic/confinement/regex, "
-            "Homebrew Linux vs macOS, NixOS module requirements like steam/docker/hyprland, Flatpak user vs system)\n"
+            "- Distro-specific pitfalls (Ubuntu/Debian debconf, Arch paru/yay, Fedora dnf/RPM Fusion, "
+            "openSUSE zypper, Void xbps-install/runit, Chimera doas/apk v3/chimera-repo-user/dinit, "
+            "Snap classic/symlink, Homebrew Linux vs macOS, NixOS modules, Flatpak --user scope)\n"
             "- Mismatches between generateCommandline() one-liners and generateInstallScript() full scripts."
         ),
     },
@@ -46,12 +47,12 @@ AUDIT_DOMAINS = [
         "id": "state",
         "role": "State, Hooks & Persistence Auditor",
         "files": (
-            "src/hooks/useLinuxInit.ts, src/hooks/useKeyboardNavigation.ts, src/hooks/useTheme.ts, "
-            "src/hooks/useTooltip.ts, src/lib/profiles.ts, src/lib/data.ts, src/app/page.tsx"
+            "src/hooks/useLinuxInit.ts, src/hooks/useKeyboardNavigation.ts, src/hooks/useTheme.tsx, "
+            "src/hooks/useTooltip.ts, src/lib/profiles.ts, src/lib/data.ts, src/lib/clipboard.ts, src/app/page.tsx"
         ),
         "focus": (
             "Read EVERY single file listed in full. Hunt for:\n"
-            "- URL query parameter (?s=) parsing bugs, crashes, or injection/XSS risks\n"
+            "- URL query parameter (?distro=, ?apps=, ?note=) parsing bugs, crashes, or injection/XSS risks\n"
             "- JSON profile import/export edge cases (malformed JSON, prototype pollution, invalid types, "
             "silent data loss, switching distros or toggling Flatpak fallback leaving stale/unavailable apps selected)\n"
             "- localStorage read/write exceptions (private browsing, quota, corrupt JSON) and SSR hydration mismatches\n"
@@ -65,17 +66,18 @@ AUDIT_DOMAINS = [
         "role": "Catalog, Metadata & Verifier Auditor",
         "files": (
             "src/lib/apps/*.json, src/lib/aur-packages.json, src/lib/fedora-rpmfusion.json, "
-            "src/lib/nix-unfree.json, src/lib/verified-flatpaks.json, src/lib/verified-snaps.json, "
+            "src/lib/chimera-user.json, src/lib/nix-unfree.json, src/lib/nix-modules.json, "
+            "src/lib/post-install-notes.json, src/lib/verified-flatpaks.json, src/lib/verified-snaps.json, "
             "src/lib/icon-manifest.json, src/lib/tooltips.ts, scripts/verify-packages.mts, "
             "scripts/sync-icons.mts, scripts/fetch-verified-flatpaks.mjs"
         ),
         "focus": (
             "Inspect catalog integrity, metadata registries, tooltips, and verification scripts:\n"
             "- Shell metacharacters, leading dashes, whitespace, or suspicious URLs in any app target\n"
-            "- Metadata drift: apps missing from aur-packages.json / fedora-rpmfusion.json / nix-unfree.json, "
+            "- Metadata drift: apps missing from aur-packages.json / fedora-rpmfusion.json / chimera-user.json / nix-unfree.json, "
             "or orphaned entries that no longer match any app\n"
             "- Tooltip leaks (mentioning wrong distro, em dashes, misleading instructions, broken markdown links)\n"
-            "- Blind spots, false negatives, or edge-case bugs in scripts/verify-packages.mts and scripts/sync-icons.mts\n"
+            "- Blind spots, false negatives, or edge-case bugs in scripts/verify-packages.mts (including Void repodata & Chimera ADBd parsers) and scripts/sync-icons.mts\n"
             "- Duplicate app IDs, broken icon manifest mappings, or inconsistent unavailableReason fields."
         ),
     },
@@ -83,10 +85,10 @@ AUDIT_DOMAINS = [
         "id": "infra",
         "role": "UI, PWA, Docker & CI Auditor",
         "files": (
-            "src/app/layout.tsx, src/app/globals.css, public/sw.js, public/manifest.json, "
-            "Dockerfile, docker-compose.yml, next.config.ts, wrangler.json, .github/workflows/*.yml, "
+            "src/app/layout.tsx, src/app/globals.css, public/sw.js, public/manifest.json, public/_headers, "
+            "Dockerfile, docker-compose.yml, nginx.conf, next.config.ts, wrangler.json, .github/workflows/*.yml, "
             "src/components/header/*.tsx, src/components/sidebar/*.tsx, src/components/command/*.tsx, "
-            "src/components/mobile/*.tsx, src/components/app/*.tsx"
+            "src/components/mobile/*.tsx, src/components/share/*.tsx, src/components/app/*.tsx, src/components/common/*.tsx"
         ),
         "focus": (
             "Inspect infrastructure, offline PWA, Docker, CI, SEO, and critical UI components:\n"
