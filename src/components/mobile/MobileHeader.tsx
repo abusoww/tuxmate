@@ -42,6 +42,7 @@ export function MobileHeader({
     onOpenMenuSheet,
 }: MobileHeaderProps) {
     const inputRef = useRef<HTMLInputElement>(null);
+    const navRef = useRef<HTMLElement>(null);
     const pillRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
 
     const currentDistro = distros.find(d => d.id === selectedDistro);
@@ -56,9 +57,11 @@ export function MobileHeader({
     }, [searchOpen]);
 
     useEffect(() => {
+        const nav = navRef.current;
         const el = pillRefs.current.get(activeFilter);
-        if (el) {
-            el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        if (nav && el && typeof nav.scrollTo === 'function') {
+            const targetLeft = el.offsetLeft - (nav.clientWidth - el.offsetWidth) / 2;
+            nav.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
         }
     }, [activeFilter]);
 
@@ -195,6 +198,7 @@ export function MobileHeader({
                 </div>
             ) : (
                 <nav
+                    ref={navRef}
                     aria-label="Application categories"
                     className="flex items-center gap-1.5 px-3.5 pt-1 pb-2.5 overflow-x-auto no-scrollbar"
                 >

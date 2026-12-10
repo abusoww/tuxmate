@@ -162,8 +162,8 @@ function MobileMenuSheetContent({
                             <button
                                 type="button"
                                 onClick={() => {
-                                    onExportProfile();
                                     requestClose();
+                                    onExportProfile();
                                 }}
                                 className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-3 text-left active:bg-[var(--bg-hover)]/50 transition-colors"
                             >

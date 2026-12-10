@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { categories, type AppData, type Category, type DistroId } from '@/lib/data';
 import { MobileHeader, type MobileCategoryFilter } from './MobileHeader';
 import { MobileAppList } from './MobileAppList';
@@ -103,15 +103,83 @@ export function MobileView({
     isVerified,
     getVerificationSource,
 }: MobileViewProps) {
-    const [activeFilter, setActiveFilter] = useState<MobileCategoryFilter>('all');
+    const [filterMode, setFilterMode] = useState<'all' | 'selected'>('all');
+    const [activeCategory, setActiveCategory] = useState<Category | null>(null);
+    const [collapsedCategories, setCollapsedCategories] = useState<Set<Category>>(() => new Set());
     const [searchOpen, setSearchOpen] = useState(false);
     const [distroSheetOpen, setDistroSheetOpen] = useState(false);
     const [commandSheetOpen, setCommandSheetOpen] = useState(false);
     const [menuSheetOpen, setMenuSheetOpen] = useState(false);
     const [inspectedApp, setInspectedApp] = useState<AppData | null>(null);
 
-    const effectiveFilter: MobileCategoryFilter =
-        activeFilter === 'selected' && selectedCount === 0 ? 'all' : activeFilter;
+    const sectionRefs = useRef<Map<Category, HTMLElement>>(new Map());
+    const scrollLockUntilRef = useRef(0);
+
+    const effectiveFilterMode: 'all' | 'selected' =
+        filterMode === 'selected' && selectedCount === 0 ? 'all' : filterMode;
+    const activePill: MobileCategoryFilter =
+        effectiveFilterMode === 'selected' ? 'selected' : (activeCategory ?? 'all');
+
+    const registerSectionRef = useCallback((category: Category, el: HTMLElement | null) => {
+        if (el) sectionRefs.current.set(category, el);
+        else sectionRefs.current.delete(category);
+    }, []);
+
+    const toggleCategoryCollapsed = useCallback((category: Category) => {
+        setCollapsedCategories(prev => {
+            const next = new Set(prev);
+            if (next.has(category)) next.delete(category);
+            else next.add(category);
+            return next;
+        });
+    }, []);
+
+    useEffect(() => {
+        if (effectiveFilterMode !== 'all' || searchQuery.trim().length > 0) return;
+
+        let rafId: number | null = null;
+
+        const updateActiveCategory = () => {
+            rafId = null;
+            if (Date.now() < scrollLockUntilRef.current) return;
+
+            if (window.scrollY < 16) {
+                setActiveCategory(null);
+                return;
+            }
+
+            // Track whichever visible section has crossed just beneath the sticky mobile header (~110px).
+            const threshold = 132;
+            let current: Category | null = null;
+            for (const group of groups) {
+                const el = sectionRefs.current.get(group.category);
+                if (!el) continue;
+                const rect = el.getBoundingClientRect();
+                if (rect.height === 0 && rect.width === 0) continue;
+                if (rect.top <= threshold) {
+                    current = group.category;
+                } else {
+                    break;
+                }
+            }
+
+            if (!current && groups.length > 0) {
+                current = groups[0].category;
+            }
+            setActiveCategory(prev => (prev === current ? prev : current));
+        };
+
+        const onScroll = () => {
+            if (rafId !== null) return;
+            rafId = requestAnimationFrame(updateActiveCategory);
+        };
+
+        window.addEventListener('scroll', onScroll, { passive: true });
+        return () => {
+            window.removeEventListener('scroll', onScroll);
+            if (rafId !== null) cancelAnimationFrame(rafId);
+        };
+    }, [effectiveFilterMode, searchQuery, groups]);
 
     const selectedCountByCategory = useMemo(() => {
         const counts = Object.fromEntries(categories.map(c => [c, 0])) as Record<Category, number>;
@@ -131,8 +199,35 @@ export function MobileView({
     );
 
     const handleSelectFilter = useCallback((filter: MobileCategoryFilter) => {
-        setActiveFilter(filter);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (filter === 'all') {
+            scrollLockUntilRef.current = Date.now() + 650;
+            setFilterMode('all');
+            setActiveCategory(null);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+        }
+
+        if (filter === 'selected') {
+            setFilterMode('selected');
+            setActiveCategory(null);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+        }
+
+        scrollLockUntilRef.current = Date.now() + 650;
+        setFilterMode('all');
+        setActiveCategory(filter);
+        setCollapsedCategories(prev => {
+            if (!prev.has(filter)) return prev;
+            const next = new Set(prev);
+            next.delete(filter);
+            return next;
+        });
+
+        requestAnimationFrame(() => {
+            const target = sectionRefs.current.get(filter);
+            target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
     }, []);
 
     const handleOpenDistroSheet = useCallback(() => {
@@ -176,7 +271,7 @@ export function MobileView({
                 onSearchOpenChange={setSearchOpen}
                 searchMatchCount={searchMatchCount}
                 searchCategoryCount={groups.length}
-                activeFilter={effectiveFilter}
+                activeFilter={activePill}
                 onSelectFilter={handleSelectFilter}
                 onOpenDistroSheet={handleOpenDistroSheet}
                 onOpenMenuSheet={handleOpenMenuSheet}
@@ -185,7 +280,10 @@ export function MobileView({
             <main className="flex-1 min-w-0">
                 <MobileAppList
                     groups={groups}
-                    activeFilter={effectiveFilter}
+                    filterMode={effectiveFilterMode}
+                    collapsedCategories={collapsedCategories}
+                    onToggleCategory={toggleCategoryCollapsed}
+                    registerSectionRef={registerSectionRef}
                     searchQuery={searchQuery}
                     selectedDistro={selectedDistro}
                     selectedApps={selectedApps}
@@ -200,7 +298,10 @@ export function MobileView({
                         onSearchChange('');
                         setSearchOpen(false);
                     }}
-                    onResetFilter={() => setActiveFilter('all')}
+                    onResetFilter={() => {
+                        setFilterMode('all');
+                        setActiveCategory(null);
+                    }}
                 />
             </main>
 

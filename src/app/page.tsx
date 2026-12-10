@@ -394,7 +394,8 @@ export default function Home() {
                     {toast.text}
                 </div>,
                 // An open modal dialog makes the rest of the page inert, so a toast outside it would be hidden and unread.
-                document.querySelector('dialog[open]') ?? document.body,
+                // Skip closing dialogs so confirmation toasts triggered during sheet close survive past the 220ms exit animation.
+                document.querySelector('dialog[open]:not([data-closing])') ?? document.body,
             )}
 
             <Tooltip

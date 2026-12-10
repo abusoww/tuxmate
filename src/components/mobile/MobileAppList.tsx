@@ -1,12 +1,11 @@
 'use client';
 
 import { useMemo } from 'react';
-import { ExternalLink } from 'lucide-react';
+import { ChevronDown, ExternalLink } from 'lucide-react';
 import { type AppData, type Category, type DistroId } from '@/lib/data';
 import { buildAppRequestUrl } from '@/lib/utils';
 import { MOBILE_CATEGORY_META } from './mobileMeta';
 import { MobileAppRow } from './MobileAppRow';
-import type { MobileCategoryFilter } from './MobileHeader';
 
 interface CategoryGroup {
     category: Category;
@@ -15,7 +14,10 @@ interface CategoryGroup {
 
 interface MobileAppListProps {
     groups: CategoryGroup[];
-    activeFilter: MobileCategoryFilter;
+    filterMode: 'all' | 'selected';
+    collapsedCategories: Set<Category>;
+    onToggleCategory: (category: Category) => void;
+    registerSectionRef?: (category: Category, el: HTMLElement | null) => void;
     searchQuery: string;
     selectedDistro: DistroId;
     selectedApps: Set<string>;
@@ -32,7 +34,10 @@ interface MobileAppListProps {
 
 export function MobileAppList({
     groups,
-    activeFilter,
+    filterMode,
+    collapsedCategories,
+    onToggleCategory,
+    registerSectionRef,
     searchQuery,
     selectedDistro,
     selectedApps,
@@ -51,19 +56,15 @@ export function MobileAppList({
     const visibleGroups = useMemo(() => {
         return groups
             .map(({ category, apps: catApps }) => {
-                if (!isSearching && activeFilter === 'selected') {
+                if (!isSearching && filterMode === 'selected') {
                     const picked = catApps.filter(a => selectedApps.has(a.id));
                     return { category, apps: picked };
-                }
-
-                if (!isSearching && activeFilter !== 'all' && activeFilter !== category) {
-                    return null;
                 }
 
                 return { category, apps: catApps };
             })
             .filter((g): g is CategoryGroup => Boolean(g && g.apps.length > 0));
-    }, [groups, activeFilter, isSearching, selectedApps]);
+    }, [groups, filterMode, isSearching, selectedApps]);
 
     if (visibleGroups.length === 0) {
         return (
@@ -113,7 +114,7 @@ export function MobileAppList({
         );
     }
 
-    const viewKey = isSearching ? 'search' : `${selectedDistro}:${activeFilter}`;
+    const viewKey = isSearching ? 'search' : `${selectedDistro}:${filterMode}`;
 
     return (
         <div
@@ -125,16 +126,25 @@ export function MobileAppList({
                 const Icon = meta.icon;
                 const availableInCat = categoryApps.filter(a => isAppAvailable(a.id)).length;
                 const selectedInCat = categoryApps.filter(a => selectedApps.has(a.id)).length;
+                const isExpanded = isSearching || !collapsedCategories.has(category);
 
                 return (
                     <section
                         key={category}
+                        ref={(el) => registerSectionRef?.(category, el)}
+                        data-mobile-category={category}
                         aria-label={category}
-                        className="rounded-2xl border border-[var(--border-primary)]/85 bg-[var(--bg-secondary)]/55 overflow-hidden shadow-[0_2px_10px_rgba(0,0,0,0.1)] animate-mobile-row"
+                        className="scroll-mt-[112px] rounded-2xl border border-[var(--border-primary)]/85 bg-[var(--bg-secondary)]/55 overflow-hidden shadow-[0_2px_10px_rgba(0,0,0,0.1)] animate-mobile-row"
                         style={{ animationDelay: `${Math.min(groupIdx * 40, 160)}ms` }}
                     >
-                        <div
-                            className="px-3.5 py-2.5 flex items-center justify-between gap-2 border-l-[3.5px] border-b border-b-[var(--border-primary)]/60"
+                        <button
+                            type="button"
+                            onClick={() => onToggleCategory(category)}
+                            aria-expanded={isExpanded}
+                            aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${category}`}
+                            className={`w-full px-3.5 py-2.5 flex items-center justify-between gap-2 border-l-[3.5px] text-left active:brightness-110 transition-colors ${
+                                isExpanded ? 'border-b border-b-[var(--border-primary)]/60' : ''
+                            }`}
                             style={{
                                 borderLeftColor: meta.color,
                                 backgroundColor: `color-mix(in srgb, ${meta.color}, transparent 90%)`,
@@ -163,37 +173,50 @@ export function MobileAppList({
                                 <span className="font-mono text-[11px] text-[var(--text-muted)]">
                                     {availableInCat}
                                 </span>
+                                <ChevronDown
+                                    className={`w-4 h-4 text-[var(--text-muted)] chevron-spring ${
+                                        isExpanded ? 'rotate-0' : '-rotate-90'
+                                    }`}
+                                />
                             </div>
-                        </div>
+                        </button>
 
-                        <div className="divide-y divide-[var(--border-primary)]/45">
-                            {categoryApps.map((app) => {
-                                const available = isAppAvailable(app.id);
-                                const fallbackFlatpak = isFlatpakFallback(app.id);
-                                const verifyDistro: DistroId | null = fallbackFlatpak
-                                    ? 'flatpak'
-                                    : selectedDistro === 'flatpak' || selectedDistro === 'snap'
-                                        ? selectedDistro
-                                        : null;
-                                const verifyPkg = verifyDistro ? app.targets?.[verifyDistro] || '' : '';
+                        <div
+                            className={`grid transition-[grid-template-rows,opacity] duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                                isExpanded ? 'grid-rows-[1fr] opacity-100 visible' : 'grid-rows-[0fr] opacity-0 invisible'
+                            }`}
+                        >
+                            <div className="overflow-hidden" inert={!isExpanded}>
+                                <div className="divide-y divide-[var(--border-primary)]/45">
+                                    {categoryApps.map((app) => {
+                                        const available = isAppAvailable(app.id);
+                                        const fallbackFlatpak = isFlatpakFallback(app.id);
+                                        const verifyDistro: DistroId | null = fallbackFlatpak
+                                            ? 'flatpak'
+                                            : selectedDistro === 'flatpak' || selectedDistro === 'snap'
+                                                ? selectedDistro
+                                                : null;
+                                        const verifyPkg = verifyDistro ? app.targets?.[verifyDistro] || '' : '';
 
-                                return (
-                                    <MobileAppRow
-                                        key={app.id}
-                                        app={app}
-                                        isSelected={selectedApps.has(app.id)}
-                                        isAvailable={available}
-                                        isFlatpakFallback={fallbackFlatpak}
-                                        useFlatpakFallback={useFlatpakFallback}
-                                        selectedDistro={selectedDistro}
-                                        categoryColor={meta.color}
-                                        isVerified={verifyDistro ? isVerified(verifyDistro, verifyPkg) : false}
-                                        verificationSource={verifyDistro ? getVerificationSource(verifyDistro, verifyPkg) : null}
-                                        onToggle={() => onToggleApp(app.id)}
-                                        onInspectUnavailable={onInspectUnavailable}
-                                    />
-                                );
-                            })}
+                                        return (
+                                            <MobileAppRow
+                                                key={app.id}
+                                                app={app}
+                                                isSelected={selectedApps.has(app.id)}
+                                                isAvailable={available}
+                                                isFlatpakFallback={fallbackFlatpak}
+                                                useFlatpakFallback={useFlatpakFallback}
+                                                selectedDistro={selectedDistro}
+                                                categoryColor={meta.color}
+                                                isVerified={verifyDistro ? isVerified(verifyDistro, verifyPkg) : false}
+                                                verificationSource={verifyDistro ? getVerificationSource(verifyDistro, verifyPkg) : null}
+                                                onToggle={() => onToggleApp(app.id)}
+                                                onInspectUnavailable={onInspectUnavailable}
+                                            />
+                                        );
+                                    })}
+                                </div>
+                            </div>
                         </div>
                     </section>
                 );

@@ -23,15 +23,18 @@ describe('mobile UI components', () => {
         vi.useRealTimers();
     });
 
-    it('keeps natural catalog order inside categories without an unavailable split and filters by pill', () => {
+    it('keeps natural catalog order inside categories without an unavailable split and supports collapsing categories', () => {
         const groups = categories.map(category => ({ category, apps: getAppsByCategory(category) }));
         const onToggleApp = vi.fn();
         const onInspectUnavailable = vi.fn();
+        const onToggleCategory = vi.fn();
 
-        const { container, queryByText } = render(
+        const { container, queryByText, rerender } = render(
             <MobileAppList
                 groups={groups}
-                activeFilter="Web Browsers"
+                filterMode="all"
+                collapsedCategories={new Set()}
+                onToggleCategory={onToggleCategory}
                 searchQuery=""
                 selectedDistro="ubuntu"
                 selectedApps={new Set(['firefox'])}
@@ -48,22 +51,52 @@ describe('mobile UI components', () => {
         );
 
         const sections = container.querySelectorAll('section');
-        expect(sections).toHaveLength(1);
+        expect(sections.length).toBe(categories.length);
         expect(sections[0].getAttribute('aria-label')).toBe('Web Browsers');
         expect(queryByText(/Not in Ubuntu repos/i)).toBeNull();
 
-        // Natural order: Firefox -> Chromium -> Brave (inline, no split)
-        const allRows = Array.from(sections[0].querySelectorAll('button'));
-        expect(allRows[0].getAttribute('aria-label')).toMatch(/^Firefox/);
-        expect(allRows[1].getAttribute('aria-label')).toMatch(/^Chromium/);
-        expect(allRows[2].getAttribute('aria-label')).toMatch(/^Brave unavailable/);
+        // First button is the collapsible category header; following buttons are app rows in natural order
+        const headerBtn = within(sections[0] as HTMLElement).getByRole('button', { name: /Collapse Web Browsers/i });
+        expect(headerBtn.getAttribute('aria-expanded')).toBe('true');
+
+        fireEvent.click(headerBtn);
+        expect(onToggleCategory).toHaveBeenCalledWith('Web Browsers');
+
+        const allButtons = Array.from(sections[0].querySelectorAll('button'));
+        expect(allButtons[1].getAttribute('aria-label')).toMatch(/^Firefox/);
+        expect(allButtons[2].getAttribute('aria-label')).toMatch(/^Chromium/);
+        expect(allButtons[3].getAttribute('aria-label')).toMatch(/^Brave unavailable/);
 
         const firefoxBtn = within(sections[0] as HTMLElement).getByRole('checkbox', { name: /Firefox/i });
         expect(firefoxBtn.getAttribute('aria-checked')).toBe('true');
 
-        fireEvent.click(allRows[2]);
+        fireEvent.click(allButtons[3]);
         expect(onInspectUnavailable).toHaveBeenCalledTimes(1);
         expect(onInspectUnavailable.mock.calls[0][0].id).toBe('brave');
+
+        // When collapsed, aria-expanded flips to false and inner content becomes inert
+        rerender(
+            <MobileAppList
+                groups={groups}
+                filterMode="all"
+                collapsedCategories={new Set(['Web Browsers'])}
+                onToggleCategory={onToggleCategory}
+                searchQuery=""
+                selectedDistro="ubuntu"
+                selectedApps={new Set(['firefox'])}
+                isAppAvailable={(id) => Boolean(apps.find(a => a.id === id)?.targets.ubuntu)}
+                isFlatpakFallback={() => false}
+                useFlatpakFallback={false}
+                isVerified={() => false}
+                getVerificationSource={() => null}
+                onToggleApp={onToggleApp}
+                onInspectUnavailable={onInspectUnavailable}
+                onClearSearch={vi.fn()}
+                onResetFilter={vi.fn()}
+            />
+        );
+        const collapsedHeader = within(sections[0] as HTMLElement).getByRole('button', { name: /Expand Web Browsers/i });
+        expect(collapsedHeader.getAttribute('aria-expanded')).toBe('false');
     });
 
     it('offers 1-tap Flatpak fallback unlock in MobileUnavailableSheet for Flathub apps on Ubuntu', () => {
@@ -108,14 +141,41 @@ describe('mobile UI components', () => {
         );
 
         const handle = container.querySelector('[data-sheet-handle]')!;
-        fireEvent.touchStart(handle, { touches: [{ clientY: 100 }] });
-        fireEvent.touchMove(handle, { touches: [{ clientY: 240 }] });
+        fireEvent.touchStart(handle, { touches: [{ clientX: 50, clientY: 100 }] });
+        fireEvent.touchMove(handle, { touches: [{ clientX: 50, clientY: 240 }] });
         fireEvent.touchEnd(handle);
 
         act(() => {
             vi.advanceTimersByTime(250);
         });
         expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not hijack horizontal swipes inside MobileSheet content into vertical dismiss', () => {
+        vi.useFakeTimers();
+        const brave = apps.find(a => a.id === 'brave')!;
+        const onClose = vi.fn();
+
+        const { container } = render(
+            <MobileUnavailableSheet
+                app={brave}
+                onClose={onClose}
+                selectedDistro="ubuntu"
+                useFlatpakFallback={false}
+                onEnableFlatpakAndSelect={vi.fn()}
+            />
+        );
+
+        const bodyText = container.querySelector('p')!;
+        fireEvent.touchStart(bodyText, { touches: [{ clientX: 200, clientY: 100 }] });
+        fireEvent.touchMove(bodyText, { touches: [{ clientX: 120, clientY: 125 }] });
+        fireEvent.touchMove(bodyText, { touches: [{ clientX: 40, clientY: 250 }] });
+        fireEvent.touchEnd(bodyText);
+
+        act(() => {
+            vi.advanceTimersByTime(250);
+        });
+        expect(onClose).not.toHaveBeenCalled();
     });
 
     it('keeps MobileCommandSheet open under StrictMode and supports tab switching + app removal', async () => {
@@ -246,7 +306,9 @@ describe('mobile UI components', () => {
         const { getByRole } = render(
             <MobileAppList
                 groups={[]}
-                activeFilter="all"
+                filterMode="all"
+                collapsedCategories={new Set()}
+                onToggleCategory={vi.fn()}
                 searchQuery="Distrobox"
                 selectedDistro="ubuntu"
                 selectedApps={new Set()}

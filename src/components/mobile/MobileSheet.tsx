@@ -37,6 +37,17 @@ function findScrollableAncestor(target: EventTarget | null, boundary: HTMLElemen
     return null;
 }
 
+function hasHorizontalScrollableAncestor(target: EventTarget | null, boundary: HTMLElement | null): boolean {
+    let el = target instanceof HTMLElement ? target : null;
+    while (el && el !== boundary) {
+        const style = window.getComputedStyle(el);
+        const canScrollX = (style.overflowX === 'auto' || style.overflowX === 'scroll') && el.scrollWidth > el.clientWidth + 1;
+        if (canScrollX) return true;
+        el = el.parentElement;
+    }
+    return false;
+}
+
 function MobileSheetDialog({
     onClose,
     ariaLabelledBy,
@@ -50,15 +61,24 @@ function MobileSheetDialog({
     const [hasDragged, setHasDragged] = useState(false);
     const [isSwipeDismissing, setIsSwipeDismissing] = useState(false);
 
+    const dialogElRef = useRef<HTMLDialogElement | null>(null);
     const sheetRef = useRef<HTMLDivElement>(null);
     const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const dragStartRef = useRef<{
+        x: number;
         y: number;
         time: number;
         active: boolean;
+        lockedAxis: 'x' | 'y' | null;
         onHandle: boolean;
+        inHorizontalScroll: boolean;
         scrollEl: HTMLElement | null;
     } | null>(null);
+
+    const attachDialogRef = useCallback((el: HTMLDialogElement | null) => {
+        dialogElRef.current = el;
+        return modalDialogRef(el);
+    }, []);
 
     const cancelCloseTimer = useCallback(() => {
         if (closeTimerRef.current) {
@@ -79,6 +99,8 @@ function MobileSheetDialog({
 
     const requestClose = useCallback(() => {
         if (closeTimerRef.current) return;
+        // Mark closing synchronously so toasts triggered alongside close portal to document.body instead of this dialog.
+        dialogElRef.current?.setAttribute('data-closing', 'true');
         setIsDragging(false);
         setIsClosing(true);
         closeTimerRef.current = setTimeout(() => {
@@ -107,12 +129,16 @@ function MobileSheetDialog({
         const target = e.target as HTMLElement | null;
         const onHandle = Boolean(target?.closest('[data-sheet-handle]'));
         const scrollEl = onHandle ? null : findScrollableAncestor(target, sheetRef.current);
+        const inHorizontalScroll = onHandle ? false : hasHorizontalScrollableAncestor(target, sheetRef.current);
 
         dragStartRef.current = {
+            x: touch.clientX,
             y: touch.clientY,
             time: Date.now(),
             active: false,
+            lockedAxis: null,
             onHandle,
+            inHorizontalScroll,
             scrollEl,
         };
     };
@@ -121,18 +147,31 @@ function MobileSheetDialog({
         const drag = dragStartRef.current;
         if (!drag || isClosing || e.touches.length !== 1) return;
 
+        const deltaX = e.touches[0].clientX - drag.x;
         const deltaY = e.touches[0].clientY - drag.y;
 
         if (!drag.active) {
+            if (drag.lockedAxis === 'x') return;
+
             if (drag.onHandle) {
                 if (Math.abs(deltaY) < 4) return;
+                drag.lockedAxis = 'y';
                 drag.active = true;
                 setHasDragged(true);
                 setIsDragging(true);
             } else {
-                // Only hijack vertical swipe when pulling down from the top of any inner scroll area.
+                // Never hijack horizontal scrolling (e.g. long code/script blocks) into a vertical sheet dismiss.
+                if (Math.abs(deltaX) > 6 && Math.abs(deltaX) >= Math.abs(deltaY)) {
+                    drag.lockedAxis = 'x';
+                    return;
+                }
+                if (drag.inHorizontalScroll && Math.abs(deltaX) > Math.abs(deltaY) * 0.75) {
+                    drag.lockedAxis = 'x';
+                    return;
+                }
                 if (deltaY <= 8) return;
                 if (drag.scrollEl && drag.scrollEl.scrollTop > 0) return;
+                drag.lockedAxis = 'y';
                 drag.active = true;
                 setHasDragged(true);
                 setIsDragging(true);
@@ -187,7 +226,8 @@ function MobileSheetDialog({
 
     return (
         <dialog
-            ref={modalDialogRef}
+            ref={attachDialogRef}
+            data-closing={isClosing ? 'true' : undefined}
             aria-labelledby={ariaLabelledBy}
             className={MODAL_DIALOG_CLASS}
             onCancel={(e) => {

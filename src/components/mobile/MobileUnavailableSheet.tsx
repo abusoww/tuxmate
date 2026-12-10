@@ -139,8 +139,8 @@ function MobileUnavailableSheetContent({
                         <button
                             type="button"
                             onClick={() => {
-                                onEnableFlatpakAndSelect(app);
                                 requestClose();
+                                onEnableFlatpakAndSelect(app);
                             }}
                             className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-[#3678BF] text-white text-sm font-semibold flex items-center justify-center gap-2.5 shadow-sm active:scale-[0.98] transition-transform"
                         >
