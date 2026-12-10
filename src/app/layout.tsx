@@ -100,7 +100,7 @@ export default function RootLayout({
           <script defer src="https://cloud.umami.is/script.js" data-website-id={umamiId} />
         )}
         {cfBeacon && (
-          <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={`{"token": "${cfBeacon}"}`} />
+          <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: cfBeacon })} />
         )}
       </head>
       <body

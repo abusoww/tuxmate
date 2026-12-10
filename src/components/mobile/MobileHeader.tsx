@@ -46,6 +46,7 @@ export function MobileHeader({
 
     const currentDistro = distros.find(d => d.id === selectedDistro);
     const distroColor = currentDistro?.color || 'var(--accent)';
+    const distroOnColor = currentDistro?.onColor || '#ffffff';
     const isSearchVisible = searchOpen || searchQuery.length > 0;
 
     useEffect(() => {
@@ -223,7 +224,7 @@ export function MobileHeader({
                                     ? {
                                         backgroundColor: distroColor,
                                         borderColor: distroColor,
-                                        color: '#ffffff',
+                                        color: distroOnColor,
                                     }
                                     : {
                                         backgroundColor: `color-mix(in srgb, ${distroColor}, transparent 86%)`,

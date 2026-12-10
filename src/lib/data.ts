@@ -67,6 +67,7 @@ export interface Distro {
     name: string;
     iconUrl: string;
     color: string;
+    onColor: string;
     installPrefix?: string;
 }
 
@@ -98,15 +99,15 @@ export const getIconUrl = (icon: IconDef, appId?: string): string => {
 };
 
 export const distros: Distro[] = [
-    { id: 'ubuntu', name: 'Ubuntu', iconUrl: manifestDistros.ubuntu ?? '/icons/distros/ubuntu.svg', color: '#E95420', installPrefix: 'sudo apt update && sudo apt install -y' },
-    { id: 'debian', name: 'Debian', iconUrl: manifestDistros.debian ?? '/icons/distros/debian.svg', color: '#A81D33', installPrefix: 'sudo apt update && sudo apt install -y' },
-    { id: 'arch', name: 'Arch', iconUrl: manifestDistros.arch ?? '/icons/distros/arch.svg', color: '#1793D1', installPrefix: 'sudo pacman -Syu --needed --noconfirm' },
-    { id: 'fedora', name: 'Fedora', iconUrl: manifestDistros.fedora ?? '/icons/distros/fedora.svg', color: '#51A2DA', installPrefix: 'sudo dnf install -y' },
-    { id: 'opensuse', name: 'openSUSE', iconUrl: manifestDistros.opensuse ?? '/icons/distros/opensuse.svg', color: '#73BA25', installPrefix: 'sudo zypper install -y --auto-agree-with-licenses' },
-    { id: 'nix', name: 'Nix', iconUrl: manifestDistros.nix ?? '/icons/distros/nix.svg', color: '#5277C3' },
-    { id: 'flatpak', name: 'Flatpak', iconUrl: manifestDistros.flatpak ?? '/icons/distros/flatpak.svg', color: '#4A90D9', installPrefix: 'flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo && flatpak install --user -y flathub' },
-    { id: 'snap', name: 'Snap', iconUrl: manifestDistros.snap ?? '/icons/distros/snap.svg', color: '#82BEA0', installPrefix: 'sudo snap install' },
-    { id: 'homebrew', name: 'Homebrew', iconUrl: manifestDistros.homebrew ?? '/icons/distros/homebrew.svg', color: '#FBB040', installPrefix: 'brew install' },
+    { id: 'ubuntu', name: 'Ubuntu', iconUrl: manifestDistros.ubuntu ?? '/icons/distros/ubuntu.svg', color: '#CC4114', onColor: '#ffffff', installPrefix: 'sudo apt update && sudo apt install -y' },
+    { id: 'debian', name: 'Debian', iconUrl: manifestDistros.debian ?? '/icons/distros/debian.svg', color: '#A81D33', onColor: '#ffffff', installPrefix: 'sudo apt update && sudo apt install -y' },
+    { id: 'arch', name: 'Arch', iconUrl: manifestDistros.arch ?? '/icons/distros/arch.svg', color: '#1178AD', onColor: '#ffffff', installPrefix: 'sudo pacman -Syu --needed --noconfirm' },
+    { id: 'fedora', name: 'Fedora', iconUrl: manifestDistros.fedora ?? '/icons/distros/fedora.svg', color: '#2B7BB9', onColor: '#ffffff', installPrefix: 'sudo dnf install -y' },
+    { id: 'opensuse', name: 'openSUSE', iconUrl: manifestDistros.opensuse ?? '/icons/distros/opensuse.svg', color: '#73BA25', onColor: '#1c1917', installPrefix: 'sudo zypper install -y --auto-agree-with-licenses' },
+    { id: 'nix', name: 'Nix', iconUrl: manifestDistros.nix ?? '/icons/distros/nix.svg', color: '#4A6DB8', onColor: '#ffffff' },
+    { id: 'flatpak', name: 'Flatpak', iconUrl: manifestDistros.flatpak ?? '/icons/distros/flatpak.svg', color: '#3678BF', onColor: '#ffffff', installPrefix: 'flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo && flatpak install --user -y flathub' },
+    { id: 'snap', name: 'Snap', iconUrl: manifestDistros.snap ?? '/icons/distros/snap.svg', color: '#82BEA0', onColor: '#1c1917', installPrefix: 'sudo snap install' },
+    { id: 'homebrew', name: 'Homebrew', iconUrl: manifestDistros.homebrew ?? '/icons/distros/homebrew.svg', color: '#FBB040', onColor: '#1c1917', installPrefix: 'brew install' },
 ];
 
 export const apps: AppData[] = [

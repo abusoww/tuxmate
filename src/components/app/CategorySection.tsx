@@ -96,10 +96,10 @@ function CategorySectionComponent({
 
             <div
                 className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                    isExpanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                    isExpanded ? 'grid-rows-[1fr] opacity-100 visible' : 'grid-rows-[0fr] opacity-0 invisible'
                 }`}
             >
-                <div className="overflow-hidden">
+                <div className="overflow-hidden" inert={!isExpanded}>
                     <div
                         className="pt-0.5 category-items-cascade"
                         style={{ animationDelay: `${Math.min(categoryIndex * 35 + 45, 360)}ms` }}

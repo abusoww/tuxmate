@@ -151,7 +151,7 @@ function MobileDistroSheetContent({
                                     <span
                                         className={`font-mono text-[10.5px] font-semibold px-1.5 py-px rounded ${
                                             useFlatpakFallback
-                                                ? 'bg-[#4A90D9]/20 text-[#64a8eb]'
+                                                ? 'bg-[#4A90D9]/20 text-[var(--flatpak-text)]'
                                                 : 'bg-[var(--bg-tertiary)] text-[var(--text-muted)]'
                                         }`}
                                     >

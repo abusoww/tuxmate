@@ -289,7 +289,7 @@ export function HowItWorks({ onOpen }: { onOpen?: () => void }) {
                                     <span>Fedora RPM Fusion</span>
                                 </span>
                                 <span className="inline-flex items-center gap-1.5">
-                                    <span className="px-1.5 py-px text-[9.5px] font-mono font-bold uppercase rounded bg-[#4A90D9]/15 text-[#64a8eb] border border-[#4A90D9]/35">
+                                    <span className="px-1.5 py-px text-[9.5px] font-mono font-bold uppercase rounded bg-[#4A90D9]/15 text-[var(--flatpak-text)] border border-[#4A90D9]/35">
                                         FLATPAK
                                     </span>
                                     <span>Flathub fallback</span>

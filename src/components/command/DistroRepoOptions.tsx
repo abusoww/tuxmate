@@ -143,8 +143,8 @@ export function DistroRepoOptions({
                     className="px-3 py-2 rounded-xl bg-[var(--bg-secondary)]/45 border border-[#4A90D9]/30 flex items-center gap-2 min-w-0 dropdown-spring"
                     title={`Installs Flatpak + Flathub if missing: ${flatpakFallbackAppNames.join(', ')}`}
                 >
-                    <span className="text-xs font-medium text-[#64a8eb] shrink-0">Flatpak fallback</span>
-                    <span className="text-[10.5px] font-mono px-1.5 py-px rounded bg-[#4A90D9]/20 text-[#64a8eb] shrink-0">
+                    <span className="text-xs font-medium text-[var(--flatpak-text)] shrink-0">Flatpak fallback</span>
+                    <span className="text-[10.5px] font-mono px-1.5 py-px rounded bg-[#4A90D9]/20 text-[var(--flatpak-text)] shrink-0">
                         {flatpakFallbackAppNames.length}
                     </span>
                     <span className="text-[11px] text-[var(--text-muted)] truncate">

@@ -30,6 +30,7 @@ export function CommandFooter({
 
     const currentDistro = distros.find(d => d.id === selectedDistro);
     const distroColor = currentDistro?.color || 'var(--accent)';
+    const distroOnColor = currentDistro?.onColor || '#ffffff';
 
     return (
         <div
@@ -87,8 +88,8 @@ export function CommandFooter({
                     <button
                         type="button"
                         onClick={onCopy}
-                        className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg text-xs font-semibold text-white shrink-0 transition-all hover:brightness-110 active:scale-[0.97]"
-                        style={{ backgroundColor: distroColor }}
+                        className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg text-xs font-semibold shrink-0 transition-all hover:brightness-110 active:scale-[0.97]"
+                        style={{ backgroundColor: distroColor, color: distroOnColor }}
                         title="Copy command (y)"
                     >
                         {copied ? <Check className="w-3.5 h-3.5 check-draw" /> : <Copy className="w-3.5 h-3.5" />}

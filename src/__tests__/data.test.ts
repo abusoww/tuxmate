@@ -34,6 +34,7 @@ describe('Data Module', () => {
             distros.forEach(distro => {
                 expect(distro.iconUrl).toBeTruthy();
                 expect(distro.iconUrl).toMatch(/^\/icons\/distros\/.+\.svg$/);
+                expect(distro.onColor).toMatch(/^#[0-9a-fA-F]{6}$/);
             });
         });
     });

@@ -24,6 +24,7 @@ export function MobileBottomDock({
 
     const currentDistro = distros.find(d => d.id === selectedDistro);
     const distroColor = currentDistro?.color || 'var(--accent)';
+    const distroOnColor = currentDistro?.onColor || '#ffffff';
 
     return (
         <div className="fixed bottom-0 left-0 right-0 z-30 px-3 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pointer-events-none animate-mobile-dock">
@@ -42,7 +43,7 @@ export function MobileBottomDock({
                         className="min-w-[34px] h-8 px-2 rounded-xl font-mono text-[13.5px] font-bold flex items-center justify-center shrink-0 animate-mobile-count"
                         style={{
                             backgroundColor: `color-mix(in srgb, ${distroColor}, transparent 82%)`,
-                            color: distroColor,
+                            color: `color-mix(in srgb, ${distroColor} 65%, var(--text-primary))`,
                         }}
                     >
                         {selectedCount}
@@ -71,10 +72,10 @@ export function MobileBottomDock({
                 <button
                     type="button"
                     onClick={onCopy}
-                    className={`inline-flex items-center justify-center gap-1.5 h-11 px-4 rounded-xl text-[13.5px] font-semibold text-white shrink-0 shadow-sm active:scale-[0.93] transition-transform duration-150 ${
+                    className={`inline-flex items-center justify-center gap-1.5 h-11 px-4 rounded-xl text-[13.5px] font-semibold shrink-0 shadow-sm active:scale-[0.93] transition-transform duration-150 ${
                         copied ? 'animate-mobile-count' : ''
                     }`}
-                    style={{ backgroundColor: distroColor }}
+                    style={{ backgroundColor: distroColor, color: distroOnColor }}
                     aria-label="Copy install command"
                 >
                     {copied ? <Check className="w-4 h-4 check-draw" strokeWidth={2.75} /> : <Copy className="w-4 h-4" />}

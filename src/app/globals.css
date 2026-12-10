@@ -12,6 +12,10 @@
     --border-primary: #45433d;
     --border-secondary: #545149;
     --accent: #a89f91;
+    --flatpak-text: #64a8eb;
+    --danger-bg: #3b2323;
+    --danger-border: #b94a48;
+    --danger-text: #fecaca;
 }
 
 .light {
@@ -26,6 +30,10 @@
     --border-primary: #dcd0bc;
     --border-secondary: #cbbba2;
     --accent: #9c8a72;
+    --flatpak-text: #1d5fa8;
+    --danger-bg: #fef2f2;
+    --danger-border: #dc2626;
+    --danger-text: #991b1b;
 }
 
 @theme inline {
@@ -372,11 +380,6 @@ body::before {
     100% { opacity: 0; }
 }
 
-@keyframes pulseSubtle {
-    0%, 100% { opacity: 0.35; }
-    50% { opacity: 0.65; }
-}
-
 body.theme-flash::after {
     content: "";
     position: fixed;
@@ -481,10 +484,6 @@ body.theme-flash::after {
 
 .animate-mobile-row {
     animation: mobileRowStagger 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.skeleton-pulse {
-    animation: pulseSubtle 1.5s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

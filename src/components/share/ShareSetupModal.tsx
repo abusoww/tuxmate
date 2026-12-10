@@ -37,6 +37,7 @@ function ShareSetupModalContent({
         [distroId]
     );
     const distroColor = currentDistro?.color || 'var(--accent)';
+    const distroOnColor = currentDistro?.onColor || '#ffffff';
     const shareUrl = useMemo(() => buildShareUrl(note), [buildShareUrl, note]);
 
     const canNativeShare =
@@ -196,10 +197,10 @@ function ShareSetupModalContent({
                         <button
                             type="button"
                             onClick={() => void handleCopyLink()}
-                            className={`flex-1 h-10 px-4 rounded-xl text-sm font-semibold text-white flex items-center justify-center gap-2 shadow-xs hover:brightness-110 active:scale-[0.98] transition-all ${
-                                copied ? 'bg-emerald-600' : ''
+                            className={`flex-1 h-10 px-4 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 shadow-xs hover:brightness-110 active:scale-[0.98] transition-all ${
+                                copied ? 'bg-emerald-600 text-white' : ''
                             }`}
-                            style={copied ? undefined : { backgroundColor: distroColor }}
+                            style={copied ? undefined : { backgroundColor: distroColor, color: distroOnColor }}
                         >
                             {copied ? <Check className="w-4 h-4 check-draw" /> : <Copy className="w-4 h-4" />}
                             <span>{copied ? 'Link Copied!' : 'Copy Link'}</span>

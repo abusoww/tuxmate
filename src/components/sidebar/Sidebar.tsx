@@ -102,6 +102,7 @@ export function Sidebar({
 
     const currentDistro = distros.find(d => d.id === selectedDistro);
     const distroColor = currentDistro?.color || 'var(--accent)';
+    const distroOnColor = currentDistro?.onColor || '#ffffff';
 
     useEffect(() => {
         if (!distroOpen) return;
@@ -288,7 +289,7 @@ export function Sidebar({
                                 <span
                                     className={`text-[10.5px] font-mono px-1.5 py-px rounded shrink-0 ${
                                         useFlatpakFallback
-                                            ? 'bg-[#4A90D9]/20 text-[#64a8eb]'
+                                            ? 'bg-[#4A90D9]/20 text-[var(--flatpak-text)]'
                                             : 'bg-[var(--bg-tertiary)] text-[var(--text-muted)]'
                                     }`}
                                 >
@@ -325,7 +326,7 @@ export function Sidebar({
                                     className="text-[11px] font-bold px-2 py-0.5 rounded-full checkbox-pop"
                                     style={{
                                         backgroundColor: `color-mix(in srgb, ${distroColor}, transparent 82%)`,
-                                        color: distroColor,
+                                        color: `color-mix(in srgb, ${distroColor} 65%, var(--text-primary))`,
                                     }}
                                 >
                                     {selectedCount}
@@ -434,12 +435,12 @@ export function Sidebar({
                                 selectedCount === 0
                                     ? 'opacity-35 cursor-not-allowed bg-[var(--bg-tertiary)] border-[var(--border-primary)] text-[var(--text-muted)]'
                                     : copied
-                                        ? 'text-white border-transparent shadow-md scale-[0.99]'
+                                        ? 'border-transparent shadow-md scale-[0.99]'
                                         : activeShortcut === 'y'
                                             ? 'bg-[var(--bg-hover)] border-[var(--border-secondary)] text-[var(--text-primary)] scale-[0.97]'
                                             : 'bg-[var(--bg-tertiary)] border-[var(--border-primary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] active:scale-[0.97]'
                             }`}
-                            style={{ backgroundColor: copied && selectedCount > 0 ? distroColor : undefined }}
+                            style={copied && selectedCount > 0 ? { backgroundColor: distroColor, color: distroOnColor } : undefined}
                             title="Copy command (y)"
                         >
                             {copied ? <Check className="w-4 h-4 check-draw" /> : <Copy className="w-4 h-4 opacity-70" />}
@@ -472,9 +473,9 @@ export function Sidebar({
                             className={`flex items-center justify-center gap-2 py-3 rounded-xl text-[13.5px] font-semibold border transition-all duration-150 ${
                                 selectedCount === 0
                                     ? 'opacity-35 cursor-not-allowed bg-[var(--bg-tertiary)] border-[var(--border-primary)] text-[var(--text-muted)]'
-                                    : 'text-white border-transparent shadow-md hover:brightness-110 active:scale-[0.97]'
+                                    : 'border-transparent shadow-md hover:brightness-110 active:scale-[0.97]'
                             }`}
-                            style={{ backgroundColor: selectedCount > 0 ? distroColor : undefined }}
+                            style={selectedCount > 0 ? { backgroundColor: distroColor, color: distroOnColor } : undefined}
                             title="Inspect command & full script (p)"
                         >
                             <Eye className="w-4 h-4" />

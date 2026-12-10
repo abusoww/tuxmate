@@ -83,6 +83,7 @@ function SharedSetupModalContent({
         [distroId]
     );
     const distroColor = currentDistro?.color || 'var(--accent)';
+    const distroOnColor = currentDistro?.onColor || '#ffffff';
 
     const includedApps = useMemo(() => {
         return Array.from(selectedApps)
@@ -192,7 +193,7 @@ function SharedSetupModalContent({
                                         className="text-[11px] font-medium px-2 py-px rounded-full"
                                         style={{
                                             backgroundColor: `color-mix(in srgb, ${distroColor}, transparent 84%)`,
-                                            color: distroColor,
+                                            color: `color-mix(in srgb, ${distroColor} 65%, var(--text-primary))`,
                                         }}
                                     >
                                         {currentDistro?.name || distroId}
@@ -246,7 +247,7 @@ function SharedSetupModalContent({
                                             <AppIcon url={getIconUrl(app.icon, app.id)} name={app.name} />
                                             <span className="font-medium">{app.name}</span>
                                             {isFp && (
-                                                <span className="text-[9.5px] font-mono uppercase px-1 rounded bg-[#4A90D9]/15 text-[#64a8eb]">
+                                                <span className="text-[9.5px] font-mono uppercase px-1 rounded bg-[#4A90D9]/15 text-[var(--flatpak-text)]">
                                                     FP
                                                 </span>
                                             )}
@@ -364,10 +365,10 @@ function SharedSetupModalContent({
                         <button
                             type="button"
                             onClick={() => void handleCopyActive()}
-                            className={`w-full sm:w-auto inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold text-white shadow-xs hover:brightness-110 active:scale-[0.98] transition-all ${
-                                isCurrentCopied ? 'bg-emerald-600' : ''
+                            className={`w-full sm:w-auto inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold shadow-xs hover:brightness-110 active:scale-[0.98] transition-all ${
+                                isCurrentCopied ? 'bg-emerald-600 text-white' : ''
                             }`}
-                            style={isCurrentCopied ? undefined : { backgroundColor: distroColor }}
+                            style={isCurrentCopied ? undefined : { backgroundColor: distroColor, color: distroOnColor }}
                         >
                             {isCurrentCopied ? <Check className="w-4 h-4 check-draw" /> : <Copy className="w-4 h-4" />}
                             <span>

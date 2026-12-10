@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { Check, Copy, X, Download, Terminal, FileCode2, Share2, FileDown, Upload } from 'lucide-react';
-import { type DistroId } from '@/lib/data';
+import { distros, type DistroId } from '@/lib/data';
 import { generateInstallScript } from '@/lib/generateInstallScript';
 import { copyToClipboard } from '@/lib/clipboard';
 import { DistroRepoOptions } from './DistroRepoOptions';
@@ -74,6 +74,7 @@ export function CommandDrawer({
     onNotify,
 }: CommandDrawerProps) {
     const isNix = distroId === 'nix';
+    const distroOnColor = distros.find(d => d.id === distroId)?.onColor || '#ffffff';
     const [activeTab, setActiveTab] = useState<'command' | 'script'>('command');
     const [scriptCopied, setScriptCopied] = useState(false);
     const [isClosing, setIsClosing] = useState(false);
@@ -289,8 +290,8 @@ export function CommandDrawer({
                                     <button
                                         type="button"
                                         onClick={handleCopyActive}
-                                        className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg text-xs font-semibold transition-all text-white shadow-xs hover:brightness-110 active:scale-[0.97]"
-                                        style={{ backgroundColor: distroColor }}
+                                        className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg text-xs font-semibold transition-all shadow-xs hover:brightness-110 active:scale-[0.97]"
+                                        style={{ backgroundColor: distroColor, color: distroOnColor }}
                                     >
                                         {isCurrentCopied ? <Check className="w-3.5 h-3.5 check-draw" /> : <Copy className="w-3.5 h-3.5" />}
                                         <span>{isCurrentCopied ? 'Copied!' : 'Copy'}</span>

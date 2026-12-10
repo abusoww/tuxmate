@@ -22,7 +22,7 @@ import { DistroSelector, DistroIcon } from '@/components/distro';
 import { CategorySection } from '@/components/app';
 import { CommandFooter, CommandDrawer } from '@/components/command';
 import { ShareSetupModal, SharedSetupModal } from '@/components/share';
-import { Tooltip, LoadingSkeleton } from '@/components/common';
+import { Tooltip } from '@/components/common';
 import { Sidebar } from '@/components/sidebar';
 import { MobileView } from '@/components/mobile';
 import { shouldIgnoreShortcut } from '@/lib/keyboard';
@@ -75,7 +75,6 @@ export default function Home() {
         exportProfileJson,
         sharedSetup,
         dismissSharedSetup,
-        isHydrated,
     } = useLinuxInit();
 
     const [searchQuery, setSearchQuery] = useState('');
@@ -300,6 +299,8 @@ export default function Home() {
         []
     );
 
+    const isSearching = searchQuery.trim().length > 0;
+
     const allCategoriesWithApps = useMemo(() => {
         const query = searchQuery.toLowerCase().trim();
         return unfilteredCategoriesWithApps
@@ -346,13 +347,13 @@ export default function Home() {
             const colItems: NavItem[] = [];
             colCategories.forEach(({ category, apps: catApps }) => {
                 colItems.push({ type: 'category', id: category, category });
-                if (expandedCategories.has(category)) {
+                if (isSearching || expandedCategories.has(category)) {
                     catApps.forEach(app => colItems.push({ type: 'app', id: app.id, category }));
                 }
             });
             return colItems;
         });
-    }, [columns, expandedCategories]);
+    }, [columns, expandedCategories, isSearching]);
 
     const { focusedItem, clearFocus, setFocusByItem, isKeyboardNavigating } = useKeyboardNavigation(
         navItems,
@@ -367,10 +368,6 @@ export default function Home() {
     // The app list is one Tab stop: the highlighted item, else the first category header; arrows and hjkl move inside it.
     const tabStopItem = focusedItem ?? navItems[0]?.[0];
     const tabStop = tabStopItem && `${tabStopItem.type}:${tabStopItem.id}`;
-
-    if (!isHydrated) {
-        return <LoadingSkeleton />;
-    }
 
     return (
         <div
@@ -390,7 +387,7 @@ export default function Home() {
                     role="status"
                     className={`fixed top-[106px] left-3.5 right-3.5 md:top-4 md:right-4 md:left-auto z-[10000] px-4 py-2.5 rounded-xl border text-xs font-medium shadow-xl dropdown-spring text-center md:text-left ${
                         toast.tone === 'err'
-                            ? 'bg-red-500/15 border-red-500/40 text-red-300'
+                            ? 'bg-[var(--danger-bg)] border-[var(--danger-border)] text-[var(--danger-text)]'
                             : 'bg-[var(--bg-secondary)] border-[var(--border-secondary)] text-[var(--text-primary)]'
                     }`}
                 >
@@ -574,7 +571,7 @@ export default function Home() {
                                     onClick={() => setUseFlatpakFallback(!useFlatpakFallback)}
                                     className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border text-xs font-medium transition-all active:scale-95 ${
                                         useFlatpakFallback
-                                            ? 'bg-[#4A90D9]/15 border-[#4A90D9]/45 text-[#64a8eb]'
+                                            ? 'bg-[#4A90D9]/15 border-[#4A90D9]/45 text-[var(--flatpak-text)]'
                                             : 'bg-[var(--bg-secondary)] border-[var(--border-primary)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
                                     }`}
                                     title="Allow Flathub fallback for apps missing in native repos"
@@ -653,7 +650,7 @@ export default function Home() {
                                                     useFlatpakFallback={useFlatpakFallback}
                                                     selectedDistro={selectedDistro}
                                                     toggleApp={toggleApp}
-                                                    isExpanded={expandedCategories.has(category)}
+                                                    isExpanded={isSearching || expandedCategories.has(category)}
                                                     onToggleExpanded={() => toggleCategoryExpanded(category)}
                                                     focusedId={isKeyboardNavigating ? focusedItem?.id : undefined}
                                                     focusedType={isKeyboardNavigating ? focusedItem?.type : undefined}

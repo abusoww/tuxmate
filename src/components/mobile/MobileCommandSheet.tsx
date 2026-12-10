@@ -79,6 +79,7 @@ function MobileCommandSheetContent({
     const isNix = distroId === 'nix';
     const currentDistro = distros.find(d => d.id === distroId);
     const distroColor = currentDistro?.color || 'var(--accent)';
+    const distroOnColor = currentDistro?.onColor || '#ffffff';
 
     const [activeTab, setActiveTab] = useState<MobileCommandTab>('command');
     const [scriptCopied, setScriptCopied] = useState(false);
@@ -305,8 +306,8 @@ function MobileCommandSheetContent({
                 <button
                     type="button"
                     onClick={handleCopyPrimary}
-                    className="w-full h-11 rounded-xl text-sm font-semibold text-white flex items-center justify-center gap-2 shadow-sm active:scale-[0.98] transition-all"
-                    style={{ backgroundColor: distroColor }}
+                    className="w-full h-11 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 shadow-sm active:scale-[0.98] transition-all"
+                    style={{ backgroundColor: distroColor, color: distroOnColor }}
                 >
                     {isPrimaryCopied ? (
                         <Check className="w-4 h-4 check-draw" strokeWidth={2.75} />

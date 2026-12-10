@@ -135,7 +135,7 @@ export const AppItem = memo(function AppItem({
 
                 {isFlatpakFallback && (
                     <span
-                        className="ml-1 px-1.5 py-px text-[9.5px] font-mono font-bold uppercase rounded bg-[#4A90D9]/15 text-[#64a8eb] border border-[#4A90D9]/35 shrink-0"
+                        className="ml-1 px-1.5 py-px text-[9.5px] font-mono font-bold uppercase rounded bg-[#4A90D9]/15 text-[var(--flatpak-text)] border border-[#4A90D9]/35 shrink-0"
                         title={`Installed via Flathub (${app.targets.flatpak})`}
                     >
                         FLATPAK

@@ -128,7 +128,7 @@ export const MobileAppRow = memo(function MobileAppRow({
                     )}
 
                     {isFlatpakFallback && (
-                        <span className="px-1.5 py-px text-[9px] font-mono font-bold uppercase rounded bg-[#4A90D9]/15 text-[#64a8eb] border border-[#4A90D9]/35 shrink-0">
+                        <span className="px-1.5 py-px text-[9px] font-mono font-bold uppercase rounded bg-[#4A90D9]/15 text-[var(--flatpak-text)] border border-[#4A90D9]/35 shrink-0">
                             FLATPAK
                         </span>
                     )}
