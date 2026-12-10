@@ -130,7 +130,9 @@ export function CommandDrawer({
     if (!isOpen) return null;
 
     const handleCopyActive = async () => {
+        if (selectedCount === 0) return;
         if (activeTab === 'command') {
+            if (!command) return;
             onCopyCommand();
         } else {
             if (!fullScript) return;

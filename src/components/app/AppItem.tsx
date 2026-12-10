@@ -20,7 +20,7 @@ interface AppItemProps {
     isTabStop: boolean;
     selectedDistro: DistroId;
     onToggle: () => void;
-    onTooltipEnter: (t: string, e: React.MouseEvent) => void;
+    onTooltipEnter: (t: string, e: React.SyntheticEvent<HTMLElement>) => void;
     onTooltipLeave: () => void;
     onFocus?: (fromKeyboard?: boolean) => void;
     color?: string;
@@ -51,6 +51,27 @@ export const AppItem = memo(function AppItem({
     const isNixUnfree = selectedDistro === 'nix' && !!nativeTarget && isUnfreePackage(nativeTarget);
 
     const universalTarget = !isFlatpakFallback ? getUniversalTarget(app, selectedDistro) : null;
+
+    const showUniversalTooltip = (e: React.SyntheticEvent<HTMLElement>) => {
+        e.stopPropagation();
+        if (!universalTarget) return;
+        const cmd = universalTarget === 'npm' ? `npm install -g ${app.targets.npm}` : app.targets.script;
+        onTooltipEnter(
+            cmd
+                ? `Installed via **${universalTarget}** fallback: \`${cmd}\``
+                : `Installed via **${universalTarget}** fallback.`,
+            e
+        );
+    };
+
+    const showInfoTooltip = (e: React.SyntheticEvent<HTMLElement>) => {
+        e.stopPropagation();
+        const text = buildUnavailableTooltip(app, selectedDistro, {
+            useFlatpakFallback,
+            isAvailable,
+        });
+        if (text) onTooltipEnter(text, e);
+    };
 
     const hexColor = CATEGORY_COLOR_MAP[color] || CATEGORY_COLOR_MAP.gray;
     const checkboxColor = isAur
@@ -164,43 +185,34 @@ export const AppItem = memo(function AppItem({
                 )}
 
                 {universalTarget && (
-                    <span
-                        className="ml-1 px-1.5 py-px text-[10px] font-bold uppercase rounded-sm border opacity-85 shrink-0"
+                    <button
+                        type="button"
+                        className="ml-1 px-1.5 py-px text-[10px] font-bold uppercase rounded-sm border opacity-85 shrink-0 cursor-help focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                         style={{ color: hexColor, borderColor: hexColor }}
-                        onMouseEnter={(e) => {
-                            e.stopPropagation();
-                            const cmd = universalTarget === 'npm'
-                                ? `npm install -g ${app.targets.npm}`
-                                : app.targets.script;
-                            onTooltipEnter(
-                                cmd
-                                    ? `Installed via **${universalTarget}** fallback: \`${cmd}\``
-                                    : `Installed via **${universalTarget}** fallback.`,
-                                e
-                            );
-                        }}
+                        aria-label={`${app.name} ${universalTarget} install details`}
+                        onClick={showUniversalTooltip}
+                        onFocus={showUniversalTooltip}
+                        onBlur={onTooltipLeave}
+                        onMouseEnter={showUniversalTooltip}
                         onMouseLeave={(e) => {
                             e.stopPropagation();
                             onTooltipLeave();
                         }}
                     >
                         {universalTarget}
-                    </span>
+                    </button>
                 )}
             </div>
 
             {(!isAvailable || universalTarget) && (
-                <div
-                    className="relative shrink-0 cursor-help"
-                    onClick={(e) => e.stopPropagation()}
-                    onMouseEnter={(e) => {
-                        e.stopPropagation();
-                        const text = buildUnavailableTooltip(app, selectedDistro, {
-                            useFlatpakFallback,
-                            isAvailable,
-                        });
-                        if (text) onTooltipEnter(text, e);
-                    }}
+                <button
+                    type="button"
+                    aria-label={`${app.name} availability details`}
+                    className="relative shrink-0 cursor-help rounded-full focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                    onClick={showInfoTooltip}
+                    onFocus={showInfoTooltip}
+                    onBlur={onTooltipLeave}
+                    onMouseEnter={showInfoTooltip}
                     onMouseLeave={(e) => {
                         e.stopPropagation();
                         onTooltipLeave();
@@ -216,7 +228,7 @@ export const AppItem = memo(function AppItem({
                     >
                         <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm0 22c-5.518 0-10-4.482-10-10s4.482-10 10-10 10 4.482 10 10-4.482 10-10 10zm-1-16h2v6h-2zm0 8h2v2h-2z" />
                     </svg>
-                </div>
+                </button>
             )}
         </div>
     );

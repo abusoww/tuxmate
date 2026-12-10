@@ -1,7 +1,7 @@
-// Page-wide shortcuts must not take keys from text fields, from a focused control's own Space/Enter, or from an open dialog.
+// Page-wide shortcuts must not take keys from text fields, from a focused control's own Space/Enter, or from an open dialog/listbox.
 export function shouldIgnoreShortcut(e: KeyboardEvent): boolean {
     if (e.ctrlKey || e.altKey || e.metaKey) return true;
-    if (document.querySelector('dialog[open]')) return true;
+    if (document.querySelector('dialog[open], [role="listbox"]')) return true;
     const target = e.target;
     if (!(target instanceof HTMLElement)) return false;
     if (target.isContentEditable || target.closest('input, textarea, select')) return true;

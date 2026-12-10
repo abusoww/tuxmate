@@ -35,9 +35,12 @@ describe('shouldIgnoreShortcut', () => {
         expect(press(document.getElementById('b')!, ' ')).toBe(false);
     });
 
-    it('ignores everything while a dialog is open', () => {
+    it('ignores everything while a dialog or listbox dropdown is open', () => {
         document.body.innerHTML = '<dialog open><button id="b">Close</button></dialog>';
         expect(press(document.body, 'c')).toBe(true);
+
+        document.body.innerHTML = '<div role="listbox"><button role="option">Ubuntu</button></div>';
+        expect(press(document.body, 'j')).toBe(true);
     });
 
     it('ignores browser and system shortcuts', () => {

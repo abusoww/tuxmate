@@ -219,6 +219,7 @@ export default function Home() {
             const raw = await file.text();
             const profile = parseProfileJson(raw);
             const count = applyProfile(profile);
+            if (count === 0) setDrawerOpen(false);
             const distroLabel = distros.find(d => d.id === profile.distro)?.name || profile.distro;
             showToast(`Imported ${count} app${count !== 1 ? 's' : ''} for ${distroLabel}`);
         } catch (err) {
@@ -689,7 +690,7 @@ export default function Home() {
             </div>
 
             <CommandDrawer
-                isOpen={drawerOpen}
+                isOpen={drawerOpen && selectedCount > 0}
                 onClose={() => setPreviewOpen(false)}
                 command={generatedCommand}
                 selectedApps={selectedApps}

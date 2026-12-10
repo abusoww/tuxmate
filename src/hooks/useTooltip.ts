@@ -41,14 +41,26 @@ export function useTooltip() {
         }, 150);
     }, [cancel]);
 
-    const show = useCallback((content: string, e: React.MouseEvent) => {
+    const show = useCallback((content: string, e: React.SyntheticEvent<HTMLElement>) => {
         if (!content) return;
-        const target = e.currentTarget as HTMLElement;
+        const target = e.currentTarget;
         isOverTrigger.current = true;
         cancel();
 
         const rect = target.getBoundingClientRect();
         const anchorX = rect.left + rect.width / 2;
+
+        // Open immediately on click or keyboard focus, and after a short hover delay for pointer enter.
+        const delay = e.type === 'mouseenter' ? 160 : 0;
+        if (delay === 0) {
+            setTooltip({
+                content,
+                x: anchorX,
+                top: rect.top,
+                bottom: rect.bottom,
+            });
+            return;
+        }
 
         showTimeout.current = setTimeout(() => {
             setTooltip({
@@ -57,7 +69,7 @@ export function useTooltip() {
                 top: rect.top,
                 bottom: rect.bottom,
             });
-        }, 160);
+        }, delay);
     }, [cancel]);
 
     const hide = useCallback(() => {

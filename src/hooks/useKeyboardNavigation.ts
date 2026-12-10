@@ -67,11 +67,13 @@ export function useKeyboardNavigation(
             const key = e.key;
 
             if (key === ' ') {
-                e.preventDefault();
                 if (focusPos) {
                     const item = navItems[focusPos.col]?.[focusPos.row];
-                    if (item?.type === 'category') onToggleCategory(item.id);
-                    else if (item?.type === 'app') onToggleApp(item.id);
+                    if (item) {
+                        e.preventDefault();
+                        if (item.type === 'category') onToggleCategory(item.id);
+                        else if (item.type === 'app') onToggleApp(item.id);
+                    }
                 }
                 return;
             }
@@ -84,18 +86,23 @@ export function useKeyboardNavigation(
                 return;
             }
 
+            const firstNonEmptyCol = navItems.findIndex(col => col.length > 0);
+            if (firstNonEmptyCol === -1) return;
+
             fromKeyboard.current = true;
             setIsKeyboardNavigating(true);
 
             setFocusPos(prev => {
-                if (!prev) return { col: 0, row: 0 };
+                if (!prev || !(navItems[prev.col]?.length)) {
+                    return { col: firstNonEmptyCol, row: 0 };
+                }
 
                 let { col, row } = prev;
                 const currentCol = navItems[col] || [];
 
                 // Down / j
                 if (key === 'ArrowDown' || key === 'j') {
-                    row = Math.min(row + 1, currentCol.length - 1);
+                    row = Math.min(row + 1, Math.max(0, currentCol.length - 1));
                 }
                 // Up / k
                 else if (key === 'ArrowUp' || key === 'k') {
@@ -103,16 +110,22 @@ export function useKeyboardNavigation(
                 }
                 // Right / l
                 else if (key === 'ArrowRight' || key === 'l') {
-                    if (col < navItems.length - 1) {
-                        col++;
-                        row = Math.min(row, (navItems[col]?.length || 1) - 1);
+                    for (let nextCol = col + 1; nextCol < navItems.length; nextCol++) {
+                        if (navItems[nextCol].length > 0) {
+                            col = nextCol;
+                            row = Math.min(row, navItems[col].length - 1);
+                            break;
+                        }
                     }
                 }
                 // Left / h
                 else if (key === 'ArrowLeft' || key === 'h') {
-                    if (col > 0) {
-                        col--;
-                        row = Math.min(row, (navItems[col]?.length || 1) - 1);
+                    for (let nextCol = col - 1; nextCol >= 0; nextCol--) {
+                        if (navItems[nextCol].length > 0) {
+                            col = nextCol;
+                            row = Math.min(row, navItems[col].length - 1);
+                            break;
+                        }
                     }
                 }
 
@@ -137,14 +150,15 @@ export function useKeyboardNavigation(
 
         if (!el) return;
 
+        // Never jump the viewport or steal focus while the user is typing in a search/text field.
+        if (document.activeElement?.closest('input, textarea, select')) return;
+
         el.scrollIntoView({
             behavior: 'auto',
             block: 'center',
             inline: 'nearest',
         });
-        // Move real focus with the highlight, so screen readers follow it and Space acts on the highlighted item, not on a
-        // button that kept focus. Never take it from a text field: typing in search re-runs this effect.
-        if (!document.activeElement?.closest('input, textarea, select')) el.focus({ preventScroll: true });
+        el.focus({ preventScroll: true });
     }, [focusPos, navItems]);
 
     return {

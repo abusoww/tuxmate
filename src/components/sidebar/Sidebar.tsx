@@ -111,14 +111,27 @@ export function Sidebar({
                 setDistroOpen(false);
             }
         };
-        const handleEsc = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') setDistroOpen(false);
+        const handleKey = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                setDistroOpen(false);
+                return;
+            }
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                const options = Array.from(dropdownRef.current?.querySelectorAll<HTMLButtonElement>('[role="option"]') ?? []);
+                if (options.length === 0) return;
+                e.preventDefault();
+                const currentIdx = options.indexOf(document.activeElement as HTMLButtonElement);
+                const delta = e.key === 'ArrowDown' ? 1 : -1;
+                const nextIdx = currentIdx === -1 ? 0 : (currentIdx + delta + options.length) % options.length;
+                options[nextIdx].focus();
+            }
         };
         document.addEventListener('mousedown', handleClickOutside);
-        document.addEventListener('keydown', handleEsc);
+        document.addEventListener('keydown', handleKey);
         return () => {
             document.removeEventListener('mousedown', handleClickOutside);
-            document.removeEventListener('keydown', handleEsc);
+            document.removeEventListener('keydown', handleKey);
         };
     }, [distroOpen]);
 
@@ -222,13 +235,19 @@ export function Sidebar({
                     </button>
 
                     {distroOpen && (
-                        <div className="absolute left-0 right-0 mt-2 py-1 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-primary)] shadow-2xl z-50 dropdown-spring overflow-hidden">
+                        <div
+                            role="listbox"
+                            aria-label="Distributions"
+                            className="absolute left-0 right-0 mt-2 py-1 max-h-[60vh] overflow-y-auto scrollbar-thin rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-primary)] shadow-2xl z-50 dropdown-spring"
+                        >
                             {distros.map((distro, i) => {
                                 const active = selectedDistro === distro.id;
                                 return (
                                     <button
                                         key={distro.id}
                                         type="button"
+                                        role="option"
+                                        aria-selected={active}
                                         onClick={() => {
                                             onDistroSelect(distro.id);
                                             setDistroOpen(false);

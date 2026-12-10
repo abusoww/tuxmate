@@ -43,4 +43,22 @@ describe('useKeyboardNavigation focus', () => {
         rerender({ items: [[app('b')]] });
         expect(document.activeElement).toBe(search);
     });
+
+    it('skips empty columns cleanly and does not hijack Space when nothing is focused', () => {
+        document.body.innerHTML = '<div data-nav-id="app:a" tabindex="-1"></div><div data-nav-id="app:b" tabindex="-1"></div>';
+        const { result } = renderHook(() => useKeyboardNavigation([[], [app('a')], [], [app('b')]], noop, noop));
+
+        const spaceEvent = new KeyboardEvent('keydown', { key: ' ', cancelable: true, bubbles: true });
+        act(() => { window.dispatchEvent(spaceEvent); });
+        expect(spaceEvent.defaultPrevented).toBe(false);
+
+        act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'j', bubbles: true })); });
+        expect(result.current.focusedItem?.id).toBe('a');
+
+        act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'l', bubbles: true })); });
+        expect(result.current.focusedItem?.id).toBe('b');
+
+        act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'h', bubbles: true })); });
+        expect(result.current.focusedItem?.id).toBe('a');
+    });
 });

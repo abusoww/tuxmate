@@ -21,6 +21,7 @@ export function DistroSelector({
     const [isOpen, setIsOpen] = useState(false);
     const [mounted, setMounted] = useState(false);
     const buttonRef = useRef<HTMLButtonElement>(null);
+    const listboxRef = useRef<HTMLDivElement>(null);
     const [dropdownPos, setDropdownPos] = useState({ top: 0, right: 0 });
     const currentDistro = distros.find(d => d.id === selectedDistro);
 
@@ -36,13 +37,31 @@ export function DistroSelector({
                 top: rect.bottom + 8,
                 right: Math.max(12, window.innerWidth - rect.right),
             });
+            requestAnimationFrame(() => {
+                const selectedBtn = listboxRef.current?.querySelector<HTMLButtonElement>('[aria-selected="true"]');
+                selectedBtn?.focus();
+            });
         }
     }, [isOpen]);
 
     useEffect(() => {
         if (!isOpen) return;
         const onKey = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') setIsOpen(false);
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                setIsOpen(false);
+                buttonRef.current?.focus();
+                return;
+            }
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                const options = Array.from(listboxRef.current?.querySelectorAll<HTMLButtonElement>('[role="option"]') ?? []);
+                if (options.length === 0) return;
+                e.preventDefault();
+                const currentIdx = options.indexOf(document.activeElement as HTMLButtonElement);
+                const delta = e.key === 'ArrowDown' ? 1 : -1;
+                const nextIdx = currentIdx === -1 ? 0 : (currentIdx + delta + options.length) % options.length;
+                options[nextIdx].focus();
+            }
         };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
@@ -55,9 +74,10 @@ export function DistroSelector({
                 className="fixed inset-0 z-[9998] bg-black/15 backdrop-blur-[1px]"
             />
             <div
+                ref={listboxRef}
                 role="listbox"
                 aria-label="Distributions"
-                className="fixed z-[9999] min-w-[235px] py-1.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-primary)] border-l-4 shadow-2xl dropdown-spring overflow-hidden"
+                className="fixed z-[9999] min-w-[235px] max-h-[70vh] overflow-y-auto scrollbar-thin py-1.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-primary)] border-l-4 shadow-2xl dropdown-spring"
                 style={{
                     top: dropdownPos.top,
                     right: dropdownPos.right,

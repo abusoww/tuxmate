@@ -20,7 +20,7 @@ interface CategorySectionProps {
     focusedId: string | undefined;
     focusedType: 'category' | 'app' | undefined;
     tabStop: string | undefined;
-    onTooltipEnter: (t: string, e: React.MouseEvent) => void;
+    onTooltipEnter: (t: string, e: React.SyntheticEvent<HTMLElement>) => void;
     onTooltipLeave: () => void;
     categoryIndex?: number;
     onCategoryFocus?: (fromKeyboard?: boolean) => void;
