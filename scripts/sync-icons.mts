@@ -1,9 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
-const ROOT = process.cwd();
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const APPS_DIR = path.join(ROOT, 'src/lib/apps');
 const PUBLIC_ICONS_DIR = path.join(ROOT, 'public/icons');
 const APPS_ICONS_DIR = path.join(PUBLIC_ICONS_DIR, 'apps');
@@ -74,27 +75,50 @@ function loadCollection(set: string): IconifyCollection {
 
 function renderIconifySvg(def: IconifyDef): string | null {
     const col = loadCollection(def.set);
-    let iconData = col.icons[def.name];
-    if (!iconData && col.aliases?.[def.name]) {
-        const alias = col.aliases[def.name];
-        const parent = col.icons[alias.parent];
-        if (parent) {
-            iconData = { ...parent, ...alias };
-        }
+    let currentName = def.name;
+    let iconData = col.icons[currentName];
+    let mergedTransform: Partial<IconifyIconData> = {};
+
+    // Follow chained aliases (bounded to prevent cycles) and merge transform flags
+    for (let depth = 0; !iconData && col.aliases?.[currentName] && depth < 10; depth++) {
+        const alias = col.aliases[currentName];
+        mergedTransform = {
+            ...alias,
+            ...mergedTransform,
+            hFlip: Boolean(alias.hFlip) !== Boolean(mergedTransform.hFlip),
+            vFlip: Boolean(alias.vFlip) !== Boolean(mergedTransform.vFlip),
+            rotate: ((alias.rotate ?? 0) + (mergedTransform.rotate ?? 0)) % 4,
+        };
+        currentName = alias.parent;
+        iconData = col.icons[currentName];
     }
     if (!iconData) return null;
 
-    const width = iconData.width ?? col.width ?? 24;
-    const height = iconData.height ?? col.height ?? 24;
-    const left = iconData.left ?? 0;
-    const top = iconData.top ?? 0;
+    const width = mergedTransform.width ?? iconData.width ?? col.width ?? 24;
+    const height = mergedTransform.height ?? iconData.height ?? col.height ?? 24;
+    const left = mergedTransform.left ?? iconData.left ?? 0;
+    const top = mergedTransform.top ?? iconData.top ?? 0;
+    const hFlip = Boolean(iconData.hFlip) !== Boolean(mergedTransform.hFlip);
+    const vFlip = Boolean(iconData.vFlip) !== Boolean(mergedTransform.vFlip);
+    const rotate = ((iconData.rotate ?? 0) + (mergedTransform.rotate ?? 0)) % 4;
 
     let body = iconData.body;
     if (def.color) {
         body = body.replaceAll('currentColor', def.color);
     }
 
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${left} ${top} ${width} ${height}" width="${width}" height="${height}">${body}</svg>\n`;
+    const transforms: string[] = [];
+    if (rotate === 1) transforms.push(`translate(${height} 0) rotate(90)`);
+    else if (rotate === 2) transforms.push(`translate(${width} ${height}) rotate(180)`);
+    else if (rotate === 3) transforms.push(`translate(0 ${width}) rotate(270)`);
+    if (hFlip) transforms.push(`translate(${width} 0) scale(-1 1)`);
+    if (vFlip) transforms.push(`translate(0 ${height}) scale(1 -1)`);
+
+    const viewW = rotate % 2 === 1 ? height : width;
+    const viewH = rotate % 2 === 1 ? width : height;
+    const wrappedBody = transforms.length > 0 ? `<g transform="${transforms.join(' ')}">${body}</g>` : body;
+
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${left} ${top} ${viewW} ${viewH}" width="${viewW}" height="${viewH}">${wrappedBody}</svg>\n`;
 }
 
 class IconSecurityError extends Error {
@@ -218,9 +242,15 @@ async function main() {
     fs.mkdirSync(APPS_ICONS_DIR, { recursive: true });
     fs.mkdirSync(DISTROS_ICONS_DIR, { recursive: true });
 
-    const manifest: { distros: Record<string, string>; apps: Record<string, string> } = {
+    const previousManifest: { urlSources?: Record<string, string> } = fs.existsSync(MANIFEST_PATH)
+        ? (JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf8')) as { urlSources?: Record<string, string> })
+        : {};
+    const prevUrlSources = previousManifest.urlSources ?? {};
+
+    const manifest: { distros: Record<string, string>; apps: Record<string, string>; urlSources: Record<string, string> } = {
         distros: {},
         apps: {},
+        urlSources: {},
     };
     const failures: string[] = [];
 
@@ -265,10 +295,12 @@ async function main() {
         await Promise.all(
             chunk.map(async (app) => {
                 const def = app.icon as UrlIconDef;
-                if (!forceDownload) {
+                const urlUnchanged = prevUrlSources[app.id] === def.url || !(app.id in prevUrlSources);
+                if (!forceDownload && urlUnchanged) {
                     const existing = findExistingAppIcon(app.id);
                     if (existing) {
                         manifest.apps[app.id] = existing;
+                        manifest.urlSources[app.id] = def.url;
                         return;
                     }
                 }
@@ -280,6 +312,7 @@ async function main() {
                 removeOtherExtensions(APPS_ICONS_DIR, app.id, fetched.ext);
                 fs.writeFileSync(path.join(APPS_ICONS_DIR, `${app.id}.${fetched.ext}`), fetched.data);
                 manifest.apps[app.id] = `/icons/apps/${app.id}.${fetched.ext}`;
+                manifest.urlSources[app.id] = def.url;
             })
         );
     }
@@ -302,6 +335,7 @@ async function main() {
     const sortedManifest = {
         distros: Object.fromEntries(Object.entries(manifest.distros).sort(([a], [b]) => a.localeCompare(b))),
         apps: Object.fromEntries(Object.entries(manifest.apps).sort(([a], [b]) => a.localeCompare(b))),
+        urlSources: Object.fromEntries(Object.entries(manifest.urlSources).sort(([a], [b]) => a.localeCompare(b))),
     };
     fs.writeFileSync(MANIFEST_PATH, `${JSON.stringify(sortedManifest, null, 2)}\n`, 'utf8');
 

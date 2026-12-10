@@ -88,6 +88,12 @@ async function fetchDecompressedText(url: string, retries = 3, timeoutMs = 120_0
             if (url.endsWith('.zst')) {
                 return decompressZstd(rawBuf).toString('utf8');
             }
+            if (url.endsWith('.br')) {
+                return zlib.brotliDecompressSync(rawBuf).toString('utf8');
+            }
+            if (url.endsWith('.xz')) {
+                return execFileSync('xz', ['-dc'], { input: rawBuf, maxBuffer: 512 * 1024 * 1024 }).toString('utf8');
+            }
             if (url.endsWith('.gz') || url.endsWith('.db')) {
                 return zlib.gunzipSync(rawBuf).toString('utf8');
             }
@@ -794,11 +800,39 @@ async function verifyHomebrew(apps: AppEntry[], findings: Finding[]): Promise<vo
     });
 }
 
+const KNOWN_DISTROS = new Set([
+    'arch',
+    'ubuntu',
+    'debian',
+    'fedora',
+    'opensuse',
+    'nix',
+    'flatpak',
+    'snap',
+    'homebrew',
+]);
+
 async function main() {
     const args = process.argv.slice(2);
     const jsonOutput = args.includes('--json');
-    const distroArg = args.find((a) => a.startsWith('--distro='))?.split('=')[1];
-    const shouldRun = (d: string) => !distroArg || distroArg.split(',').includes(d);
+    const distroFlag = args.find((a) => a.startsWith('--distro='));
+    let selectedDistros: Set<string> | null = null;
+    if (distroFlag) {
+        const rawList = distroFlag
+            .slice('--distro='.length)
+            .split(',')
+            .map((s) => s.trim().toLowerCase())
+            .filter(Boolean);
+        if (rawList.length === 0) {
+            throw new Error(`Invalid --distro flag '${distroFlag}'. Expected one or more of: ${Array.from(KNOWN_DISTROS).join(', ')}`);
+        }
+        const unknown = rawList.filter((d) => !KNOWN_DISTROS.has(d));
+        if (unknown.length > 0) {
+            throw new Error(`Unknown distro(s) in --distro: ${unknown.join(', ')}. Valid values: ${Array.from(KNOWN_DISTROS).join(', ')}`);
+        }
+        selectedDistros = new Set(rawList);
+    }
+    const shouldRun = (d: string) => !selectedDistros || selectedDistros.has(d);
 
     const startTime = Date.now();
     const apps = await loadApps();
