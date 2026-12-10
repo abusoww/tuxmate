@@ -33,10 +33,10 @@ export const metadata: Metadata = {
     canonical: "/",
   },
   title: "TuxMate - Linux Bulk App Installer",
-  description: "Generate inspectable cross-distro install commands and shell scripts for 270+ Linux applications across Ubuntu, Debian, Arch, Fedora, openSUSE, NixOS, Flatpak, Snap, and Homebrew.",
+  description: "Generate inspectable cross-distro install commands and shell scripts for 275+ Linux applications across Ubuntu, Debian, Arch, Fedora, openSUSE, Void, Chimera, NixOS, Flatpak, Snap, and Homebrew.",
   openGraph: {
     title: "TuxMate - Linux Bulk App Installer",
-    description: "Generate inspectable install commands and scripts for 270+ apps across 9 Linux package ecosystems.",
+    description: "Generate inspectable install commands and scripts for 275+ apps across 11 Linux package ecosystems.",
     type: "website",
     url: "https://tuxmate.com",
     images: [
@@ -51,7 +51,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "TuxMate - Linux Bulk App Installer",
-    description: "Generate inspectable install commands and scripts for 270+ apps across 9 Linux package ecosystems.",
+    description: "Generate inspectable install commands and scripts for 275+ apps across 11 Linux package ecosystems.",
     images: ["/og-image.png"],
   },
 };

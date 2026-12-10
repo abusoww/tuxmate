@@ -27,13 +27,13 @@
 
 ## Supported Package Managers
 
-[Ubuntu (apt)](https://packages.ubuntu.com/) · [Debian (apt)](https://packages.debian.org/) · [Arch (pacman)](https://archlinux.org/packages/) · [AUR](https://aur.archlinux.org/) · [Fedora (dnf)](https://packages.fedoraproject.org/) · [openSUSE (zypper)](https://software.opensuse.org/) · [Nix (nixpkgs)](https://search.nixos.org/packages) · [Flatpak (Flathub)](https://flathub.org/) · [Snap (Snapcraft)](https://snapcraft.io/) · [Homebrew](https://formulae.brew.sh/)
+[Ubuntu (apt)](https://packages.ubuntu.com/) · [Debian (apt)](https://packages.debian.org/) · [Arch (pacman)](https://archlinux.org/packages/) · [AUR](https://aur.archlinux.org/) · [Fedora (dnf)](https://packages.fedoraproject.org/) · [openSUSE (zypper)](https://software.opensuse.org/) · [Void (xbps)](https://voidlinux.org/packages/) · [Chimera (apk)](https://pkgs.chimera-linux.org/packages) · [Nix (nixpkgs)](https://search.nixos.org/packages) · [Flatpak (Flathub)](https://flathub.org/) · [Snap (Snapcraft)](https://snapcraft.io/) · [Homebrew](https://formulae.brew.sh/)
 
 </div>
 
 ## Features
 
-- **9 ecosystems, 270 verified applications:** Generates commands for `apt` (Ubuntu/Debian), `pacman -Syu` + auto-detected `yay`/`paru` (`-bin`) (Arch/AUR), `dnf` + RPM Fusion (Fedora), `zypper` (openSUSE), declarative `configuration.nix` snippets with critical NixOS module options (NixOS), Flatpak (`--user`), Snap, and Homebrew across 17 categories (including dedicated Ricing and AI Tools categories).
+- **11 ecosystems, 275 verified applications:** Generates commands for `apt` (Ubuntu/Debian), `pacman -Syu` + auto-detected `yay`/`paru` (`-bin`) (Arch/AUR), `dnf` + RPM Fusion (Fedora), `zypper` (openSUSE), `xbps-install` (Void), `doas apk add` + auto `chimera-repo-user` (Chimera), declarative `configuration.nix` snippets with critical NixOS module options (NixOS), Flatpak (`--user`), Snap, and Homebrew across 17 categories (including dedicated Ricing and AI Tools categories).
 - **Cross-distro Flatpak fallback:** Optional toggle on Ubuntu, Debian, Arch, Fedora, and openSUSE unlocks Flathub targets for apps missing in official distro repositories and configures Flathub automatically.
 - **Hardened, inspectable shell scripts:** Switch between a copyable one-liner and a full Bash script (`set -euo pipefail`, `umask 022`, atomic `mktemp` logs, noninteractive `sudo env DEBIAN_FRONTEND`, lock/PID checks, retries with backoff, cleanup traps, summary logs, and optional post-install service setup hints).
 - **Live upstream verification:** Automated index verifier (`npm run verify:pkgs`) checks Arch `.db` + AUR RPC, Ubuntu/Debian `Packages.gz`, Fedora + RPM Fusion `primary.xml`, openSUSE `primary.xml`, Nixpkgs `packages.json.br`, Flathub, Snapcraft (`amd64`, default track, confinement, verified publishers), and Homebrew APIs.
@@ -68,7 +68,7 @@ npm run typecheck     # tsc --noEmit
 npm test              # Vitest + GNU bash -n script validation
 npm run build         # Static export (./out)
 npm run sync:icons    # Bundle local app and distro icons into public/icons/
-npm run verify:pkgs   # Live check against all 9 upstream package indexes
+npm run verify:pkgs   # Live check against all 11 upstream package indexes
 ```
 
 </details>
@@ -136,29 +136,23 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
 ## 🎯 Roadmap
 
 ### Completed
-- [x] 9 package ecosystems (Ubuntu, Debian, Arch/AUR, Fedora/RPM Fusion, openSUSE, NixOS, Flatpak, Snap, Homebrew)
+- [x] 11 package ecosystems (Ubuntu, Debian, Arch/AUR, Fedora/RPM Fusion, openSUSE, Void, Chimera, NixOS, Flatpak, Snap, Homebrew)
 - [x] Cross-distro Flatpak fallback on Linux distributions
-- [x] 270 verified applications across 17 categories (including Ricing and AI Tools) with locally bundled icons
-- [x] Dedicated mobile interface with bottom sheets and swipe gestures
-- [x] Live upstream repository verifier (`npm run verify:pkgs`)
+- [x] 275 verified applications across 17 categories (including Ricing and AI Tools) with locally bundled icons
+- [x] Dedicated mobile interface with real-time scroll-spy pills, collapsible sections, and bottom sheets
+- [x] Live upstream repository verifier (`npm run verify:pkgs`) across all 11 ecosystems
+- [x] Declarative NixOS module options (`programs.*`, `services.*`, `virtualisation.*`) ([#36](https://github.com/abusoww/tuxmate/issues/36))
 - [x] Tabbed one-liner and full `.sh` / `configuration.nix` script inspector
-- [x] AUR helper (`yay`/`paru`), Fedora RPM Fusion, and Nix unfree package handling
-- [x] Shareable setup URLs and JSON profile import/export
+- [x] AUR helper (`yay`/`paru`), Fedora RPM Fusion, Chimera `user` repo, and Nix unfree package handling
+- [x] Shareable setup URLs with optional note (`?note=...`) and JSON profile import/export
 - [x] Keyboard navigation (`hjkl`, arrows, `/`, `Space`, `p`, `[`, `s`)
 - [x] Dark and light themes with offline PWA support
-
-### Planned
-- [ ] Curated starter presets
-- [ ] Declarative NixOS module options (`programs.*`) ([#36](https://github.com/abusoww/tuxmate/issues/36))
-- [ ] Chimera Linux (`apk`) evaluation ([#70](https://github.com/abusoww/tuxmate/issues/70))
-- [ ] Companion CLI tool integration
 
 <details>
 <summary><h4>Related Projects</h4></summary>
 
 - **[LinuxToys](https://github.com/psygreg/linuxtoys)** - User-friendly collection of tools for Linux with an intuitive interface
 - **[Nixite](https://github.com/aspizu/nixite)** - Generates bash scripts to install Linux software, inspired by Ninite
-- **[tuxmate-cli](https://github.com/Gururagavendra/tuxmate-cli)** - CLI companion for tuxmate, uses tuxmate's package database
 
 </details>
 

@@ -1,6 +1,6 @@
 # Contributing to TuxMate
 
-TuxMate generates cross-distro Linux package install commands and shell scripts across 9 package ecosystems. Every mapping and script template runs on real user machines, so contributions are held to strict repository, security, and code-quality rules.
+TuxMate generates cross-distro Linux package install commands and shell scripts across 11 package ecosystems. Every mapping and script template runs on real user machines, so contributions are held to strict repository, security, and code-quality rules.
 
 ## Contents
 
@@ -27,19 +27,22 @@ TuxMate generates cross-distro Linux package install commands and shell scripts 
 
 | Path | Responsibility |
 | :--- | :--- |
-| `src/lib/apps/*.json` | Category-partitioned application catalog (270 apps across 17 category JSON files). |
+| `src/lib/apps/*.json` | Category-partitioned application catalog (275 apps across 17 category JSON files). |
 | `src/lib/data.ts` | `DistroId` definitions, `AppData` types, icon URL resolver, and availability predicates. |
 | `src/lib/generateInstallScript.ts` | Entry point for both `generateInstallScript()` (full Bash/Nix output) and `generateCommandline()` (one-liner output). Do not duplicate command-building logic in hooks or components. |
-| `src/lib/scripts/*.ts` | Per-ecosystem script generators (`ubuntu`, `debian`, `arch`, `fedora`, `opensuse`, `nix`, `flatpak`, `snap`, `homebrew`) and `shared.ts` POSIX/Bash helpers. |
+| `src/lib/scripts/*.ts` | Per-ecosystem script generators (`ubuntu`, `debian`, `arch`, `fedora`, `opensuse`, `void`, `chimera`, `nix`, `flatpak`, `snap`, `homebrew`) and `shared.ts` POSIX/Bash helpers. |
 | `src/lib/tooltips.ts` | Distro-scoped unavailability tooltip builder and cross-distro filter. |
 | `src/lib/profiles.ts` | Shareable URL query encoder/decoder and JSON profile import/export validation. |
 | `src/lib/aur-packages.json` | Arch AUR package names that do not end in `-bin`, `-git`, or `-appimage`. |
 | `src/lib/fedora-rpmfusion.json` | Fedora package names requiring RPM Fusion (`free` or `nonfree`). |
+| `src/lib/chimera-user.json` | Chimera Linux package names requiring `chimera-repo-user`. |
 | `src/lib/nix-unfree.json` | Nixpkgs attribute names marked `meta.unfree = true`. |
+| `src/lib/nix-modules.json` | Nixpkgs targets enabled via NixOS module options (`programs.*`, `services.*`, `virtualisation.*`). |
+| `src/lib/post-install-notes.json` | Optional post-install systemd/group setup hints shown after native Linux installs. |
 | `src/lib/verified-flatpaks.json` | Synced Flathub verified application IDs (`npm run sync:flatpaks`). |
 | `src/lib/verified-snaps.json` | Verified Snap Store publisher allowlist (checked against live Snapcraft API by `verify:pkgs`). |
 | `public/icons/` & `src/lib/icon-manifest.json` | Locally bundled distro and application icons synced via `npm run sync:icons`. |
-| `scripts/verify-packages.mts` | Live upstream repository index verifier across all 9 ecosystems. |
+| `scripts/verify-packages.mts` | Live upstream repository index verifier across all 11 ecosystems. |
 | `scripts/sync-icons.mts` | Deterministic local icon bundler using `@iconify-json/*` sets and verified upstream image URLs. |
 
 ---
@@ -74,7 +77,7 @@ npm run typecheck     # Strict TypeScript check (tsc --noEmit)
 npm test              # Vitest unit tests + GNU bash -n syntax validation
 npm run build         # Next.js static export build (./out)
 npm run sync:icons    # Required when adding or changing application/distro icons
-npm run verify:pkgs   # Live check across all 9 upstream package indexes (required when editing src/lib/apps/*.json or metadata JSONs)
+npm run verify:pkgs   # Live check across all 11 upstream package indexes (required when editing src/lib/apps/*.json or metadata JSONs)
 ```
 
 Targeted verification flags for `verify:pkgs`:
@@ -112,6 +115,8 @@ Every target in `src/lib/apps/*.json` must install unattended on a clean setup o
 | `arch` | Official (`core`, `extra`, `multilib`) + AUR. Prefer `-bin` AUR packages when prebuilt upstream binaries exist. Any AUR package without `-bin`, `-git`, or `-appimage` **must** be added to `src/lib/aur-packages.json`. |
 | `fedora` | Fedora latest stable (`44` `releases` + `updates`) + RPM Fusion (`free` and `nonfree`). Any target requiring RPM Fusion **must** be listed in `src/lib/fedora-rpmfusion.json`. No COPR or Terra packages. |
 | `opensuse` | openSUSE Tumbleweed official `oss` and `non-oss` repositories only. Package names are case-sensitive (for example, `OpenRGB`). |
+| `void` | Void Linux official free `current` repository (`x86_64-repodata`). Package names are case-sensitive (for example, `Waybar`, `MangoHud`). |
+| `chimera` | Chimera Linux official `main` and `user` repositories (`APKINDEX.tar.gz`). Any `user`-only target **must** be listed in `src/lib/chimera-user.json`. |
 | `nix` | `nixos-unstable` exact attribute path (for example, `kdePackages.kdenlive`, not removed top-level aliases). Any `meta.unfree` package **must** match `src/lib/nix-unfree.json`. |
 | `flatpak` | Exact case-sensitive reverse-DNS Flathub Application ID (for example, `org.mozilla.firefox`) verified against `flathub.org/api/v2/appstream`. |
 | `snap` | Published Snap Store package with an active `stable` channel on `amd64`. Classic-confinement snaps **must** include `--classic` (for example, `code --classic`). |
@@ -164,9 +169,9 @@ Every entry's `category` must match one of the 17 defined categories in `src/lib
 
 ### Target Resolution & Fallbacks
 
-1. **Native targets first:** Ecosystem targets (`ubuntu`, `debian`, `arch`, `fedora`, `opensuse`, `nix`, `flatpak`, `snap`, `homebrew`) always take priority when present.
-2. **Cross-distro Flatpak fallback:** On Linux distributions (`ubuntu`, `debian`, `arch`, `fedora`, `opensuse`), users can opt into Flatpak fallback in the UI. Any app missing a native target on that distro automatically unlocks if `targets.flatpak` is defined.
-3. **Universal targets (`npm` and `script`):** Applied only on OS ecosystems (`ubuntu`, `debian`, `arch`, `fedora`, `opensuse`, `homebrew`) when an app has no native target (never injected into `flatpak`, `snap`, or `nix`).
+1. **Native targets first:** Ecosystem targets (`ubuntu`, `debian`, `arch`, `fedora`, `opensuse`, `void`, `chimera`, `nix`, `flatpak`, `snap`, `homebrew`) always take priority when present.
+2. **Cross-distro Flatpak fallback:** On Linux distributions (`ubuntu`, `debian`, `arch`, `fedora`, `opensuse`, `void`, `chimera`), users can opt into Flatpak fallback in the UI. Any app missing a native target on that distro automatically unlocks if `targets.flatpak` is defined.
+3. **Universal targets (`npm` and `script`):** Applied only on OS ecosystems (`ubuntu`, `debian`, `arch`, `fedora`, `opensuse`, `void`, `chimera`, `homebrew`) when an app has no native target (never injected into `flatpak`, `snap`, or `nix`).
    - `npm`: global package name installed via `npm install -g <pkg>`.
    - `script`: official upstream standalone installer using `curl -fsSL https://... | sh` from the vendor's primary domain. Never pipe untrusted third-party scripts or prepend `sudo` before `curl`.
    - When `npm` or `script` is present, include a concise `note` explaining the runtime requirement or fallback behavior.

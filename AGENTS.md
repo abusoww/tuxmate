@@ -1,6 +1,6 @@
 # TuxMate Engineering & Agent Guidelines
 
-TuxMate (`https://tuxmate.com`) is a static Next.js 16 (App Router) + TypeScript cross-distro Linux package command and shell-script generator supporting 9 package ecosystems.
+TuxMate (`https://tuxmate.com`) is a static Next.js 16 (App Router) + TypeScript cross-distro Linux package command and shell-script generator supporting 11 package ecosystems.
 
 ## 1. Maintainer Doctrine & Code Standards
 
@@ -12,19 +12,20 @@ TuxMate (`https://tuxmate.com`) is a static Next.js 16 (App Router) + TypeScript
 
 ## 2. Architecture & Single Sources of Truth
 
-- `src/lib/apps/*.json` — Category-partitioned application catalog (270 apps across 17 categories).
+- `src/lib/apps/*.json` — Category-partitioned application catalog (275 apps across 17 categories).
 - `src/lib/data.ts` — Supported `DistroId` definitions, `AppData` types, and availability predicates.
 - `src/lib/generateInstallScript.ts` — Canonical entry point for both `generateInstallScript()` (full Bash/Nix output) and `generateCommandline()` (one-liner output). Do not duplicate command-building logic in hooks or components.
-- `src/lib/scripts/*.ts` — Per-ecosystem script generators (`ubuntu`, `debian`, `arch`, `fedora`, `opensuse`, `nix`, `flatpak`, `snap`, `homebrew`) and `shared.ts` POSIX/Bash helpers.
+- `src/lib/scripts/*.ts` — Per-ecosystem script generators (`ubuntu`, `debian`, `arch`, `fedora`, `opensuse`, `void`, `chimera`, `nix`, `flatpak`, `snap`, `homebrew`) and `shared.ts` POSIX/Bash helpers.
 - Metadata registries:
   - `src/lib/aur-packages.json` — AUR packages that do not end in `-bin`, `-git`, or `-appimage`.
   - `src/lib/fedora-rpmfusion.json` — Fedora targets requiring RPM Fusion (`free` or `nonfree`).
+  - `src/lib/chimera-user.json` — Chimera Linux targets requiring `chimera-repo-user`.
   - `src/lib/nix-unfree.json` — Nixpkgs attributes marked `meta.unfree = true`.
   - `src/lib/nix-modules.json` — Nixpkgs targets that require NixOS module options (`programs.*`, `services.*`, `virtualisation.*`).
   - `src/lib/post-install-notes.json` — Optional systemd/group post-install setup hints printed after native Linux installs.
   - `src/lib/verified-flatpaks.json` — Deterministically synced Flathub verified app IDs (`npm run sync:flatpaks`).
   - `src/lib/verified-snaps.json` — Verified Snap Store publisher allowlist (checked against live Snapcraft API by `verify:pkgs`).
-- `scripts/verify-packages.mts` — Live upstream repository index verifier across all 9 ecosystems.
+- `scripts/verify-packages.mts` — Live upstream repository index verifier across all 11 ecosystems.
 
 ## 3. Strict Package Repository Law
 
@@ -37,6 +38,8 @@ Every target in `src/lib/apps/*.json` must succeed unattended on a clean install
 | `arch` | Official (`core`, `extra`, `multilib`) + AUR. Any AUR target without `-bin`/`-git`/`-appimage` **must** be listed in `src/lib/aur-packages.json`. |
 | `fedora` | Fedora latest stable (`44` official + updates) + **RPM Fusion (`free` / `nonfree`)**. Any target requiring RPM Fusion **must** be listed in `src/lib/fedora-rpmfusion.json`. No COPR or Terra repos. |
 | `opensuse` | openSUSE Tumbleweed official `oss` and `non-oss` repos only. No Packman or OBS user repos. |
+| `void` | Void Linux official free `current` repo (`x86_64-repodata`). No nonfree or third-party repos. |
+| `chimera` | Chimera Linux official `main` and `user` repos (`APKINDEX.tar.gz`). Any `user`-only target **must** be listed in `src/lib/chimera-user.json`. |
 | `nix` | `nixos-unstable` exact attribute path (e.g., `kdePackages.kdenlive`, not top-level aliases if removed). Any `meta.unfree` package **must** match `src/lib/nix-unfree.json`. |
 | `flatpak` | Exact case-sensitive Flathub AppStream ID (`flathub.org/api/v2/appstream`). |
 | `snap` | Existing Snap Store package with a published `stable` channel. Classic-confinement snaps **must** include `--classic` (e.g., `"code --classic"`). |
@@ -60,5 +63,5 @@ npm run lint          # ESLint static analysis
 npm run typecheck     # TypeScript strict check (tsc --noEmit)
 npm test              # Vitest unit + bash -n syntax test suite
 npm run build         # Next.js static export build (./out)
-npm run verify:pkgs   # Live upstream check across all 9 package indexes (required when touching src/lib/apps/ or metadata JSONs)
+npm run verify:pkgs   # Live upstream check across all 11 package indexes (required when touching src/lib/apps/ or metadata JSONs)
 ```
