@@ -3,10 +3,10 @@ import { distros, supportsFlatpakFallback, type AppData, type DistroId } from '.
 const UNIVERSAL_ECOSYSTEMS: DistroId[] = ['flatpak', 'snap', 'homebrew', 'nix'];
 
 const DISTRO_PATTERNS: Record<DistroId, RegExp> = {
-    ubuntu: /\b(ubuntu|ppa|apt(?:-get)?|\.deb)\b/i,
-    debian: /\b(debian|bookworm|trixie|sid|contrib|apt(?:-get)?|\.deb)\b/i,
+    ubuntu: /\b(ubuntu|ppa|apt(?:-get)?)\b|(?:^|[\s(/])\.deb\b/i,
+    debian: /\b(debian|bookworm|trixie|sid|contrib|apt(?:-get)?)\b|(?:^|[\s(/])\.deb\b/i,
     arch: /\b(arch|aur|pacman|yay|paru|pkgbuild|multilib)\b/i,
-    fedora: /\b(fedora|copr|rpm\s*fusion|dnf|\.rpm)\b/i,
+    fedora: /\b(fedora|copr|rpm\s*fusion|dnf)\b|(?:^|[\s(/])\.rpm\b/i,
     opensuse: /\b(opensuse|suse|zypper)\b/i,
     nix: /\b(nix|nixos|nixpkgs)\b/i,
     flatpak: /\b(flatpak|flathub)\b/i,
@@ -15,7 +15,9 @@ const DISTRO_PATTERNS: Record<DistroId, RegExp> = {
 };
 
 const PACKAGE_HOST_RE = /(flathub\.org|snapcraft\.io|aur\.archlinux\.org|rpmfusion\.org|copr\.fedorainfracloud\.org|wiki\.archlinux\.org|wiki\.debian\.org)/i;
-const MARKDOWN_LINK_RE = /\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g;
+const MARKDOWN_LINK_RE = /\[([^\]]+)\]\((https?:\/\/(?:[^()\s]|\([^()\s]*\))+)\)/g;
+const REPO_WORDING_RE = /\b(?:official|most)\s+repos?(?:itories)?\b/i;
+const NON_REPO_ECOSYSTEMS = new Set<DistroId>(['flatpak', 'snap', 'homebrew']);
 
 const CLI_OR_SYSTEM_CATEGORIES = new Set<AppData['category']>([
     'CLI Tools',
@@ -66,7 +68,7 @@ function buildDefaultReason(app: AppData, selectedDistro: DistroId): string {
     const distroName = getDistroName(selectedDistro);
     const isCliOrSystem =
         CLI_OR_SYSTEM_CATEGORIES.has(app.category) ||
-        /\b(cli tool|cli-only|system package|system service|system shell|kernel module|root access|root filesystem)\b/i.test(
+        /\b(cli tool|cli-only|system package|system service|system shell|kernel modules?|root access|root filesystem)\b/i.test(
             app.unavailableReason || ''
         );
 
@@ -142,7 +144,8 @@ export function buildUnavailableTooltip(
         reasonLine = stripEmDashes(exactDistroReason);
     } else if (app.unavailableReason) {
         const raw = stripEmDashes(app.unavailableReason);
-        if (!mentionsOtherDistro(raw, selectedDistro)) {
+        const leaksRepoWording = NON_REPO_ECOSYSTEMS.has(selectedDistro) && REPO_WORDING_RE.test(raw);
+        if (!mentionsOtherDistro(raw, selectedDistro) && !leaksRepoWording) {
             reasonLine = raw;
         } else {
             reasonLine = buildDefaultReason(app, selectedDistro);

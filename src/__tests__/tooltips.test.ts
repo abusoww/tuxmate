@@ -61,4 +61,27 @@ describe('Distro-Aware Tooltips', () => {
             expect(tip).toContain('Flatpak fallback');
         }
     });
+
+    it('handles .deb/.rpm detection, balanced URL parens, repo wording, Geany Snap, and plural kernel modules', () => {
+        const yaak = apps.find(a => a.id === 'yaak')!;
+        const yaakOnFlatpak = buildUnavailableTooltip(yaak, 'flatpak');
+        expect(yaakOnFlatpak).not.toMatch(/\.deb|\.rpm|official repos/i);
+        expect(yaakOnFlatpak).toContain('yaak.app');
+
+        const ghostty = apps.find(a => a.id === 'ghostty')!;
+        const ghosttyOnUbuntu = buildUnavailableTooltip(ghostty, 'ubuntu');
+        expect(ghosttyOnUbuntu).toContain('https://ghostty.org/docs/install/binary#linux-(official)');
+        const ghosttyOnFlatpak = buildUnavailableTooltip(ghostty, 'flatpak');
+        expect(ghosttyOnFlatpak).not.toMatch(/most repos/i);
+        expect(ghosttyOnFlatpak).toContain('https://ghostty.org/docs/install/binary#linux-(official)');
+
+        const geany = apps.find(a => a.id === 'geany')!;
+        expect(buildUnavailableTooltip(geany, 'snap')).toContain('Snap is unmaintained');
+
+        const virtualbox = apps.find(a => a.id === 'virtualbox')!;
+        expect(buildUnavailableTooltip(virtualbox, 'flatpak')).toContain('CLI or system package');
+
+        const konqueror = apps.find(a => a.id === 'konqueror')!;
+        expect(konqueror.unavailableReason).not.toContain('/lt/');
+    });
 });

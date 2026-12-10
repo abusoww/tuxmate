@@ -176,6 +176,11 @@ describe('Script Generators & Command Engine', () => {
             assertValidBashSyntax(snapScript);
             expect(snapScript).toContain('snap list "$snap_name" &>/dev/null');
             expect(snapScript).toContain('sudo snap wait system seed.loaded');
+            expect(snapScript).toContain('sudo ln -s /var/lib/snapd/snap /snap');
+
+            const strictSnapScript = generateSnapScript([{ app: mockAppOfficial, pkg: 'firefox' }]);
+            assertValidBashSyntax(strictSnapScript);
+            expect(strictSnapScript).not.toContain('sudo ln -s /var/lib/snapd/snap /snap');
 
             const brewFormulaScript = generateHomebrewScript([pkg]);
             assertValidBashSyntax(brewFormulaScript);

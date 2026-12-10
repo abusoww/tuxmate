@@ -226,7 +226,7 @@
       "nix": "kdePackages.konqueror",
       "snap": "konqueror"
     },
-    "unavailableReason": "Please use your distribution's native package manager to install this application, or visit [kde.org](https://apps.kde.org/lt/konqueror/) for official installation instructions.",
+    "unavailableReason": "Please use your distribution's native package manager to install this application, or visit [kde.org](https://apps.kde.org/konqueror/) for official installation instructions.",
     "icon": {
       "type": "url",
       "url": "https://apps.kde.org/app-icons/org.kde.konqueror.svg"

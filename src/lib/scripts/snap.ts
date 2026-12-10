@@ -1,6 +1,20 @@
 import { generateAsciiHeader, generateSharedUtils, escapeShellString, type PackageInfo } from './shared';
 
 export function generateSnapScript(packages: PackageInfo[], totalCount = packages.length): string {
+    const needsClassicLink = packages.some(({ pkg }) => /(?:^|\s)--classic(?:\s|$)/.test(pkg));
+    const classicLinkBlock = needsClassicLink
+        ? `
+if [ ! -e /snap ] && [ -d /var/lib/snapd/snap ]; then
+    info "Linking /snap for classic snaps..."
+    if ! sudo ln -s /var/lib/snapd/snap /snap; then
+        error "Failed to link /snap (see $LOG)"
+        exit 1
+    fi
+    success "Linked /snap -> /var/lib/snapd/snap"
+fi
+`
+        : '';
+
     return generateAsciiHeader('Snap', totalCount) + generateSharedUtils('snap', totalCount) + `
 is_installed() {
     local snap_name
@@ -55,7 +69,7 @@ if command -v systemctl &>/dev/null && ! systemctl is-active --quiet snapd; then
     printf "\\r\\033[K" >&3
     success "snapd started"
 fi
-
+${classicLinkBlock}
 echo >&3
 info "Installing $TOTAL packages"
 echo >&3

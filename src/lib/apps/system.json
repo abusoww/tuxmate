@@ -50,7 +50,7 @@
       "ubuntu": "kdeconnect",
       "debian": "kdeconnect",
       "arch": "kdeconnect",
-      "fedora": "kdeconnectd",
+      "fedora": "kde-connect",
       "opensuse": "kdeconnect-kde",
       "nix": "kdePackages.kdeconnect-kde"
     },

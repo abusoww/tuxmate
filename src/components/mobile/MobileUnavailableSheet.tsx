@@ -16,7 +16,7 @@ interface MobileUnavailableSheetProps {
 }
 
 function renderInlineMarkdown(text: string) {
-    return text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g).map((part, i) => {
+    return text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\((?:[^()\s]|\([^()\s]*\))+\))/g).map((part, i) => {
         if (part.startsWith('**') && part.endsWith('**')) {
             return (
                 <strong key={i} className="font-semibold text-[var(--text-primary)]">
@@ -35,7 +35,7 @@ function renderInlineMarkdown(text: string) {
             );
         }
         if (part.startsWith('[') && part.includes('](') && part.endsWith(')')) {
-            const match = part.match(/\[(.*?)\]\((.*?)\)/);
+            const match = part.match(/^\[([^\]]+)\]\((.+)\)$/);
             if (match) {
                 return (
                     <a
@@ -142,7 +142,7 @@ function MobileUnavailableSheetContent({
                                 onEnableFlatpakAndSelect(app);
                                 requestClose();
                             }}
-                            className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-[#4A90D9] text-white text-sm font-semibold flex items-center justify-center gap-2.5 shadow-sm active:scale-[0.98] transition-transform"
+                            className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-[#3678BF] text-white text-sm font-semibold flex items-center justify-center gap-2.5 shadow-sm active:scale-[0.98] transition-transform"
                         >
                             <span className="w-6 h-6 rounded-md bg-white/95 flex items-center justify-center shrink-0 shadow-xs">
                                 <DistroIcon url="/icons/distros/flatpak.svg" name="Flatpak" size={16} />
@@ -150,7 +150,7 @@ function MobileUnavailableSheetContent({
                             <span>Enable Flatpak Fallback & Select</span>
                         </button>
                         <p className="text-center text-[11.5px] text-[var(--text-muted)] flex items-center justify-center gap-1.5">
-                            <Sparkles className="w-3 h-3 text-[#64a8eb] shrink-0" />
+                            <Sparkles className="w-3 h-3 text-[var(--flatpak-text)] shrink-0" />
                             <span className="truncate">
                                 Installs <code className="font-mono text-[var(--text-secondary)]">{app.targets.flatpak}</code> via Flathub
                             </span>

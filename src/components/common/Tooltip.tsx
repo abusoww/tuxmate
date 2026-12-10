@@ -41,7 +41,7 @@ export function Tooltip({ tooltip, onMouseEnter, onMouseLeave, setRef }: Tooltip
     if (!current) return null;
 
     const renderInline = (text: string) => {
-        return text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g).map((part, i) => {
+        return text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\((?:[^()\s]|\([^()\s]*\))+\))/g).map((part, i) => {
             if (part.startsWith('**') && part.endsWith('**')) {
                 return <strong key={i} className="font-semibold text-[var(--text-primary)]">{part.slice(2, -2)}</strong>;
             }
@@ -53,7 +53,7 @@ export function Tooltip({ tooltip, onMouseEnter, onMouseLeave, setRef }: Tooltip
                 );
             }
             if (part.startsWith('[') && part.includes('](') && part.endsWith(')')) {
-                const match = part.match(/\[(.*?)\]\((.*?)\)/);
+                const match = part.match(/^\[([^\]]+)\]\((.+)\)$/);
                 if (match) {
                     return (
                         <a

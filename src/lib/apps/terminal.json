@@ -200,7 +200,7 @@
       "nix": "ptyxis",
       "flatpak": "app.devsuite.Ptyxis"
     },
-    "unavailableReason": "Not available via Snap or Homebrew. Use [Flatpak Version](https://flathub.org/en/apps/app.devsuite.Ptyxis) ",
+    "unavailableReason": "Not available via Snap or Homebrew. Use [Flatpak Version](https://flathub.org/en/apps/app.devsuite.Ptyxis)",
     "icon": {
       "type": "url",
       "url": "https://upload.wikimedia.org/wikipedia/commons/2/21/Ptyxis.svg"
