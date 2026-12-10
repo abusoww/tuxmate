@@ -16,6 +16,7 @@ export { generateDebianScript } from './debian';
 export { generateArchScript } from './arch';
 export { generateFedoraScript } from './fedora';
 export { generateOpenSUSEScript } from './opensuse';
+export { generateVoidScript } from './void';
 export { generateNixConfig, generateNixSnippet } from './nix';
 export { generateFlatpakScript } from './flatpak';
 export { generateSnapScript } from './snap';

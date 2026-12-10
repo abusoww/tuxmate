@@ -13,6 +13,7 @@ describe('Data Module', () => {
             expect(distroIds).toContain('arch');
             expect(distroIds).toContain('fedora');
             expect(distroIds).toContain('opensuse');
+            expect(distroIds).toContain('void');
             expect(distroIds).toContain('nix');
             expect(distroIds).toContain('flatpak');
             expect(distroIds).toContain('snap');

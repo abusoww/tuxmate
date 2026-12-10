@@ -45,6 +45,7 @@ const VERIFIED_REPOS: ReadonlyArray<[string, string]> = [
     ['arch', 'core, extra, multilib + AUR'],
     ['fedora', '44 official + updates + RPM Fusion'],
     ['opensuse', 'Tumbleweed (oss, non-oss)'],
+    ['void', 'Void Linux (current free repo)'],
     ['nix', 'nixos-unstable (configuration.nix)'],
     ['flatpak', 'Flathub official store'],
     ['snap', 'Snap Store stable channel'],

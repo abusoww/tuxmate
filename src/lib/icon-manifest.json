@@ -8,7 +8,8 @@
     "nix": "/icons/distros/nix.svg",
     "opensuse": "/icons/distros/opensuse.svg",
     "snap": "/icons/distros/snap.svg",
-    "ubuntu": "/icons/distros/ubuntu.svg"
+    "ubuntu": "/icons/distros/ubuntu.svg",
+    "void": "/icons/distros/void.svg"
   },
   "apps": {
     "abdownloadmanager": "/icons/apps/abdownloadmanager.svg",

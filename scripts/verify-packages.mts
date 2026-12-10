@@ -507,6 +507,57 @@ async function verifyOpenSUSE(apps: AppEntry[], findings: Finding[]): Promise<vo
     }
 }
 
+function extractTarEntryText(tarBuf: Buffer, targetName: string): string {
+    let offset = 0;
+    while (offset + 512 <= tarBuf.length) {
+        const header = tarBuf.subarray(offset, offset + 512);
+        if (header.every((b) => b === 0)) break;
+        const rawName = header.subarray(0, 100).toString('utf8').replace(/\0.*$/, '');
+        const rawSize = header.subarray(124, 136).toString('ascii').replace(/\0.*$/, '').trim();
+        const size = parseInt(rawSize, 8) || 0;
+        const dataStart = offset + 512;
+        if (rawName === targetName || rawName.endsWith(`/${targetName}`)) {
+            return tarBuf.subarray(dataStart, dataStart + size).toString('utf8');
+        }
+        offset = dataStart + Math.ceil(size / 512) * 512;
+    }
+    throw new Error(`Entry '${targetName}' not found in tar archive`);
+}
+
+async function verifyVoid(apps: AppEntry[], findings: Finding[]): Promise<void> {
+    const res = await fetchWithRetry('https://repo-default.voidlinux.org/current/x86_64-repodata', {}, 3, 120_000);
+    if (!res.ok) throw new Error(`HTTP ${res.status} fetching Void x86_64-repodata`);
+    const rawBuf = Buffer.from(await res.arrayBuffer());
+    const tarBuf = decompressZstd(rawBuf);
+    const plistXml = extractTarEntryText(tarBuf, 'index.plist');
+
+    const voidPackages = new Set<string>();
+    const topKeyRe = /^\t<key>([^<]+)<\/key>$/gm;
+    let m: RegExpExecArray | null;
+    while ((m = topKeyRe.exec(plistXml)) !== null) {
+        voidPackages.add(m[1]);
+    }
+    if (voidPackages.size < 5000) {
+        throw new Error(`Void repodata index parsed unexpectedly small (${voidPackages.size} packages)`);
+    }
+
+    for (const app of apps) {
+        const pkg = app.targets.void;
+        if (!pkg) continue;
+        if (!voidPackages.has(pkg)) {
+            findings.push({
+                severity: 'error',
+                distro: 'void',
+                appId: app.id,
+                appName: app.name,
+                file: app.file,
+                target: pkg,
+                reason: 'Not found in Void Linux official current repository',
+            });
+        }
+    }
+}
+
 async function verifyNix(apps: AppEntry[], findings: Finding[]): Promise<void> {
     const raw = await fetchDecompressedText('https://channels.nixos.org/nixos-unstable/packages.json.br', 3, 120_000);
     const data = JSON.parse(raw) as {
@@ -806,6 +857,7 @@ const KNOWN_DISTROS = new Set([
     'debian',
     'fedora',
     'opensuse',
+    'void',
     'nix',
     'flatpak',
     'snap',
@@ -849,6 +901,7 @@ async function main() {
     }
     if (shouldRun('fedora')) taskFns.push(() => verifyFedora(apps, findings));
     if (shouldRun('opensuse')) taskFns.push(() => verifyOpenSUSE(apps, findings));
+    if (shouldRun('void')) taskFns.push(() => verifyVoid(apps, findings));
     if (shouldRun('nix')) taskFns.push(() => verifyNix(apps, findings));
     if (shouldRun('flatpak')) taskFns.push(() => verifyFlatpak(apps, findings));
     if (shouldRun('snap')) taskFns.push(() => verifySnap(apps, findings));

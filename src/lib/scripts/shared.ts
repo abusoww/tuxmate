@@ -65,6 +65,10 @@ export function getNativeFlatpakInstallCmd(distroId: DistroId, syncSystem = true
             return 'sudo dnf install -y flatpak';
         case 'opensuse':
             return 'sudo zypper install -y flatpak';
+        case 'void':
+            return syncSystem
+                ? 'sudo xbps-install -Sy flatpak'
+                : 'sudo xbps-install -y flatpak';
         default:
             return 'sudo apt-get install -y flatpak';
     }
@@ -86,7 +90,11 @@ export function generateFlatpakFallbackScript(
                     : 'with_retry sudo pacman -S --needed --noconfirm flatpak')
                 : distroId === 'fedora'
                     ? 'with_retry sudo dnf install -y flatpak'
-                    : 'with_retry sudo zypper --non-interactive install flatpak';
+                    : distroId === 'void'
+                        ? (needsSudoAuth
+                            ? 'with_retry sudo xbps-install -Sy flatpak </dev/null'
+                            : 'with_retry sudo xbps-install -y flatpak </dev/null')
+                        : 'with_retry sudo zypper --non-interactive install flatpak';
 
     const ensureSudoLine = needsSudoAuth
         ? '    [ "$EUID" -eq 0 ] && { error "Do not run as root."; exit 1; }\n    start_sudo_keepalive\n'

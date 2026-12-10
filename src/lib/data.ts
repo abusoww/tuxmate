@@ -17,7 +17,7 @@ import ricing from './apps/ricing.json';
 import aiTools from './apps/ai-tools.json';
 import iconManifest from './icon-manifest.json';
 
-export type DistroId = 'ubuntu' | 'debian' | 'arch' | 'fedora' | 'opensuse' | 'nix' | 'flatpak' | 'snap' | 'homebrew';
+export type DistroId = 'ubuntu' | 'debian' | 'arch' | 'fedora' | 'opensuse' | 'void' | 'nix' | 'flatpak' | 'snap' | 'homebrew';
 export type UniversalTargetId = 'npm' | 'script';
 
 export const FLATPAK_FALLBACK_DISTROS: ReadonlySet<DistroId> = new Set([
@@ -26,6 +26,7 @@ export const FLATPAK_FALLBACK_DISTROS: ReadonlySet<DistroId> = new Set([
     'arch',
     'fedora',
     'opensuse',
+    'void',
 ]);
 
 export const UNIVERSAL_FALLBACK_DISTROS: ReadonlySet<DistroId> = new Set([
@@ -34,6 +35,7 @@ export const UNIVERSAL_FALLBACK_DISTROS: ReadonlySet<DistroId> = new Set([
     'arch',
     'fedora',
     'opensuse',
+    'void',
     'homebrew',
 ]);
 
@@ -104,6 +106,7 @@ export const distros: Distro[] = [
     { id: 'arch', name: 'Arch', iconUrl: manifestDistros.arch ?? '/icons/distros/arch.svg', color: '#1178AD', onColor: '#ffffff', installPrefix: 'sudo pacman -Syu --needed --noconfirm' },
     { id: 'fedora', name: 'Fedora', iconUrl: manifestDistros.fedora ?? '/icons/distros/fedora.svg', color: '#2B7BB9', onColor: '#ffffff', installPrefix: 'sudo dnf install -y' },
     { id: 'opensuse', name: 'openSUSE', iconUrl: manifestDistros.opensuse ?? '/icons/distros/opensuse.svg', color: '#73BA25', onColor: '#1c1917', installPrefix: 'sudo zypper install -y --auto-agree-with-licenses' },
+    { id: 'void', name: 'Void', iconUrl: manifestDistros.void ?? '/icons/distros/void.svg', color: '#478061', onColor: '#ffffff', installPrefix: 'sudo xbps-install -Sy' },
     { id: 'nix', name: 'Nix', iconUrl: manifestDistros.nix ?? '/icons/distros/nix.svg', color: '#4A6DB8', onColor: '#ffffff' },
     { id: 'flatpak', name: 'Flatpak', iconUrl: manifestDistros.flatpak ?? '/icons/distros/flatpak.svg', color: '#3678BF', onColor: '#ffffff', installPrefix: 'flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo && flatpak install --user -y flathub' },
     { id: 'snap', name: 'Snap', iconUrl: manifestDistros.snap ?? '/icons/distros/snap.svg', color: '#82BEA0', onColor: '#1c1917', installPrefix: 'sudo snap install' },

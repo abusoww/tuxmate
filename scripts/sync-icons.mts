@@ -56,6 +56,7 @@ const DISTRO_ICONS: Record<string, IconifyDef> = {
     arch: { type: 'iconify', set: 'simple-icons', name: 'archlinux', color: '#1793D1' },
     fedora: { type: 'iconify', set: 'simple-icons', name: 'fedora', color: '#51A2DA' },
     opensuse: { type: 'iconify', set: 'simple-icons', name: 'opensuse', color: '#73BA25' },
+    void: { type: 'iconify', set: 'simple-icons', name: 'voidlinux', color: '#478061' },
     nix: { type: 'iconify', set: 'simple-icons', name: 'nixos', color: '#5277C3' },
     flatpak: { type: 'iconify', set: 'simple-icons', name: 'flatpak', color: '#4A90D9' },
     snap: { type: 'iconify', set: 'simple-icons', name: 'snapcraft', color: '#82BEA0' },

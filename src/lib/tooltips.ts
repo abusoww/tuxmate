@@ -8,6 +8,7 @@ const DISTRO_PATTERNS: Record<DistroId, RegExp> = {
     arch: /\b(arch|aur|pacman|yay|paru|pkgbuild|multilib)\b/i,
     fedora: /\b(fedora|copr|rpm\s*fusion|dnf)\b|(?:^|[\s(/])\.rpm\b/i,
     opensuse: /\b(opensuse|suse|zypper)\b/i,
+    void: /\b(void(?:\s+linux)?|xbps(?:-install|-query)?)\b/i,
     nix: /\b(nix|nixos|nixpkgs)\b/i,
     flatpak: /\b(flatpak|flathub)\b/i,
     snap: /\b(snap|snapcraft)\b/i,

@@ -17,6 +17,7 @@ import {
     generateArchScript,
     generateFedoraScript,
     generateOpenSUSEScript,
+    generateVoidScript,
     generateNixConfig,
     generateNixSnippet,
     generateFlatpakScript,
@@ -112,6 +113,7 @@ export function generateInstallScript(options: GenerateOptions): string {
         case 'arch': return injectExtras(generateArchScript(packages, helper, totalCount));
         case 'fedora': return injectExtras(generateFedoraScript(packages, totalCount));
         case 'opensuse': return injectExtras(generateOpenSUSEScript(packages, totalCount));
+        case 'void': return injectExtras(generateVoidScript(packages, totalCount));
         case 'flatpak': return injectExtras(generateFlatpakScript(packages, totalCount));
         case 'snap': return injectExtras(generateSnapScript(packages, totalCount));
         case 'homebrew': return injectExtras(generateHomebrewScript(packages, totalCount));

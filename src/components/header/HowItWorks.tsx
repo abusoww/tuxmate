@@ -94,6 +94,7 @@ const REPOS: ReadonlyArray<[string, string]> = [
     ['arch', 'core, extra, multilib + AUR (yay / paru)'],
     ['fedora', '44 official + updates + RPM Fusion (free, nonfree)'],
     ['opensuse', 'Tumbleweed (oss, non-oss)'],
+    ['void', 'Void Linux (current free repo)'],
     ['nix', 'nixos-unstable (configuration.nix + allowUnfree check)'],
     ['flatpak', 'Flathub official store (also optional Linux fallback)'],
     ['snap', 'Snap Store stable channel (--classic when required)'],
