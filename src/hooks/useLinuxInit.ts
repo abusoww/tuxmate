@@ -5,6 +5,7 @@ import {
     distros,
     apps,
     FLATPAK_APP_ID,
+    getUniversalTarget,
     supportsFlatpakFallback,
     isFlatpakFallbackApp,
     type DistroId,
@@ -224,6 +225,8 @@ export function useLinuxInit(): UseLinuxInitReturn {
             setSelectedApps(prev => {
                 const next = new Set<string>();
                 prev.forEach(appId => {
+                    // Keep flatpaksupport in sync so turning off Flatpak fallback does not re-enable it on reload.
+                    if (appId === FLATPAK_APP_ID && supportsFlatpakFallback(selectedDistro)) return;
                     const app = apps.find(a => a.id === appId);
                     if (app && globalIsAppAvailable(app, selectedDistro, false)) {
                         next.add(appId);
@@ -317,6 +320,13 @@ export function useLinuxInit(): UseLinuxInitReturn {
         const app = apps.find(a => a.id === appId);
         if (!app) return null;
         if (app.targets[selectedDistro]) return app.targets[selectedDistro] ?? null;
+        const universalTarget = getUniversalTarget(app, selectedDistro);
+        if (universalTarget === 'npm' && app.targets.npm) {
+            return `npm i -g ${app.targets.npm}`;
+        }
+        if (universalTarget === 'script' && app.targets.script) {
+            return app.targets.script;
+        }
         if (isFlatpakFallbackApp(app, selectedDistro, useFlatpakFallback)) {
             return app.targets.flatpak ?? null;
         }
@@ -324,7 +334,11 @@ export function useLinuxInit(): UseLinuxInitReturn {
     }, [selectedDistro, useFlatpakFallback]);
 
     const setSelectedDistro = useCallback((distroId: DistroId) => {
-        const nextFallback = supportsFlatpakFallback(distroId) && useFlatpakFallbackState;
+        const hasFlatpakApp = selectedApps.has(FLATPAK_APP_ID);
+        const nextFallback = supportsFlatpakFallback(distroId) && (useFlatpakFallbackState || hasFlatpakApp);
+        if (nextFallback && !useFlatpakFallbackState) {
+            setUseFlatpakFallbackState(true);
+        }
         setSelectedDistroState(distroId);
         setSelectedApps(prevSelected => {
             const next = new Set<string>();
@@ -336,7 +350,7 @@ export function useLinuxInit(): UseLinuxInitReturn {
             });
             return next;
         });
-    }, [useFlatpakFallbackState]);
+    }, [useFlatpakFallbackState, selectedApps]);
 
     const toggleApp = useCallback((appId: string) => {
         const app = apps.find(a => a.id === appId);

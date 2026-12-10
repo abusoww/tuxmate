@@ -124,4 +124,24 @@ describe('State, Theme, Hydration & Clipboard Hardening', () => {
             configurable: true,
         });
     });
+
+    it('returns universal npm/script package subtitles and keeps Flatpak fallback synced with flatpaksupport', () => {
+        let latestState!: ReturnType<typeof useLinuxInit>;
+        render(<LinuxInitHarness onState={(s) => { latestState = s; }} />);
+
+        expect(latestState.getPackageName('codex')).toMatch(/^npm i -g /);
+        expect(latestState.getPackageName('claude-code')).toContain('curl');
+
+        act(() => {
+            latestState.toggleApp('flatpaksupport');
+        });
+        expect(latestState.useFlatpakFallback).toBe(true);
+        expect(latestState.selectedApps.has('flatpaksupport')).toBe(true);
+
+        act(() => {
+            latestState.setUseFlatpakFallback(false);
+        });
+        expect(latestState.useFlatpakFallback).toBe(false);
+        expect(latestState.selectedApps.has('flatpaksupport')).toBe(false);
+    });
 });

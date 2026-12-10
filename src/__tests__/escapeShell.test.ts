@@ -1,18 +1,7 @@
 import { describe, it, expect } from 'vitest';
+import { escapeShellString } from '@/lib/scripts/shared';
 
-// Import the escapeShellString function by accessing the module
-// Note: We'll need to export this function for testing
 describe('Script Generation Utilities', () => {
-    // Helper function that mirrors escapeShellString
-    const escapeShellString = (str: string): string => {
-        return str
-            .replace(/\\/g, '\\\\')
-            .replace(/"/g, '\\"')
-            .replace(/\$/g, '\\$')
-            .replace(/`/g, '\\`')
-            .replace(/!/g, '\\!');
-    };
-
     describe('escapeShellString', () => {
         it('should escape double quotes', () => {
             expect(escapeShellString('Hello "World"')).toBe('Hello \\"World\\"');
@@ -31,13 +20,14 @@ describe('Script Generation Utilities', () => {
             expect(escapeShellString('path\\to\\file')).toBe('path\\\\to\\\\file');
         });
 
-        it('should escape history expansion', () => {
-            expect(escapeShellString('Hello!')).toBe('Hello\\!');
+        it('should leave exclamation marks unescaped for non-interactive bash scripts', () => {
+            expect(escapeShellString('Pop!_OS')).toBe('Pop!_OS');
+            expect(escapeShellString('Hello!')).toBe('Hello!');
         });
 
         it('should handle multiple special characters', () => {
             const input = 'App "$NAME" costs $10!';
-            const expected = 'App \\"\\$NAME\\" costs \\$10\\!';
+            const expected = 'App \\"\\$NAME\\" costs \\$10!';
             expect(escapeShellString(input)).toBe(expected);
         });
 

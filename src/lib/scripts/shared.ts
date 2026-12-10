@@ -20,8 +20,7 @@ export function escapeShellString(str: string): string {
         .replace(/\\/g, '\\\\')
         .replace(/"/g, '\\"')
         .replace(/\$/g, '\\$')
-        .replace(/`/g, '\\`')
-        .replace(/!/g, '\\!');
+        .replace(/`/g, '\\`');
 }
 
 export function getSelectedPackages(selectedAppIds: Set<string>, distroId: DistroId): PackageInfo[] {

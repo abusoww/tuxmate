@@ -82,7 +82,7 @@ export function createProfile(input: {
     if (typeof input.hasRpmFusionInstalled === 'boolean') {
         settings.hasRpmFusionInstalled = input.hasRpmFusionInstalled;
     }
-    if (supportsFlatpakFallback(input.distro) && input.useFlatpakFallback) {
+    if (supportsFlatpakFallback(input.distro) && (input.useFlatpakFallback || validApps.includes(FLATPAK_APP_ID))) {
         settings.useFlatpakFallback = true;
     }
 
