@@ -12,7 +12,7 @@ TuxMate (`https://tuxmate.com`) is a static Next.js 16 (App Router) + TypeScript
 
 ## 2. Architecture & Single Sources of Truth
 
-- `src/lib/apps/*.json` — Category-partitioned application catalog (275 apps across 17 categories).
+- `src/lib/apps/*.json` — Category-partitioned application catalog (276 apps across 17 categories).
 - `src/lib/data.ts` — Supported `DistroId` definitions, `AppData` types, and availability predicates.
 - `src/lib/generateInstallScript.ts` — Canonical entry point for both `generateInstallScript()` (full Bash/Nix output) and `generateCommandline()` (one-liner output). Do not duplicate command-building logic in hooks or components.
 - `src/lib/scripts/*.ts` — Per-ecosystem script generators (`ubuntu`, `debian`, `arch`, `fedora`, `opensuse`, `void`, `chimera`, `nix`, `flatpak`, `snap`, `homebrew`) and `shared.ts` POSIX/Bash helpers.

@@ -27,7 +27,7 @@ TuxMate generates cross-distro Linux package install commands and shell scripts 
 
 | Path | Responsibility |
 | :--- | :--- |
-| `src/lib/apps/*.json` | Category-partitioned application catalog (275 apps across 17 category JSON files). |
+| `src/lib/apps/*.json` | Category-partitioned application catalog (276 apps across 17 category JSON files). |
 | `src/lib/data.ts` | `DistroId` definitions, `AppData` types, icon URL resolver, and availability predicates. |
 | `src/lib/generateInstallScript.ts` | Entry point for both `generateInstallScript()` (full Bash/Nix output) and `generateCommandline()` (one-liner output). Do not duplicate command-building logic in hooks or components. |
 | `src/lib/scripts/*.ts` | Per-ecosystem script generators (`ubuntu`, `debian`, `arch`, `fedora`, `opensuse`, `void`, `chimera`, `nix`, `flatpak`, `snap`, `homebrew`) and `shared.ts` POSIX/Bash helpers. |

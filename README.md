@@ -33,7 +33,7 @@
 
 ## Features
 
-- **11 ecosystems, 275 verified applications:** Generates commands for `apt` (Ubuntu/Debian), `pacman -Syu` + auto-detected `yay`/`paru` (`-bin`) (Arch/AUR), `dnf` + RPM Fusion (Fedora), `zypper` (openSUSE), `xbps-install` (Void), `doas apk add` + auto `chimera-repo-user` (Chimera), declarative `configuration.nix` snippets with critical NixOS module options (NixOS), Flatpak (`--user`), Snap, and Homebrew across 17 categories (including dedicated Ricing and AI Tools categories).
+- **11 ecosystems, 276 verified applications:** Generates commands for `apt` (Ubuntu/Debian), `pacman -Syu` + auto-detected `yay`/`paru` (`-bin`) (Arch/AUR), `dnf` + RPM Fusion (Fedora), `zypper` (openSUSE), `xbps-install` (Void), `doas apk add` + auto `chimera-repo-user` (Chimera), declarative `configuration.nix` snippets with critical NixOS module options (NixOS), Flatpak (`--user`), Snap, and Homebrew across 17 categories (including dedicated Ricing and AI Tools categories).
 - **Cross-distro Flatpak fallback:** Optional toggle on Ubuntu, Debian, Arch, Fedora, openSUSE, Void, and Chimera unlocks Flathub targets for apps missing in official distro repositories and configures Flathub automatically.
 - **Hardened, inspectable shell scripts:** Switch between a copyable one-liner and a full Bash script (`set -euo pipefail`, `umask 022`, atomic `mktemp` logs, noninteractive `sudo env DEBIAN_FRONTEND`, lock/PID checks, retries with backoff, cleanup traps, summary logs, and optional post-install service setup hints).
 - **Live upstream verification:** Automated index verifier (`npm run verify:pkgs`) checks Arch `.db` + AUR RPC, Ubuntu/Debian `Packages.gz`, Fedora + RPM Fusion `primary.xml`, openSUSE `primary.xml`, Void `x86_64-repodata`, Chimera `APKINDEX.tar.gz`, Nixpkgs `packages.json.br`, Flathub, Snapcraft (`amd64`, default track, confinement, verified publishers), and Homebrew APIs.
@@ -137,7 +137,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
 ### Completed
 - [x] 11 package ecosystems (Ubuntu, Debian, Arch/AUR, Fedora/RPM Fusion, openSUSE, Void, Chimera, NixOS, Flatpak, Snap, Homebrew)
 - [x] Cross-distro Flatpak fallback on Linux distributions
-- [x] 275 verified applications across 17 categories (including Ricing and AI Tools) with locally bundled icons
+- [x] 276 verified applications across 17 categories (including Ricing and AI Tools) with locally bundled icons
 - [x] Dedicated mobile interface with real-time scroll-spy pills, collapsible sections, and bottom sheets
 - [x] Live upstream repository verifier (`npm run verify:pkgs`) across all 11 ecosystems
 - [x] Declarative NixOS module options (`programs.*`, `services.*`, `virtualisation.*`) ([#36](https://github.com/abusoww/tuxmate/issues/36))

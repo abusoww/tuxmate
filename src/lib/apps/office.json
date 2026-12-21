@@ -254,5 +254,23 @@
       "name": "anki",
       "color": "#2980B9"
     }
+  },
+  {
+    "id": "superproductivity",
+    "name": "Super Productivity",
+    "description": "Open-source to-do list, time tracker, and daily planner",
+    "category": "Office",
+    "targets": {
+      "arch": "super-productivity",
+      "nix": "super-productivity",
+      "flatpak": "com.super_productivity.SuperProductivity",
+      "snap": "superproductivity",
+      "homebrew": "--cask super-productivity"
+    },
+    "unavailableReason": "Not in official repos. Use [Flatpak](https://flathub.org/apps/com.super_productivity.SuperProductivity), [Snap](https://snapcraft.io/superproductivity), or download from [super-productivity.com](https://super-productivity.com/download/).",
+    "icon": {
+      "type": "url",
+      "url": "https://raw.githubusercontent.com/super-productivity/super-productivity/master/src/assets/icons/icon-128x128.png"
+    }
   }
 ]
