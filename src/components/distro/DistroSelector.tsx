@@ -63,8 +63,21 @@ export function DistroSelector({
                 options[nextIdx].focus();
             }
         };
+        const onResize = () => setIsOpen(false);
+        const onScroll = (e: Event) => {
+            if (listboxRef.current && e.target instanceof Node && listboxRef.current.contains(e.target)) {
+                return;
+            }
+            setIsOpen(false);
+        };
         window.addEventListener('keydown', onKey);
-        return () => window.removeEventListener('keydown', onKey);
+        window.addEventListener('resize', onResize);
+        window.addEventListener('scroll', onScroll, true);
+        return () => {
+            window.removeEventListener('keydown', onKey);
+            window.removeEventListener('resize', onResize);
+            window.removeEventListener('scroll', onScroll, true);
+        };
     }, [isOpen]);
 
     const dropdown = isOpen && mounted ? (

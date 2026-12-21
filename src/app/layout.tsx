@@ -58,8 +58,11 @@ export const metadata: Metadata = {
 
 const themeScript = `
   (function() {
+    var theme = null;
     try {
-      var theme = localStorage.getItem('theme');
+      theme = localStorage.getItem('theme');
+    } catch (e) {}
+    try {
       var isDark = theme ? theme === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
       if (!isDark) {
         document.documentElement.classList.add('light');

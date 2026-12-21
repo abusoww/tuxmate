@@ -6,7 +6,7 @@ import { apps, distros, getIconUrl, getUniversalTarget, type AppData, type Distr
 import { isAurPackage } from '@/lib/aur';
 import { generateInstallScript } from '@/lib/generateInstallScript';
 import { copyToClipboard } from '@/lib/clipboard';
-import { modalDialogRef, MODAL_DIALOG_CLASS } from '@/lib/dialog';
+import { modalDialogRef, markDialogClosing, useBodyScrollLock, MODAL_DIALOG_CLASS } from '@/lib/dialog';
 import { DistroIcon } from '@/components/distro/DistroIcon';
 import { AppIcon } from '@/components/app/AppIcon';
 import { DistroRepoOptions } from '@/components/command/DistroRepoOptions';
@@ -77,6 +77,14 @@ function SharedSetupModalContent({
     const [isClosing, setIsClosing] = useState(false);
     const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const scriptCopyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const dialogElRef = useRef<HTMLDialogElement | null>(null);
+
+    useBodyScrollLock(true);
+
+    const attachDialogRef = useCallback((el: HTMLDialogElement | null) => {
+        dialogElRef.current = el;
+        return modalDialogRef(el);
+    }, []);
 
     const currentDistro = useMemo(
         () => distros.find(d => d.id === distroId),
@@ -119,6 +127,7 @@ function SharedSetupModalContent({
 
     const requestClose = useCallback(() => {
         if (closeTimerRef.current) return;
+        markDialogClosing(dialogElRef.current);
         setIsClosing(true);
         closeTimerRef.current = setTimeout(() => {
             closeTimerRef.current = null;
@@ -152,7 +161,8 @@ function SharedSetupModalContent({
 
     return (
         <dialog
-            ref={modalDialogRef}
+            ref={attachDialogRef}
+            data-closing={isClosing ? 'true' : undefined}
             aria-labelledby="shared-setup-title"
             className={MODAL_DIALOG_CLASS}
             onCancel={(e) => {
@@ -252,17 +262,17 @@ function SharedSetupModalContent({
                                                 </span>
                                             )}
                                             {isAur && (
-                                                <span className="text-[9.5px] font-mono uppercase px-1 rounded bg-[#1793D1]/15 text-[#5bb9e8]">
+                                                <span className="text-[9.5px] font-mono uppercase px-1 rounded bg-[#1793D1]/15 text-[var(--aur-text)]">
                                                     AUR
                                                 </span>
                                             )}
                                             {universal === 'script' && (
-                                                <span className="text-[9.5px] font-mono uppercase px-1 rounded bg-amber-500/15 text-amber-400">
+                                                <span className="text-[9.5px] font-mono uppercase px-1 rounded bg-amber-500/15 text-[var(--warn-text)]">
                                                     SH
                                                 </span>
                                             )}
                                             {universal === 'npm' && (
-                                                <span className="text-[9.5px] font-mono uppercase px-1 rounded bg-rose-500/15 text-rose-400">
+                                                <span className="text-[9.5px] font-mono uppercase px-1 rounded bg-rose-500/15 text-[var(--npm-text)]">
                                                     NPM
                                                 </span>
                                             )}
@@ -292,9 +302,11 @@ function SharedSetupModalContent({
 
                         <div className="rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] overflow-hidden">
                             <div className="flex items-center justify-between gap-2 px-3.5 py-2 border-b border-[var(--border-primary)] bg-[var(--bg-tertiary)]/45">
-                                <div className="flex items-center gap-1.5">
+                                <div role="tablist" aria-label="Output format" className="flex items-center gap-1.5">
                                     <button
                                         type="button"
+                                        role="tab"
+                                        aria-selected={activeTab === 'command'}
                                         onClick={() => setActiveTab('command')}
                                         className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-150 ${
                                             activeTab === 'command'
@@ -307,6 +319,8 @@ function SharedSetupModalContent({
                                     </button>
                                     <button
                                         type="button"
+                                        role="tab"
+                                        aria-selected={activeTab === 'script'}
                                         onClick={() => setActiveTab('script')}
                                         className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-150 ${
                                             activeTab === 'script'

@@ -130,7 +130,7 @@ describe('mobile UI components', () => {
         const brave = apps.find(a => a.id === 'brave')!;
         const onClose = vi.fn();
 
-        const { container } = render(
+        render(
             <MobileUnavailableSheet
                 app={brave}
                 onClose={onClose}
@@ -140,7 +140,8 @@ describe('mobile UI components', () => {
             />
         );
 
-        const handle = container.querySelector('[data-sheet-handle]')!;
+        const handle = document.querySelector('[data-sheet-handle]')!;
+        expect(handle.closest('dialog')?.parentElement).toBe(document.body);
         fireEvent.touchStart(handle, { touches: [{ clientX: 50, clientY: 100 }] });
         fireEvent.touchMove(handle, { touches: [{ clientX: 50, clientY: 240 }] });
         fireEvent.touchEnd(handle);
@@ -156,7 +157,7 @@ describe('mobile UI components', () => {
         const brave = apps.find(a => a.id === 'brave')!;
         const onClose = vi.fn();
 
-        const { container } = render(
+        render(
             <MobileUnavailableSheet
                 app={brave}
                 onClose={onClose}
@@ -166,7 +167,7 @@ describe('mobile UI components', () => {
             />
         );
 
-        const bodyText = container.querySelector('p')!;
+        const bodyText = document.querySelector('dialog p')!;
         fireEvent.touchStart(bodyText, { touches: [{ clientX: 200, clientY: 100 }] });
         fireEvent.touchMove(bodyText, { touches: [{ clientX: 120, clientY: 125 }] });
         fireEvent.touchMove(bodyText, { touches: [{ clientX: 40, clientY: 250 }] });

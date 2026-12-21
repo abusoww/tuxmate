@@ -116,13 +116,13 @@ export const MobileAppRow = memo(function MobileAppRow({
                     </span>
 
                     {isAur && (
-                        <span className="px-1.5 py-px text-[9px] font-mono font-bold uppercase rounded bg-[#1793d1]/15 text-[#38a8e0] border border-[#1793d1]/35 shrink-0">
+                        <span className="px-1.5 py-px text-[9px] font-mono font-bold uppercase rounded bg-[#1793d1]/15 text-[var(--aur-text)] border border-[#1793d1]/35 shrink-0">
                             AUR
                         </span>
                     )}
 
                     {isRpmFusion && (
-                        <span className="px-1.5 py-px text-[9px] font-mono font-bold uppercase rounded bg-[#51a2da]/15 text-[#6cb4e8] border border-[#51a2da]/35 shrink-0">
+                        <span className="px-1.5 py-px text-[9px] font-mono font-bold uppercase rounded bg-[#51a2da]/15 text-[var(--rpmf-text)] border border-[#51a2da]/35 shrink-0">
                             RPMF
                         </span>
                     )}
@@ -134,7 +134,7 @@ export const MobileAppRow = memo(function MobileAppRow({
                     )}
 
                     {isNixUnfree && (
-                        <span className="px-1.5 py-px text-[9px] font-mono font-bold uppercase rounded bg-amber-500/15 text-amber-400 border border-amber-500/30 shrink-0">
+                        <span className="px-1.5 py-px text-[9px] font-mono font-bold uppercase rounded bg-amber-500/15 text-[var(--warn-text)] border border-amber-500/30 shrink-0">
                             UNFREE
                         </span>
                     )}
@@ -186,7 +186,7 @@ export const MobileAppRow = memo(function MobileAppRow({
                     aria-hidden="true"
                     className={`inline-flex items-center gap-1 shrink-0 rounded-full text-[10.5px] font-semibold ${
                         canUnlockViaFlatpak
-                            ? 'px-2 py-1 bg-[#4A90D9]/18 text-[#4A90D9] border border-[#4A90D9]/45'
+                            ? 'px-2 py-1 bg-[#4A90D9]/18 text-[var(--flatpak-text)] border border-[#4A90D9]/45'
                             : 'w-7 h-7 justify-center bg-[var(--bg-tertiary)] text-[var(--text-muted)]'
                     }`}
                 >

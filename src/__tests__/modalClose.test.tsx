@@ -146,4 +146,52 @@ describe('modal close timers and shortcuts', () => {
         expect(onDrawerClose).not.toHaveBeenCalled();
         expect(document.querySelectorAll('dialog[open]')).toHaveLength(2);
     });
+
+    it('resets CommandDrawer closing state when closed externally mid-animation and reopened', () => {
+        vi.useFakeTimers();
+        const baseProps = {
+            onClose: vi.fn(),
+            command: 'sudo pacman -S firefox',
+            selectedApps: new Set(['firefox']),
+            selectedCount: 1,
+            copied: false,
+            linkCopied: false,
+            onCopyCommand: vi.fn(),
+            onDownload: vi.fn(),
+            onShareLink: vi.fn(),
+            onExportProfile: vi.fn(),
+            onImportProfile: vi.fn(),
+            distroColor: '#1793d1',
+            distroId: 'arch' as const,
+            hasAurPackages: false,
+            aurAppNames: [],
+            hasYayInstalled: false,
+            setHasYayInstalled: vi.fn(),
+            selectedHelper: 'yay' as const,
+            setSelectedHelper: vi.fn(),
+            hasRpmFusionPackages: false,
+            rpmFusionAppNames: [],
+            hasRpmFusionInstalled: false,
+            setHasRpmFusionInstalled: vi.fn(),
+            hasUnfreePackages: false,
+            unfreeAppNames: [],
+            useFlatpakFallback: false,
+            hasFlatpakFallbackPackages: false,
+            flatpakFallbackAppNames: [],
+        };
+
+        const { container, rerender } = render(<CommandDrawer {...baseProps} isOpen={true} />);
+        const dialog = container.querySelector('dialog')!;
+        fireEvent(dialog, new Event('cancel', { cancelable: true }));
+        expect(dialog.getAttribute('data-closing')).toBe('true');
+
+        // External close before 180ms animation ends (e.g. clicking Share or clearing selection)
+        rerender(<CommandDrawer {...baseProps} isOpen={false} />);
+        rerender(<CommandDrawer {...baseProps} isOpen={true} />);
+
+        const reopened = container.querySelector('dialog')!;
+        expect(reopened.getAttribute('data-closing')).toBeNull();
+        expect(reopened.innerHTML).not.toContain('animate-fade-out');
+        expect(reopened.innerHTML).not.toContain('animate-modal-exit');
+    });
 });

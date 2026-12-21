@@ -133,9 +133,9 @@ export function MobileHeader({
                                 alt="TuxMate"
                                 className="w-8 h-8 object-contain shrink-0"
                             />
-                            <span className="font-heading text-[18px] font-extrabold tracking-tight text-[var(--text-primary)] leading-none truncate">
+                            <h1 className="font-heading text-[18px] font-extrabold tracking-tight text-[var(--text-primary)] leading-none truncate">
                                 TuxMate
-                            </span>
+                            </h1>
                         </div>
 
                         <div className="flex items-center gap-1.5 shrink-0">

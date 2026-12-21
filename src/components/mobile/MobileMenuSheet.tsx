@@ -199,7 +199,7 @@ function MobileMenuSheetContent({
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={() => analytics.contributeClicked()}
-                            className="h-11 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)]/55 active:bg-[var(--bg-hover)] flex items-center justify-center gap-2 text-[13px] font-semibold text-[var(--text-secondary)] active:text-rose-400 transition-all active:scale-[0.98]"
+                            className="h-11 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)]/55 active:bg-[var(--bg-hover)] flex items-center justify-center gap-2 text-[13px] font-semibold text-[var(--text-secondary)] active:text-[var(--npm-text)] transition-all active:scale-[0.98]"
                         >
                             <Heart className="w-4 h-4" />
                             <span>Contribute</span>
@@ -224,7 +224,7 @@ function MobileMenuSheetContent({
                                 >
                                     <p
                                         className={`font-mono text-[11.5px] font-semibold ${
-                                            tip.warn ? 'text-amber-400' : 'text-[var(--text-primary)]'
+                                            tip.warn ? 'text-[var(--warn-text)]' : 'text-[var(--text-primary)]'
                                         }`}
                                     >
                                         {tip.tag}
@@ -243,13 +243,13 @@ function MobileMenuSheetContent({
                         </h3>
                         <div className="flex flex-wrap gap-2 text-xs text-[var(--text-secondary)]">
                             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-primary)]">
-                                <span className="px-1.5 py-px text-[9.5px] font-mono font-bold rounded bg-[#1793d1]/15 text-[#38a8e0] border border-[#1793d1]/35">
+                                <span className="px-1.5 py-px text-[9.5px] font-mono font-bold rounded bg-[#1793d1]/15 text-[var(--aur-text)] border border-[#1793d1]/35">
                                     AUR
                                 </span>
                                 <span>Arch community</span>
                             </span>
                             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-primary)]">
-                                <span className="px-1.5 py-px text-[9.5px] font-mono font-bold rounded bg-[#51a2da]/15 text-[#6cb4e8] border border-[#51a2da]/35">
+                                <span className="px-1.5 py-px text-[9.5px] font-mono font-bold rounded bg-[#51a2da]/15 text-[var(--rpmf-text)] border border-[#51a2da]/35">
                                     RPMF
                                 </span>
                                 <span>RPM Fusion</span>
@@ -261,7 +261,7 @@ function MobileMenuSheetContent({
                                 <span>Flathub fallback</span>
                             </span>
                             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-primary)]">
-                                <span className="px-1.5 py-px text-[9.5px] font-mono font-bold rounded bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                                <span className="px-1.5 py-px text-[9.5px] font-mono font-bold rounded bg-amber-500/15 text-[var(--warn-text)] border border-amber-500/30">
                                     UNFREE
                                 </span>
                                 <span>Nix non-free</span>

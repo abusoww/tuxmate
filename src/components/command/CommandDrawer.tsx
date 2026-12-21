@@ -6,7 +6,7 @@ import { distros, type DistroId } from '@/lib/data';
 import { generateInstallScript } from '@/lib/generateInstallScript';
 import { copyToClipboard } from '@/lib/clipboard';
 import { DistroRepoOptions } from './DistroRepoOptions';
-import { modalDialogRef, MODAL_DIALOG_CLASS } from '@/lib/dialog';
+import { modalDialogRef, markDialogClosing, useBodyScrollLock, MODAL_DIALOG_CLASS } from '@/lib/dialog';
 
 interface CommandDrawerProps {
     isOpen: boolean;
@@ -41,8 +41,7 @@ interface CommandDrawerProps {
     onNotify?: (message: string, tone?: 'ok' | 'err') => void;
 }
 
-export function CommandDrawer({
-    isOpen,
+function CommandDrawerContent({
     onClose,
     command,
     selectedApps,
@@ -72,7 +71,7 @@ export function CommandDrawer({
     hasFlatpakFallbackPackages,
     flatpakFallbackAppNames,
     onNotify,
-}: CommandDrawerProps) {
+}: Omit<CommandDrawerProps, 'isOpen'>) {
     const isNix = distroId === 'nix';
     const distroOnColor = distros.find(d => d.id === distroId)?.onColor || '#ffffff';
     const [activeTab, setActiveTab] = useState<'command' | 'script'>('command');
@@ -80,6 +79,14 @@ export function CommandDrawer({
     const [isClosing, setIsClosing] = useState(false);
     const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const scriptCopyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const dialogElRef = useRef<HTMLDialogElement | null>(null);
+
+    useBodyScrollLock(true);
+
+    const attachDialogRef = useCallback((el: HTMLDialogElement | null) => {
+        dialogElRef.current = el;
+        return modalDialogRef(el);
+    }, []);
 
     const cancelCloseTimer = useCallback(() => {
         if (closeTimerRef.current) {
@@ -89,18 +96,15 @@ export function CommandDrawer({
     }, []);
 
     useEffect(() => {
-        if (!isOpen) cancelCloseTimer();
-        return cancelCloseTimer;
-    }, [isOpen, cancelCloseTimer]);
-
-    useEffect(() => {
         return () => {
+            cancelCloseTimer();
             if (scriptCopyTimerRef.current) clearTimeout(scriptCopyTimerRef.current);
         };
-    }, []);
+    }, [cancelCloseTimer]);
 
     const requestClose = useCallback(() => {
         if (closeTimerRef.current) return;
+        markDialogClosing(dialogElRef.current);
         setIsClosing(true);
         closeTimerRef.current = setTimeout(() => {
             closeTimerRef.current = null;
@@ -116,7 +120,7 @@ export function CommandDrawer({
     }, [cancelCloseTimer, onClose]);
 
     const fullScript = useMemo(() => {
-        if (!isOpen || selectedCount === 0) return '';
+        if (selectedCount === 0) return '';
         return generateInstallScript({
             distroId,
             selectedAppIds: selectedApps,
@@ -125,9 +129,7 @@ export function CommandDrawer({
             hasRpmFusionInstalled,
             useFlatpakFallback,
         });
-    }, [isOpen, selectedCount, distroId, selectedApps, selectedHelper, hasYayInstalled, hasRpmFusionInstalled, useFlatpakFallback]);
-
-    if (!isOpen) return null;
+    }, [selectedCount, distroId, selectedApps, selectedHelper, hasYayInstalled, hasRpmFusionInstalled, useFlatpakFallback]);
 
     const handleCopyActive = async () => {
         if (selectedCount === 0) return;
@@ -151,7 +153,8 @@ export function CommandDrawer({
 
     return (
         <dialog
-            ref={modalDialogRef}
+            ref={attachDialogRef}
+            data-closing={isClosing ? 'true' : undefined}
             aria-labelledby="drawer-title"
             className={MODAL_DIALOG_CLASS}
             onCancel={(e) => {
@@ -213,7 +216,7 @@ export function CommandDrawer({
                                 onClick={onShareLink}
                                 className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border text-xs font-medium transition-all active:scale-[0.97] ${
                                     linkCopied
-                                        ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-400'
+                                        ? 'border-emerald-500/40 bg-emerald-500/15 text-[var(--success-text)]'
                                         : 'border-[var(--border-primary)] bg-[var(--bg-secondary)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                                 }`}
                                 title="Share setup link"
@@ -253,9 +256,11 @@ export function CommandDrawer({
 
                         <div className="rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] overflow-hidden">
                             <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-[var(--border-primary)] bg-[var(--bg-tertiary)]/45">
-                                <div className="flex items-center gap-1.5">
+                                <div role="tablist" aria-label="Output format" className="flex items-center gap-1.5">
                                     <button
                                         type="button"
+                                        role="tab"
+                                        aria-selected={activeTab === 'command'}
                                         onClick={() => setActiveTab('command')}
                                         className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-150 ${
                                             activeTab === 'command'
@@ -268,6 +273,8 @@ export function CommandDrawer({
                                     </button>
                                     <button
                                         type="button"
+                                        role="tab"
+                                        aria-selected={activeTab === 'script'}
                                         onClick={() => setActiveTab('script')}
                                         className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-150 ${
                                             activeTab === 'script'
@@ -325,4 +332,9 @@ export function CommandDrawer({
             </div>
         </dialog>
     );
+}
+
+export function CommandDrawer({ isOpen, ...rest }: CommandDrawerProps) {
+    if (!isOpen) return null;
+    return <CommandDrawerContent {...rest} />;
 }

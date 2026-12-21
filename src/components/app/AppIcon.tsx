@@ -22,6 +22,7 @@ export function AppIcon({ url, name }: { url: string; name: string }) {
             aria-hidden="true"
             width={21}
             height={21}
+            loading="lazy"
             decoding="async"
             className="w-[21px] h-[21px] object-contain opacity-90 shrink-0 transition-transform duration-200 group-hover:scale-105"
             onError={() => setFailedUrl(url)}

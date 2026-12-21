@@ -23,8 +23,6 @@ import {
     type TuxMateProfile,
 } from '@/lib/profiles';
 
-export { isAurPackage, AUR_PATTERNS, KNOWN_AUR_PACKAGES } from '@/lib/aur';
-
 export interface SharedSetupInfo {
     distro: DistroId;
     appIds: string[];
@@ -37,7 +35,6 @@ export interface UseLinuxInitReturn {
     selectedApps: Set<string>;
     setSelectedDistro: (distroId: DistroId) => void;
     toggleApp: (appId: string) => void;
-    selectAll: () => void;
     clearAll: () => void;
     isAppAvailable: (appId: string) => boolean;
     isFlatpakFallback: (appId: string) => boolean;
@@ -56,7 +53,6 @@ export interface UseLinuxInitReturn {
     selectedHelper: 'yay' | 'paru';
     setSelectedHelper: (helper: 'yay' | 'paru') => void;
     hasAurPackages: boolean;
-    aurPackageNames: string[];
     aurAppNames: string[];
     hasUnfreePackages: boolean;
     unfreeAppNames: string[];
@@ -188,7 +184,7 @@ export function useLinuxInit(): UseLinuxInitReturn {
             }
             if (changed) {
                 const nextUrl = `${url.pathname}${url.search}${url.hash}`;
-                window.history.replaceState({}, '', nextUrl);
+                window.history.replaceState(window.history.state, '', nextUrl);
             }
         } catch {
             // Ignore history API restrictions
@@ -393,22 +389,14 @@ export function useLinuxInit(): UseLinuxInitReturn {
     const enableFlatpakFallbackAndSelect = useCallback((appId: string) => {
         const app = apps.find(a => a.id === appId);
         if (!app || !supportsFlatpakFallback(selectedDistro)) return;
+        if (!globalIsAppAvailable(app, selectedDistro, true)) return;
         setUseFlatpakFallbackState(true);
-        if (globalIsAppAvailable(app, selectedDistro, true)) {
-            setSelectedApps(prev => {
-                const next = new Set(prev);
-                next.add(appId);
-                return next;
-            });
-        }
+        setSelectedApps(prev => {
+            const next = new Set(prev);
+            next.add(appId);
+            return next;
+        });
     }, [selectedDistro]);
-
-    const selectAll = useCallback(() => {
-        const allAvailable = apps
-            .filter(app => globalIsAppAvailable(app, selectedDistro, useFlatpakFallback))
-            .map(app => app.id);
-        setSelectedApps(new Set(allAvailable));
-    }, [selectedDistro, useFlatpakFallback]);
 
     const clearAll = useCallback(() => {
         setSelectedApps(new Set());
@@ -416,19 +404,21 @@ export function useLinuxInit(): UseLinuxInitReturn {
 
     const applyProfile = useCallback((profile: TuxMateProfile): number => {
         const nextFallback =
-            Boolean(profile.settings?.useFlatpakFallback) ||
-            (supportsFlatpakFallback(profile.distro) && profile.apps.includes(FLATPAK_APP_ID));
-        const validApps = profile.apps.filter(id => {
-            const app = apps.find(a => a.id === id);
-            return !!app && globalIsAppAvailable(app, profile.distro, nextFallback);
-        });
+            supportsFlatpakFallback(profile.distro) &&
+            (Boolean(profile.settings?.useFlatpakFallback) || profile.apps.includes(FLATPAK_APP_ID));
+        const uniqueValid = new Set(
+            profile.apps.filter(id => {
+                const app = apps.find(a => a.id === id);
+                return !!app && globalIsAppAvailable(app, profile.distro, nextFallback);
+            })
+        );
         setSelectedDistroState(profile.distro);
         setUseFlatpakFallbackState(nextFallback);
-        setSelectedApps(new Set(validApps));
+        setSelectedApps(uniqueValid);
         setSelectedHelper(profile.settings?.aurHelper ?? 'yay');
         setHasYayInstalled(profile.settings?.hasAurHelperInstalled ?? false);
         setHasRpmFusionInstalled(profile.settings?.hasRpmFusionInstalled ?? false);
-        return validApps.length;
+        return uniqueValid.size;
     }, []);
 
     const buildShareUrl = useCallback((note?: string): string => {
@@ -487,7 +477,6 @@ export function useLinuxInit(): UseLinuxInitReturn {
         selectedApps,
         setSelectedDistro,
         toggleApp,
-        selectAll,
         clearAll,
         isAppAvailable,
         isFlatpakFallback,
@@ -506,7 +495,6 @@ export function useLinuxInit(): UseLinuxInitReturn {
         selectedHelper,
         setSelectedHelper,
         hasAurPackages: aurPackageInfo.hasAur,
-        aurPackageNames: aurPackageInfo.packages,
         aurAppNames: aurPackageInfo.appNames,
         hasUnfreePackages: unfreePackageInfo.hasUnfree,
         unfreeAppNames: unfreePackageInfo.appNames,

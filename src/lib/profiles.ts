@@ -41,7 +41,9 @@ function filterValidAppsForDistro(
     distro: DistroId,
     useFlatpakFallback = false
 ): string[] {
-    const rawList = Array.from(appIds).filter((id): id is string => typeof id === 'string').map((s) => s.trim());
+    const rawList = Array.from(appIds)
+        .filter((id): id is string => typeof id === 'string')
+        .map((s) => s.trim().toLowerCase());
     const effectiveFallback =
         supportsFlatpakFallback(distro) && (useFlatpakFallback || rawList.includes(FLATPAK_APP_ID));
 
@@ -99,7 +101,13 @@ export function serializeProfile(profile: TuxMateProfile): string {
     return `${JSON.stringify(profile, null, 2)}\n`;
 }
 
-export function parseProfileJson(raw: string): TuxMateProfile {
+export interface ProfileImportResult {
+    profile: TuxMateProfile;
+    rawAppCount: number;
+    droppedCount: number;
+}
+
+export function inspectProfileImport(raw: string): ProfileImportResult {
     let parsed: unknown;
     try {
         parsed = JSON.parse(raw);
@@ -112,6 +120,10 @@ export function parseProfileJson(raw: string): TuxMateProfile {
     }
 
     const record = parsed as Record<string, unknown>;
+    if (record.version !== undefined && record.version !== 1) {
+        throw new Error('Unsupported profile version.');
+    }
+
     const rawDistro = typeof record.distro === 'string' ? (record.distro.trim().toLowerCase() as DistroId) : null;
     if (!rawDistro || !VALID_DISTROS.has(rawDistro)) {
         throw new Error('Profile contains an unsupported or missing "distro" field.');
@@ -129,18 +141,24 @@ export function parseProfileJson(raw: string): TuxMateProfile {
     const useFlatpakFallback =
         typeof rawSettings.useFlatpakFallback === 'boolean' ? rawSettings.useFlatpakFallback : undefined;
 
+    const uniqueRawCount = new Set(
+        record.apps
+            .filter((id): id is string => typeof id === 'string')
+            .map((s) => s.trim().toLowerCase())
+            .filter(Boolean)
+    ).size;
+    const nonStringCount = record.apps.filter((id) => typeof id !== 'string').length;
+    const rawAppCount = record.apps.length;
     const validApps = filterValidAppsForDistro(record.apps as string[], rawDistro, Boolean(useFlatpakFallback));
+    const droppedCount = Math.max(0, uniqueRawCount - validApps.length) + nonStringCount;
 
-    return createProfile({
+    const rawHelper = typeof rawSettings.aurHelper === 'string' ? rawSettings.aurHelper.trim().toLowerCase() : undefined;
+
+    const profile = createProfile({
         distro: rawDistro,
         selectedApps: validApps,
         note: sanitizeShareNote(record.note),
-        aurHelper:
-            rawSettings.aurHelper === 'paru'
-                ? 'paru'
-                : rawSettings.aurHelper === 'yay'
-                  ? 'yay'
-                  : undefined,
+        aurHelper: rawHelper === 'paru' ? 'paru' : rawHelper === 'yay' ? 'yay' : undefined,
         hasAurHelperInstalled:
             typeof rawSettings.hasAurHelperInstalled === 'boolean'
                 ? rawSettings.hasAurHelperInstalled
@@ -151,6 +169,12 @@ export function parseProfileJson(raw: string): TuxMateProfile {
                 : undefined,
         useFlatpakFallback,
     });
+
+    return { profile, rawAppCount, droppedCount };
+}
+
+export function parseProfileJson(raw: string): TuxMateProfile {
+    return inspectProfileImport(raw).profile;
 }
 
 export function encodeShareSearchParams(profile: TuxMateProfile): string {
@@ -197,8 +221,10 @@ export function parseShareSearchParams(search: string): TuxMateProfile | null {
     }
 
     const distro: DistroId = (normalizedDistro as DistroId | null) ?? 'ubuntu';
-    const rawIds = appsParam ? appsParam.split(',').map((s) => s.trim()).filter(Boolean) : [];
-    const helperParam = params.get('helper');
+    const rawIds = appsParam
+        ? appsParam.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean)
+        : [];
+    const helperParam = params.get('helper')?.trim().toLowerCase() ?? null;
     const useFlatpakFallback = params.get('flatpak') === '1' ? true : undefined;
     const note = sanitizeShareNote(params.get('note') ?? params.get('title') ?? params.get('n'));
 
@@ -212,8 +238,8 @@ export function parseShareSearchParams(search: string): TuxMateProfile | null {
         useFlatpakFallback,
     });
 
-    // Reject unrelated ?a=... query params that do not resolve to any real app
-    if (normalizedDistro === null && profile.apps.length === 0) {
+    // Reject share links that resolve to 0 valid apps so broken or unrelated URLs never wipe saved localStorage selections.
+    if (profile.apps.length === 0) {
         return null;
     }
 

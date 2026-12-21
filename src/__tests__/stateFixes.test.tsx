@@ -144,4 +144,27 @@ describe('State, Theme, Hydration & Clipboard Hardening', () => {
         expect(latestState.useFlatpakFallback).toBe(false);
         expect(latestState.selectedApps.has('flatpaksupport')).toBe(false);
     });
+
+    it('guards enableFlatpakFallbackAndSelect and applyProfile against unavailable apps and non-fallback distros', () => {
+        let latestState!: ReturnType<typeof useLinuxInit>;
+        render(<LinuxInitHarness onState={(s) => { latestState = s; }} />);
+
+        // An app without Ubuntu or Flatpak target should not flip Flatpak fallback on
+        act(() => {
+            latestState.enableFlatpakFallbackAndSelect('nonexistent-id');
+        });
+        expect(latestState.useFlatpakFallback).toBe(false);
+
+        let count = 0;
+        act(() => {
+            count = latestState.applyProfile({
+                version: 1,
+                distro: 'nix',
+                apps: ['firefox', 'firefox'],
+                settings: { useFlatpakFallback: true },
+            });
+        });
+        expect(count).toBe(1);
+        expect(latestState.useFlatpakFallback).toBe(false);
+    });
 });

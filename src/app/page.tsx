@@ -11,8 +11,9 @@ import { useVerification } from '@/hooks/useVerification';
 import { useTheme } from '@/hooks/useTheme';
 import { categories, distros, getAppsByCategory, supportsFlatpakFallback } from '@/lib/data';
 import { generateInstallScript } from '@/lib/generateInstallScript';
-import { parseProfileJson } from '@/lib/profiles';
+import { inspectProfileImport } from '@/lib/profiles';
 import { copyToClipboard } from '@/lib/clipboard';
+import { useTopmostDialog } from '@/lib/dialog';
 import { buildAppRequestUrl } from '@/lib/utils';
 import { analytics } from '@/lib/analytics';
 
@@ -93,6 +94,8 @@ export default function Home() {
     const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const linkCopyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const shortcutTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const themeFlashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const activeDialog = useTopmostDialog();
     const [columnCount, setColumnCount] = useState(3);
 
     useEffect(() => {
@@ -101,6 +104,10 @@ export default function Home() {
             if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
             if (linkCopyTimerRef.current) clearTimeout(linkCopyTimerRef.current);
             if (shortcutTimerRef.current) clearTimeout(shortcutTimerRef.current);
+            if (themeFlashTimerRef.current) {
+                clearTimeout(themeFlashTimerRef.current);
+                document.body.classList.remove('theme-flash');
+            }
         };
     }, []);
 
@@ -174,8 +181,11 @@ export default function Home() {
         const anchor = document.createElement('a');
         anchor.href = url;
         anchor.download = isNix ? 'configuration.nix' : `tuxmate-${selectedDistro}.sh`;
+        anchor.style.display = 'none';
+        document.body.appendChild(anchor);
         anchor.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        anchor.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
         analytics.scriptDownloaded(currentDistro?.name || selectedDistro, selectedCount);
     }, [selectedCount, selectedDistro, selectedApps, selectedHelper, hasYayInstalled, hasRpmFusionInstalled, useFlatpakFallback, currentDistro]);
 
@@ -201,8 +211,11 @@ export default function Home() {
         const anchor = document.createElement('a');
         anchor.href = url;
         anchor.download = `tuxmate-${selectedDistro}-profile.json`;
+        anchor.style.display = 'none';
+        document.body.appendChild(anchor);
         anchor.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        anchor.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
         showToast(`Exported tuxmate-${selectedDistro}-profile.json`);
     }, [selectedCount, exportProfileJson, selectedDistro, showToast]);
 
@@ -215,13 +228,23 @@ export default function Home() {
         e.target.value = '';
         if (!file) return;
 
+        if (file.size > 1024 * 1024) {
+            showToast('Profile file is too large (max 1 MB).', 'err');
+            return;
+        }
+
         try {
             const raw = await file.text();
-            const profile = parseProfileJson(raw);
+            const { profile, rawAppCount, droppedCount } = inspectProfileImport(raw);
+            const distroLabel = distros.find(d => d.id === profile.distro)?.name || profile.distro;
+            if (rawAppCount > 0 && profile.apps.length === 0) {
+                showToast(`No valid apps for ${distroLabel} found in profile.`, 'err');
+                return;
+            }
             const count = applyProfile(profile);
             if (count === 0) setDrawerOpen(false);
-            const distroLabel = distros.find(d => d.id === profile.distro)?.name || profile.distro;
-            showToast(`Imported ${count} app${count !== 1 ? 's' : ''} for ${distroLabel}`);
+            const skippedSuffix = droppedCount > 0 ? ` (${droppedCount} skipped)` : '';
+            showToast(`Imported ${count} app${count !== 1 ? 's' : ''} for ${distroLabel}${skippedSuffix}`);
         } catch (err) {
             const message = err instanceof Error ? err.message : 'Failed to parse profile JSON.';
             showToast(message, 'err');
@@ -230,9 +253,12 @@ export default function Home() {
 
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
-            if (shouldIgnoreShortcut(e)) return;
+            if (shouldIgnoreShortcut(e) || e.repeat) return;
+
+            const isMobileViewport = typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 767px)').matches;
 
             if (e.key === '/') {
+                if (isMobileViewport) return;
                 e.preventDefault();
                 const targetInput =
                     sidebarSearchRef.current && sidebarSearchRef.current.offsetParent !== null
@@ -244,6 +270,7 @@ export default function Home() {
 
             switch (e.key) {
                 case '[':
+                    if (isMobileViewport) return;
                     e.preventDefault();
                     setSidebarCollapsed(prev => !prev);
                     break;
@@ -251,42 +278,59 @@ export default function Home() {
                     e.preventDefault();
                     pulseShortcut('t');
                     document.body.classList.add('theme-flash');
-                    setTimeout(() => document.body.classList.remove('theme-flash'), 180);
+                    if (themeFlashTimerRef.current) clearTimeout(themeFlashTimerRef.current);
+                    themeFlashTimerRef.current = setTimeout(() => {
+                        document.body.classList.remove('theme-flash');
+                        themeFlashTimerRef.current = null;
+                    }, 180);
                     toggleTheme();
                     analytics.themeChanged(theme === 'dark' ? 'light' : 'dark');
                     break;
                 case 'c':
                     if (selectedCount > 0) {
+                        e.preventDefault();
                         pulseShortcut('c');
                         clearAll();
                     }
                     break;
                 case 'y':
                     if (selectedCount > 0) {
+                        e.preventDefault();
                         pulseShortcut('y');
                         void handleCopy();
                     }
                     break;
                 case 'd':
                     if (selectedCount > 0) {
+                        e.preventDefault();
                         pulseShortcut('d');
                         handleDownload();
                     }
                     break;
                 case 's':
                     if (selectedCount > 0) {
+                        e.preventDefault();
                         pulseShortcut('s');
                         handleOpenShareModal();
                     }
                     break;
                 case '1':
-                    if (hasAurPackages) setSelectedHelper('yay');
+                    if (!isMobileViewport && hasAurPackages) {
+                        e.preventDefault();
+                        setSelectedHelper('yay');
+                    }
                     break;
                 case '2':
-                    if (hasAurPackages) setSelectedHelper('paru');
+                    if (!isMobileViewport && hasAurPackages) {
+                        e.preventDefault();
+                        setSelectedHelper('paru');
+                    }
                     break;
                 case 'p':
-                    if (selectedCount > 0) setPreviewOpen(true);
+                    if (!isMobileViewport && selectedCount > 0) {
+                        e.preventDefault();
+                        setPreviewOpen(true);
+                    }
                     break;
             }
         };
@@ -364,7 +408,7 @@ export default function Home() {
 
     useEffect(() => {
         clearFocus();
-    }, [columnCount, clearFocus]);
+    }, [columnCount, searchQuery, clearFocus]);
 
     // The app list is one Tab stop: the highlighted item, else the first category header; arrows and hjkl move inside it.
     const tabStopItem = focusedItem ?? navItems[0]?.[0];
@@ -383,7 +427,7 @@ export default function Home() {
                 onChange={handleFileImportChange}
             />
 
-            {toast && createPortal(
+            {toast && typeof document !== 'undefined' && createPortal(
                 <div
                     role="status"
                     className={`fixed top-[106px] left-3.5 right-3.5 md:top-4 md:right-4 md:left-auto z-[10000] px-4 py-2.5 rounded-xl border text-xs font-medium shadow-xl dropdown-spring text-center md:text-left ${
@@ -394,9 +438,8 @@ export default function Home() {
                 >
                     {toast.text}
                 </div>,
-                // An open modal dialog makes the rest of the page inert, so a toast outside it would be hidden and unread.
-                // Skip closing dialogs so confirmation toasts triggered during sheet close survive past the 220ms exit animation.
-                document.querySelector('dialog[open]:not([data-closing])') ?? document.body,
+                // Portal into the topmost active modal dialog so top-layer inertness never hides toasts, and fall back to body on close.
+                activeDialog ?? document.body,
             )}
 
             <Tooltip
@@ -520,9 +563,9 @@ export default function Home() {
                                 className="w-9 h-9 xl:w-10 xl:h-10 object-contain shrink-0"
                             />
                             <div>
-                                <span className="text-lg font-extrabold tracking-tight text-[var(--text-primary)] block leading-none">
+                                <h1 className="text-lg font-extrabold tracking-tight text-[var(--text-primary)] block leading-none">
                                     TuxMate
-                                </span>
+                                </h1>
                                 <span className="hidden xl:block text-[10px] text-[var(--text-muted)] tracking-[0.12em] uppercase mt-1 leading-none">
                                     Linux Bulk App Installer
                                 </span>

@@ -121,7 +121,7 @@ describe('ShareSetupModal & SharedSetupModal', () => {
         expect(getByText('Docker')).toBeTruthy();
         expect(getByText('sudo dnf install -y firefox moby-engine')).toBeTruthy();
 
-        fireEvent.click(getByRole('button', { name: /Full Script/i }));
+        fireEvent.click(getByRole('tab', { name: /Full Script/i }));
         expect(getByText(/set -euo pipefail/)).toBeTruthy();
 
         fireEvent.click(getByRole('button', { name: /Customize apps/i }));

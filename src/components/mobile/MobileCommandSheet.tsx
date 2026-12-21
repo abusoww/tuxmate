@@ -338,7 +338,7 @@ function MobileCommandSheetContent({
                         onClick={handleOpenShare}
                         className={`h-10 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-[0.97] transition-all ${
                             linkCopied
-                                ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-400'
+                                ? 'border-emerald-500/40 bg-emerald-500/15 text-[var(--success-text)]'
                                 : 'border-[var(--border-primary)] bg-[var(--bg-secondary)] active:bg-[var(--bg-hover)] text-[var(--text-primary)]'
                         }`}
                     >

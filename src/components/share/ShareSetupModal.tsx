@@ -5,7 +5,7 @@ import { Check, Copy, Link2, Share2, X } from 'lucide-react';
 import { distros, type DistroId } from '@/lib/data';
 import { MAX_SHARE_NOTE_LENGTH } from '@/lib/profiles';
 import { copyToClipboard } from '@/lib/clipboard';
-import { modalDialogRef, MODAL_DIALOG_CLASS } from '@/lib/dialog';
+import { modalDialogRef, markDialogClosing, useBodyScrollLock, MODAL_DIALOG_CLASS } from '@/lib/dialog';
 
 interface ShareSetupModalProps {
     isOpen: boolean;
@@ -30,7 +30,14 @@ function ShareSetupModalContent({
     const [isClosing, setIsClosing] = useState(false);
     const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-    const inputRef = useRef<HTMLInputElement>(null);
+    const dialogElRef = useRef<HTMLDialogElement | null>(null);
+
+    useBodyScrollLock(true);
+
+    const attachDialogRef = useCallback((el: HTMLDialogElement | null) => {
+        dialogElRef.current = el;
+        return modalDialogRef(el);
+    }, []);
 
     const currentDistro = useMemo(
         () => distros.find(d => d.id === distroId),
@@ -59,6 +66,7 @@ function ShareSetupModalContent({
 
     const requestClose = useCallback(() => {
         if (closeTimerRef.current) return;
+        markDialogClosing(dialogElRef.current);
         setIsClosing(true);
         closeTimerRef.current = setTimeout(() => {
             closeTimerRef.current = null;
@@ -104,7 +112,8 @@ function ShareSetupModalContent({
 
     return (
         <dialog
-            ref={modalDialogRef}
+            ref={attachDialogRef}
+            data-closing={isClosing ? 'true' : undefined}
             aria-labelledby="share-setup-title"
             className={MODAL_DIALOG_CLASS}
             onCancel={(e) => {
@@ -162,7 +171,6 @@ function ShareSetupModalContent({
                                 </span>
                             </div>
                             <input
-                                ref={inputRef}
                                 id="share-note-input"
                                 type="text"
                                 value={note}

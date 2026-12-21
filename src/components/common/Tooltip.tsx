@@ -24,16 +24,18 @@ export function Tooltip({ tooltip, onMouseEnter, onMouseLeave, setRef }: Tooltip
             timeoutRef.current = null;
         }
 
+        let rafId: number | null = null;
         if (tooltip) {
             // eslint-disable-next-line react-hooks/set-state-in-effect
             setCurrent(tooltip);
-            requestAnimationFrame(() => setVisible(true));
+            rafId = requestAnimationFrame(() => setVisible(true));
         } else {
             setVisible(false);
             timeoutRef.current = setTimeout(() => setCurrent(null), 90);
         }
 
         return () => {
+            if (rafId !== null) cancelAnimationFrame(rafId);
             if (timeoutRef.current) clearTimeout(timeoutRef.current);
         };
     }, [tooltip]);
@@ -61,7 +63,7 @@ export function Tooltip({ tooltip, onMouseEnter, onMouseLeave, setRef }: Tooltip
                             href={match[2]}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-[var(--accent)] underline underline-offset-2 hover:text-[var(--text-primary)] transition-colors"
+                            className="text-[var(--link-text)] underline underline-offset-2 hover:text-[var(--text-primary)] transition-colors"
                             onClick={(e) => e.stopPropagation()}
                         >
                             {match[1]}

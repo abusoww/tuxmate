@@ -14,7 +14,7 @@ export interface MobileCategoryMeta {
 export const MOBILE_CATEGORY_META: Record<Category, MobileCategoryMeta> = {
     'Web Browsers': { icon: Globe, color: '#f97316', shortLabel: 'Browsers' },
     'Communication': { icon: MessageCircle, color: '#3b82f6', shortLabel: 'Comms' },
-    'Media': { icon: Play, color: '#eab308', shortLabel: 'Media' },
+    'Media': { icon: Play, color: 'var(--cat-yellow)', shortLabel: 'Media' },
     'Gaming': { icon: Gamepad2, color: '#a855f7', shortLabel: 'Gaming' },
     'Office': { icon: Briefcase, color: '#6366f1', shortLabel: 'Office' },
     'Creative': { icon: Palette, color: '#06b6d4', shortLabel: 'Creative' },

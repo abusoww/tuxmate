@@ -64,6 +64,11 @@ export function useKeyboardNavigation(
         const handleKeyDown = (e: KeyboardEvent) => {
             if (shouldIgnoreShortcut(e)) return;
 
+            const hasVisibleNav = Array.from(document.querySelectorAll<HTMLElement>('[data-nav-id]')).some(
+                el => el.offsetWidth > 0 && el.offsetHeight > 0
+            );
+            if (!hasVisibleNav) return;
+
             const key = e.key;
 
             if (key === ' ') {
@@ -97,16 +102,18 @@ export function useKeyboardNavigation(
                     return { col: firstNonEmptyCol, row: 0 };
                 }
 
-                let { col, row } = prev;
+                let { col } = prev;
                 const currentCol = navItems[col] || [];
+                let row = Math.min(prev.row, currentCol.length - 1);
+                const wasOutOfBounds = prev.row >= currentCol.length;
 
                 // Down / j
                 if (key === 'ArrowDown' || key === 'j') {
-                    row = Math.min(row + 1, Math.max(0, currentCol.length - 1));
+                    if (!wasOutOfBounds) row = Math.min(row + 1, Math.max(0, currentCol.length - 1));
                 }
                 // Up / k
                 else if (key === 'ArrowUp' || key === 'k') {
-                    row = Math.max(row - 1, 0);
+                    if (!wasOutOfBounds) row = Math.max(row - 1, 0);
                 }
                 // Right / l
                 else if (key === 'ArrowRight' || key === 'l') {

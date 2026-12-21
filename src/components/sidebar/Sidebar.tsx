@@ -127,11 +127,18 @@ export function Sidebar({
                 options[nextIdx].focus();
             }
         };
+        const handleResize = () => {
+            if (window.innerWidth < 1024) {
+                setDistroOpen(false);
+            }
+        };
         document.addEventListener('mousedown', handleClickOutside);
         document.addEventListener('keydown', handleKey);
+        window.addEventListener('resize', handleResize);
         return () => {
             document.removeEventListener('mousedown', handleClickOutside);
             document.removeEventListener('keydown', handleKey);
+            window.removeEventListener('resize', handleResize);
         };
     }, [distroOpen]);
 
@@ -385,7 +392,7 @@ export function Sidebar({
                                     selectedCount === 0
                                         ? 'text-[var(--text-muted)]/35 cursor-not-allowed'
                                         : linkCopied
-                                            ? 'text-emerald-400 bg-emerald-500/15'
+                                            ? 'text-[var(--success-text)] bg-emerald-500/15'
                                             : activeShortcut === 's'
                                                 ? 'bg-[var(--bg-hover)] text-[var(--text-primary)] scale-95'
                                                 : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] active:scale-95'

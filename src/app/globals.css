@@ -13,6 +13,13 @@
     --border-secondary: #545149;
     --accent: #a89f91;
     --flatpak-text: #64a8eb;
+    --aur-text: #38a8e0;
+    --rpmf-text: #6cb4e8;
+    --warn-text: #fbbf24;
+    --success-text: #34d399;
+    --npm-text: #fb7185;
+    --link-text: #c8bfb0;
+    --cat-yellow: #eab308;
     --danger-bg: #3b2323;
     --danger-border: #b94a48;
     --danger-text: #fecaca;
@@ -31,6 +38,13 @@
     --border-secondary: #cbbba2;
     --accent: #9c8a72;
     --flatpak-text: #1d5fa8;
+    --aur-text: #0b5c87;
+    --rpmf-text: #18588a;
+    --warn-text: #92400e;
+    --success-text: #065f46;
+    --npm-text: #9f1239;
+    --link-text: #5c4b37;
+    --cat-yellow: #a16207;
     --danger-bg: #fef2f2;
     --danger-border: #dc2626;
     --danger-text: #991b1b;

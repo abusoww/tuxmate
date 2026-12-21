@@ -51,7 +51,7 @@ export function DistroRepoOptions({
             {showAur && (
                 <div className="p-3.5 rounded-xl bg-[var(--bg-secondary)]/65 border border-[#1793d1]/30 space-y-2.5 dropdown-spring">
                     <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-[#38a8e0]">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--aur-text)]">
                             AUR Helper · {aurAppNames.length} pkg{aurAppNames.length !== 1 ? 's' : ''}
                         </span>
                         <span className="text-[11px] text-[var(--text-muted)] truncate max-w-[140px]" title={aurAppNames.join(', ')}>
@@ -112,7 +112,7 @@ export function DistroRepoOptions({
                         <span
                             className={`text-[10.5px] font-mono px-1.5 py-px rounded shrink-0 ${
                                 !hasRpmFusionInstalled
-                                    ? 'bg-[#51a2da]/20 text-[#6cb4e8]'
+                                    ? 'bg-[#51a2da]/20 text-[var(--rpmf-text)]'
                                     : 'bg-[var(--bg-tertiary)] text-[var(--text-muted)]'
                             }`}
                         >
@@ -156,9 +156,9 @@ export function DistroRepoOptions({
             {showUnfree && (
                 <div className="p-3.5 rounded-xl bg-amber-500/8 border border-amber-500/25 dropdown-spring">
                     <div className="flex items-start gap-2">
-                        <AlertTriangle className="w-4 h-4 text-amber-400 mt-0.5 shrink-0" />
+                        <AlertTriangle className="w-4 h-4 text-[var(--warn-text)] mt-0.5 shrink-0" />
                         <div className="text-xs leading-relaxed">
-                            <p className="font-semibold text-amber-400">Unfree Packages ({unfreeAppNames.length})</p>
+                            <p className="font-semibold text-[var(--warn-text)]">Unfree Packages ({unfreeAppNames.length})</p>
                             <p className="text-[var(--text-muted)] mt-0.5">
                                 {unfreeAppNames.join(', ')} require{' '}
                                 <code className="px-1.5 py-0.5 rounded bg-[var(--bg-tertiary)] font-mono text-[10.5px] text-[var(--text-primary)]">

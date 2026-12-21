@@ -9,7 +9,8 @@ import {
     useEffect,
     type ReactNode,
 } from 'react';
-import { modalDialogRef, MODAL_DIALOG_CLASS } from '@/lib/dialog';
+import { createPortal } from 'react-dom';
+import { modalDialogRef, markDialogClosing, useBodyScrollLock, MODAL_DIALOG_CLASS } from '@/lib/dialog';
 
 const MobileSheetCloseContext = createContext<() => void>(() => {});
 
@@ -89,18 +90,11 @@ function MobileSheetDialog({
 
     useEffect(() => cancelCloseTimer, [cancelCloseTimer]);
 
-    useEffect(() => {
-        const prevOverflow = document.body.style.overflow;
-        document.body.style.overflow = 'hidden';
-        return () => {
-            document.body.style.overflow = prevOverflow;
-        };
-    }, []);
+    useBodyScrollLock(true);
 
     const requestClose = useCallback(() => {
         if (closeTimerRef.current) return;
-        // Mark closing synchronously so toasts triggered alongside close portal to document.body instead of this dialog.
-        dialogElRef.current?.setAttribute('data-closing', 'true');
+        markDialogClosing(dialogElRef.current);
         setIsDragging(false);
         setIsClosing(true);
         closeTimerRef.current = setTimeout(() => {
@@ -224,7 +218,7 @@ function MobileSheetDialog({
                     }
                     : undefined;
 
-    return (
+    const dialog = (
         <dialog
             ref={attachDialogRef}
             data-closing={isClosing ? 'true' : undefined}
@@ -292,6 +286,9 @@ function MobileSheetDialog({
             </MobileSheetCloseContext.Provider>
         </dialog>
     );
+
+    if (typeof document === 'undefined') return null;
+    return createPortal(dialog, document.body);
 }
 
 export function MobileSheet({ isOpen, ...rest }: MobileSheetProps) {

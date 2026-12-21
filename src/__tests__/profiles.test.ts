@@ -3,6 +3,7 @@ import {
     createProfile,
     serializeProfile,
     parseProfileJson,
+    inspectProfileImport,
     encodeShareSearchParams,
     parseShareSearchParams,
 } from '@/lib/profiles';
@@ -110,5 +111,20 @@ describe('Profiles & Shareable Setup URLs', () => {
 
         const fromShort = parseShareSearchParams('?d=ubuntu&a=firefox&n=Fresh+laptop');
         expect(fromShort?.note).toBe('Fresh laptop');
+    });
+
+    it('normalizes mixed-case app IDs/helpers, rejects unsupported versions, and never wipes selections on empty share links', () => {
+        const mixedUrl = parseShareSearchParams('?distro=Arch&apps=Firefox,Neovim&helper=PARU');
+        expect(mixedUrl?.distro).toBe('arch');
+        expect(mixedUrl?.apps).toEqual(['firefox', 'neovim']);
+        expect(mixedUrl?.settings?.aurHelper).toBe('paru');
+
+        expect(parseShareSearchParams('?distro=arch&apps=nonexistent-foo')).toBeNull();
+        expect(() => parseProfileJson('{"version":2,"distro":"ubuntu","apps":["firefox"]}')).toThrow('version');
+
+        const inspected = inspectProfileImport('{"version":1,"distro":"ubuntu","apps":["Firefox","nonexistent-foo",123]}');
+        expect(inspected.profile.apps).toEqual(['firefox']);
+        expect(inspected.rawAppCount).toBe(3);
+        expect(inspected.droppedCount).toBe(2);
     });
 });

@@ -61,4 +61,26 @@ describe('useKeyboardNavigation focus', () => {
         act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'h', bubbles: true })); });
         expect(result.current.focusedItem?.id).toBe('a');
     });
+
+    it('clamps out-of-bounds row focus after list shrinks and ignores keys when nav items are hidden', () => {
+        document.body.innerHTML = '<div data-nav-id="app:a" tabindex="-1"></div><div data-nav-id="app:b" tabindex="-1"></div><div data-nav-id="app:c" tabindex="-1"></div>';
+        const { result, rerender } = renderHook(({ items }) => useKeyboardNavigation(items, noop, noop), {
+            initialProps: { items: [[app('a'), app('b'), app('c')]] },
+        });
+
+        act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'j', bubbles: true })); });
+        act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'j', bubbles: true })); });
+        act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'j', bubbles: true })); });
+        expect(result.current.focusedItem?.id).toBe('c');
+
+        rerender({ items: [[app('a')]] });
+        act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', bubbles: true })); });
+        expect(result.current.focusedItem?.id).toBe('a');
+
+        // Simulate mobile viewport hiding the desktop grid (no visible [data-nav-id] elements)
+        document.body.innerHTML = '';
+        const arrowEvent = new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true, bubbles: true });
+        act(() => { window.dispatchEvent(arrowEvent); });
+        expect(arrowEvent.defaultPrevented).toBe(false);
+    });
 });

@@ -43,7 +43,7 @@ function renderInlineMarkdown(text: string) {
                         href={match[2]}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-[var(--accent)] underline underline-offset-2 active:text-[var(--text-primary)]"
+                        className="text-[var(--link-text)] underline underline-offset-2 active:text-[var(--text-primary)]"
                     >
                         {match[1]}
                     </a>

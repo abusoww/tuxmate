@@ -46,4 +46,12 @@ describe('shouldIgnoreShortcut', () => {
     it('ignores browser and system shortcuts', () => {
         expect(press(document.body, 'd', { ctrlKey: true })).toBe(true);
     });
+
+    it('does not block shortcuts for hidden or closing dialogs and listboxes', () => {
+        document.body.innerHTML = '<div style="display: none"><dialog open><button>Hidden</button></dialog></div>';
+        expect(press(document.body, 'c')).toBe(false);
+
+        document.body.innerHTML = '<dialog open data-closing="true"><button>Closing</button></dialog>';
+        expect(press(document.body, 'c')).toBe(false);
+    });
 });

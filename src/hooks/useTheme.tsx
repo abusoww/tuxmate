@@ -1,6 +1,6 @@
 "use client"
 
-import React, { createContext, useContext, useEffect, useState, useCallback } from "react"
+import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from "react"
 
 type Theme = 'dark' | 'light'
 
@@ -12,34 +12,33 @@ interface ThemeContextType {
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined)
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-    const [theme, setTheme] = useState<Theme>(() => {
-        if (typeof window !== 'undefined') {
-            return document.documentElement.classList.contains('light') ? 'light' : 'dark'
-        }
-        return 'light'
-    })
+    const [theme, setTheme] = useState<Theme>('dark')
     const [hydrated, setHydrated] = useState(false)
+    const themeRef = useRef<Theme>('dark')
 
     useEffect(() => {
+        const initial: Theme = document.documentElement.classList.contains('light') ? 'light' : 'dark'
+        themeRef.current = initial
         // eslint-disable-next-line react-hooks/set-state-in-effect
+        setTheme(initial)
         setHydrated(true)
     }, [])
 
     useEffect(() => {
         if (!hydrated) return
+        themeRef.current = theme
         document.documentElement.classList.toggle('light', theme === 'light')
     }, [theme, hydrated])
 
     const toggle = useCallback(() => {
-        setTheme(prev => {
-            const next: Theme = prev === 'dark' ? 'light' : 'dark'
-            try {
-                localStorage.setItem('theme', next)
-            } catch {
-                // Ignore storage quota/access errors in restricted contexts
-            }
-            return next
-        })
+        const next: Theme = themeRef.current === 'dark' ? 'light' : 'dark'
+        themeRef.current = next
+        setTheme(next)
+        try {
+            localStorage.setItem('theme', next)
+        } catch {
+            // Ignore storage quota/access errors in restricted contexts
+        }
     }, [])
 
     return (

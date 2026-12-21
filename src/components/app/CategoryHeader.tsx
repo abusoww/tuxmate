@@ -31,7 +31,7 @@ export const CATEGORY_COLOR_MAP: Record<string, string> = {
     blue: '#3b82f6',
     emerald: '#10b981',
     sky: '#0ea5e9',
-    yellow: '#eab308',
+    yellow: 'var(--cat-yellow)',
     slate: '#64748b',
     zinc: '#71717a',
     rose: '#f43f5e',

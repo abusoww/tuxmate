@@ -115,6 +115,28 @@ export function MobileView({
     const sectionRefs = useRef<Map<Category, HTMLElement>>(new Map());
     const scrollLockUntilRef = useRef(0);
 
+    useEffect(() => {
+        if (selectedCount === 0) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
+            setCommandSheetOpen(prev => (prev ? false : prev));
+            setFilterMode(prev => (prev === 'selected' ? 'all' : prev));
+        }
+    }, [selectedCount]);
+
+    useEffect(() => {
+        if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+        const mq = window.matchMedia('(min-width: 768px)');
+        const onChange = (e: MediaQueryListEvent) => {
+            if (!e.matches) return;
+            setDistroSheetOpen(false);
+            setCommandSheetOpen(false);
+            setMenuSheetOpen(false);
+            setInspectedApp(null);
+        };
+        mq.addEventListener('change', onChange);
+        return () => mq.removeEventListener('change', onChange);
+    }, []);
+
     const effectiveFilterMode: 'all' | 'selected' =
         filterMode === 'selected' && selectedCount === 0 ? 'all' : filterMode;
     const activePill: MobileCategoryFilter =

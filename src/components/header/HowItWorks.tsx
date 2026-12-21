@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { HelpCircle, X } from 'lucide-react';
 import { analytics } from '@/lib/analytics';
 import { shouldIgnoreShortcut } from '@/lib/keyboard';
-import { modalDialogRef, MODAL_DIALOG_CLASS } from '@/lib/dialog';
+import { modalDialogRef, markDialogClosing, useBodyScrollLock, MODAL_DIALOG_CLASS } from '@/lib/dialog';
 
 const KEYBINDINGS: ReadonlyArray<[string, string]> = [
     ['hjkl / arrows', 'Navigate grid'],
@@ -108,7 +108,13 @@ export function HowItWorks({ onOpen }: { onOpen?: () => void }) {
     const [isClosing, setIsClosing] = useState(false);
     const [mounted, setMounted] = useState(false);
     const buttonRef = useRef<HTMLButtonElement>(null);
+    const dialogElRef = useRef<HTMLDialogElement | null>(null);
     const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    const attachDialogRef = useCallback((el: HTMLDialogElement | null) => {
+        dialogElRef.current = el;
+        return modalDialogRef(el);
+    }, []);
 
     const cancelCloseTimer = useCallback(() => {
         if (closeTimerRef.current) {
@@ -133,6 +139,7 @@ export function HowItWorks({ onOpen }: { onOpen?: () => void }) {
 
     const handleClose = useCallback(() => {
         if (closeTimerRef.current) return;
+        markDialogClosing(dialogElRef.current);
         setIsClosing(true);
         analytics.helpClosed();
         closeTimerRef.current = setTimeout(() => {
@@ -148,12 +155,7 @@ export function HowItWorks({ onOpen }: { onOpen?: () => void }) {
         setIsClosing(false);
     }, [cancelCloseTimer]);
 
-    useEffect(() => {
-        document.body.style.overflow = isOpen ? 'hidden' : '';
-        return () => {
-            document.body.style.overflow = '';
-        };
-    }, [isOpen]);
+    useBodyScrollLock(isOpen);
 
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
@@ -174,7 +176,8 @@ export function HowItWorks({ onOpen }: { onOpen?: () => void }) {
 
     const modal = (
         <dialog
-            ref={modalDialogRef}
+            ref={attachDialogRef}
+            data-closing={isClosing ? 'true' : undefined}
             aria-labelledby="how-it-works-title"
             className={MODAL_DIALOG_CLASS}
             onCancel={(e) => {
@@ -227,7 +230,7 @@ export function HowItWorks({ onOpen }: { onOpen?: () => void }) {
                                     <div key={item.tag} className="grid grid-cols-1 sm:grid-cols-[118px_1fr] gap-x-3 gap-y-0.5 items-baseline">
                                         <dt
                                             className={`font-mono text-[11.5px] font-semibold ${
-                                                item.tone === 'warn' ? 'text-amber-400' : 'text-[var(--text-primary)]'
+                                                item.tone === 'warn' ? 'text-[var(--warn-text)]' : 'text-[var(--text-primary)]'
                                             }`}
                                         >
                                             {item.tag}
@@ -279,13 +282,13 @@ export function HowItWorks({ onOpen }: { onOpen?: () => void }) {
                             </h4>
                             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[12px] text-[var(--text-secondary)]">
                                 <span className="inline-flex items-center gap-1.5">
-                                    <span className="px-1.5 py-px text-[9.5px] font-mono font-bold uppercase rounded bg-[#1793d1]/15 text-[#38a8e0] border border-[#1793d1]/35">
+                                    <span className="px-1.5 py-px text-[9.5px] font-mono font-bold uppercase rounded bg-[#1793d1]/15 text-[var(--aur-text)] border border-[#1793d1]/35">
                                         AUR
                                     </span>
                                     <span>Arch community repo</span>
                                 </span>
                                 <span className="inline-flex items-center gap-1.5">
-                                    <span className="px-1.5 py-px text-[9.5px] font-mono font-bold uppercase rounded bg-[#51a2da]/15 text-[#6cb4e8] border border-[#51a2da]/35">
+                                    <span className="px-1.5 py-px text-[9.5px] font-mono font-bold uppercase rounded bg-[#51a2da]/15 text-[var(--rpmf-text)] border border-[#51a2da]/35">
                                         RPMF
                                     </span>
                                     <span>Fedora RPM Fusion</span>
@@ -297,7 +300,7 @@ export function HowItWorks({ onOpen }: { onOpen?: () => void }) {
                                     <span>Flathub fallback</span>
                                 </span>
                                 <span className="inline-flex items-center gap-1.5">
-                                    <span className="px-1.5 py-px text-[9.5px] font-mono font-bold uppercase rounded bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                                    <span className="px-1.5 py-px text-[9.5px] font-mono font-bold uppercase rounded bg-amber-500/15 text-[var(--warn-text)] border border-amber-500/30">
                                         UNFREE
                                     </span>
                                     <span>Nix non-free license</span>

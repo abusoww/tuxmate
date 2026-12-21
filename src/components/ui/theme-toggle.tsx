@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Moon, Sun } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useTheme } from '@/hooks/useTheme';
@@ -13,17 +13,28 @@ interface ThemeToggleProps {
 export function ThemeToggle({ className }: ThemeToggleProps) {
     const { theme, toggle } = useTheme();
     const [mounted, setMounted] = useState(false);
+    const flashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     useEffect(() => {
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setMounted(true);
+        return () => {
+            if (flashTimerRef.current) {
+                clearTimeout(flashTimerRef.current);
+                document.body.classList.remove('theme-flash');
+            }
+        };
     }, []);
 
     const isDark = theme === 'dark';
 
     const handleClick = () => {
         document.body.classList.add('theme-flash');
-        setTimeout(() => document.body.classList.remove('theme-flash'), 180);
+        if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
+        flashTimerRef.current = setTimeout(() => {
+            document.body.classList.remove('theme-flash');
+            flashTimerRef.current = null;
+        }, 180);
         toggle();
         analytics.themeChanged(isDark ? 'light' : 'dark');
     };
