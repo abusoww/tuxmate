@@ -45,6 +45,7 @@
     "category": "Communication",
     "targets": {
       "arch": "stoat-desktop-bin",
+      "nix": "stoat-desktop",
       "snap": "stoat-tsugu"
     },
     "unavailableReason": "Still in early development and not yet available in most official repositories; it is recommended to build from source or see [stoat.chat](https://stoat.chat/download) for details.",
