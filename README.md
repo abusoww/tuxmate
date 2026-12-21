@@ -34,9 +34,9 @@
 ## Features
 
 - **11 ecosystems, 275 verified applications:** Generates commands for `apt` (Ubuntu/Debian), `pacman -Syu` + auto-detected `yay`/`paru` (`-bin`) (Arch/AUR), `dnf` + RPM Fusion (Fedora), `zypper` (openSUSE), `xbps-install` (Void), `doas apk add` + auto `chimera-repo-user` (Chimera), declarative `configuration.nix` snippets with critical NixOS module options (NixOS), Flatpak (`--user`), Snap, and Homebrew across 17 categories (including dedicated Ricing and AI Tools categories).
-- **Cross-distro Flatpak fallback:** Optional toggle on Ubuntu, Debian, Arch, Fedora, and openSUSE unlocks Flathub targets for apps missing in official distro repositories and configures Flathub automatically.
+- **Cross-distro Flatpak fallback:** Optional toggle on Ubuntu, Debian, Arch, Fedora, openSUSE, Void, and Chimera unlocks Flathub targets for apps missing in official distro repositories and configures Flathub automatically.
 - **Hardened, inspectable shell scripts:** Switch between a copyable one-liner and a full Bash script (`set -euo pipefail`, `umask 022`, atomic `mktemp` logs, noninteractive `sudo env DEBIAN_FRONTEND`, lock/PID checks, retries with backoff, cleanup traps, summary logs, and optional post-install service setup hints).
-- **Live upstream verification:** Automated index verifier (`npm run verify:pkgs`) checks Arch `.db` + AUR RPC, Ubuntu/Debian `Packages.gz`, Fedora + RPM Fusion `primary.xml`, openSUSE `primary.xml`, Nixpkgs `packages.json.br`, Flathub, Snapcraft (`amd64`, default track, confinement, verified publishers), and Homebrew APIs.
+- **Live upstream verification:** Automated index verifier (`npm run verify:pkgs`) checks Arch `.db` + AUR RPC, Ubuntu/Debian `Packages.gz`, Fedora + RPM Fusion `primary.xml`, openSUSE `primary.xml`, Void `x86_64-repodata`, Chimera `APKINDEX.tar.gz`, Nixpkgs `packages.json.br`, Flathub, Snapcraft (`amd64`, default track, confinement, verified publishers), and Homebrew APIs.
 - **Source & license badges:** Clear pills for `AUR`, Fedora `RPMF`, Nix `UNFREE`, `FLATPAK` fallbacks, and live-verified Flathub/Snap publishers, paired with distro-specific unavailability tooltips.
 - **Portable setups:** Share selections via URL query parameters or export and import validated JSON profiles.
 - **Responsive, keyboard-driven & offline-ready:** Dedicated mobile UI with bottom sheets, desktop Vim (`hjkl`)/arrow navigation, `/` search, `[` sidebar toggle, `p` script preview, locally bundled icons, and an offline-first service worker.
@@ -46,7 +46,6 @@
 ![1](src/screenshots/1.jpg)
 ![2](src/screenshots/2.jpg)
 ![3](src/screenshots/3.jpg)
-![4](src/screenshots/4.jpg)
 
 <details>
 <summary><h3>Development & Verification</h3></summary>
