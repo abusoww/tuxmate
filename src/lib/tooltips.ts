@@ -18,7 +18,7 @@ const DISTRO_PATTERNS: Record<DistroId, RegExp> = {
 
 const PACKAGE_HOST_RE = /(flathub\.org|snapcraft\.io|aur\.archlinux\.org|rpmfusion\.org|copr\.fedorainfracloud\.org|wiki\.archlinux\.org|wiki\.debian\.org)/i;
 const MARKDOWN_LINK_RE = /\[([^\]]+)\]\((https?:\/\/(?:[^()\s]|\([^()\s]*\))+)\)/g;
-const REPO_WORDING_RE = /\b(?:official|most)\s+repos?(?:itories)?\b/i;
+const REPO_WORDING_RE = /\b(?:(?:official|most)(?:\s+(?:linux|distro|official))*\s+repos?(?:itories)?|distribution'?s\s+native\s+package\s+manager|distribution-specific\s+packages?|other\s+distros?)\b/i;
 const NON_REPO_ECOSYSTEMS = new Set<DistroId>(['flatpak', 'snap', 'homebrew']);
 
 const CLI_OR_SYSTEM_CATEGORIES = new Set<AppData['category']>([
@@ -100,7 +100,12 @@ function formatAlternatives(app: AppData, selectedDistro: DistroId): string | nu
 
     if (supportsFlatpakFallback(selectedDistro)) {
         const universalMatches = UNIVERSAL_ECOSYSTEMS
-            .filter(id => Boolean(app.targets[id]))
+            .filter(id => {
+                const target = app.targets[id];
+                if (!target) return false;
+                if (id === 'homebrew' && target.trim().startsWith('--cask ')) return false;
+                return true;
+            })
             .map(id => getDistroName(id));
 
         if (universalMatches.length > 0) {

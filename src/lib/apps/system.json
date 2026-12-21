@@ -352,6 +352,7 @@
     "description": "Open source RGB lighting control that does not depend on manufacturer software. Supports a wide variety of RGB components, peripherals, accessories, and lights across many manufacturers.",
     "category": "System",
     "targets": {
+      "ubuntu": "openrgb",
       "arch": "openrgb",
       "fedora": "openrgb",
       "opensuse": "OpenRGB",
@@ -365,7 +366,6 @@
       "url": "https://avatars.githubusercontent.com/u/1051772?s=48&v=4"
     },
     "unavailableReasons": {
-      "ubuntu": "Available in newer Ubuntu releases as `openrgb`, or download from [openrgb.org](https://openrgb.org/).",
       "debian": "Available in Debian Sid as `openrgb`, or download from [openrgb.org](https://openrgb.org/)."
     }
   },

@@ -142,7 +142,7 @@
       "opensuse": "hyprlock",
       "nix": "hyprlock"
     },
-    "unavailableReason": "Not in official repos on this distro. See [wiki.hypr.land/Hypr-Ecosystem/hyprlock](https://wiki.hypr.land/Hypr-Ecosystem/hyprlock/).",
+    "unavailableReason": "Not in official repos on this distro. See [wiki.hypr.land](https://wiki.hypr.land/hypr-ecosystem/user/hyprlock/).",
     "icon": {
       "type": "iconify",
       "set": "simple-icons",

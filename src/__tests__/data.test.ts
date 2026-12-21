@@ -162,11 +162,19 @@ describe('Data Module', () => {
             }
         });
 
-        it('only references valid catalog app IDs in post-install notes', () => {
-            const catalogIds = new Set(apps.map(a => a.id));
+        it('only references valid catalog app IDs and existing distro targets in post-install notes', () => {
+            const appById = new Map(apps.map(a => [a.id, a]));
             for (const appId of Object.keys(POST_INSTALL_NOTES)) {
-                expect(catalogIds.has(appId)).toBe(true);
+                const app = appById.get(appId);
+                expect(app, `${appId} in post-install-notes.json must exist in catalog`).toBeDefined();
+                if (!app) continue;
                 expect(POST_INSTALL_NOTES[appId].note.length).toBeGreaterThan(0);
+                for (const distro of POST_INSTALL_NOTES[appId].distros) {
+                    expect(
+                        Boolean(app.targets[distro as keyof typeof app.targets]),
+                        `post-install note for ${appId} lists ${distro}, which has no target`
+                    ).toBe(true);
+                }
             }
         });
     });

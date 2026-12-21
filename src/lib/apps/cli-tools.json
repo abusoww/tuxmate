@@ -304,7 +304,7 @@
       "nix": "yazi",
       "homebrew": "yazi"
     },
-    "unavailableReason": "Not in most repos. Install via [cargo](https://crates.io/crates/yazi) or download from [github.com/sxyazi/yazi](https://github.com/sxyazi/yazi/releases).",
+    "unavailableReason": "Not in most repos. Install via [cargo](https://crates.io/crates/yazi-build) or download from [github.com/sxyazi/yazi](https://github.com/sxyazi/yazi/releases).",
     "icon": {
       "type": "iconify",
       "set": "mdi",

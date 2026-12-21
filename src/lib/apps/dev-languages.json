@@ -218,7 +218,7 @@
       "debian": "npm",
       "arch": "npm",
       "fedora": "nodejs-npm",
-      "opensuse": "npm24",
+      "opensuse": "npm-default",
       "void": "nodejs",
       "chimera": "nodejs",
       "nix": "nodejs",

@@ -82,21 +82,26 @@ async function fetchDecompressedText(url: string, retries = 3, timeoutMs = 120_0
             const rawBuf = Buffer.from(await res.arrayBuffer());
             clearTimeout(timer);
 
-            const encoding = res.headers.get('content-encoding');
-            if (encoding) {
-                return rawBuf.toString('utf8');
-            }
-            if (url.endsWith('.zst')) {
+            const encoding = res.headers.get('content-encoding')?.toLowerCase() ?? '';
+            if (rawBuf.length >= 4 && rawBuf[0] === 0x28 && rawBuf[1] === 0xb5 && rawBuf[2] === 0x2f && rawBuf[3] === 0xfd) {
                 return decompressZstd(rawBuf).toString('utf8');
             }
-            if (url.endsWith('.br')) {
-                return zlib.brotliDecompressSync(rawBuf).toString('utf8');
+            if (rawBuf.length >= 2 && rawBuf[0] === 0x1f && rawBuf[1] === 0x8b) {
+                return zlib.gunzipSync(rawBuf).toString('utf8');
             }
-            if (url.endsWith('.xz')) {
+            if (
+                rawBuf.length >= 6 &&
+                rawBuf[0] === 0xfd &&
+                rawBuf[1] === 0x37 &&
+                rawBuf[2] === 0x7a &&
+                rawBuf[3] === 0x58 &&
+                rawBuf[4] === 0x5a &&
+                rawBuf[5] === 0x00
+            ) {
                 return execFileSync('xz', ['-dc'], { input: rawBuf, maxBuffer: 512 * 1024 * 1024 }).toString('utf8');
             }
-            if (url.endsWith('.gz') || url.endsWith('.db')) {
-                return zlib.gunzipSync(rawBuf).toString('utf8');
+            if (url.endsWith('.br') && !encoding.includes('br')) {
+                return zlib.brotliDecompressSync(rawBuf).toString('utf8');
             }
             return rawBuf.toString('utf8');
         } catch (err) {
@@ -179,26 +184,43 @@ async function loadArchRepoDb(urls: string[]): Promise<Set<string>> {
     return names;
 }
 
-async function loadDebPackagesIndex(urls: string[]): Promise<Set<string>> {
-    const names = new Set<string>();
+interface DebPackagesIndex {
+    realPackages: Set<string>;
+    virtualProviders: Map<string, Set<string>>;
+}
+
+async function loadDebPackagesIndex(urls: string[]): Promise<DebPackagesIndex> {
+    const realPackages = new Set<string>();
+    const virtualProviders = new Map<string, Set<string>>();
     await Promise.all(
         urls.map(async (url) => {
             const content = await fetchDecompressedText(url, 3, 90_000);
             const lines = content.split('\n');
+            let currentPkg = '';
             for (const line of lines) {
                 if (line.startsWith('Package: ')) {
-                    names.add(line.slice(9).trim());
-                } else if (line.startsWith('Provides: ')) {
+                    currentPkg = line.slice(9).trim();
+                    if (currentPkg) realPackages.add(currentPkg);
+                } else if (line.startsWith('Provides: ') && currentPkg) {
                     const parts = line.slice(10).split(',');
                     for (const part of parts) {
                         const virtualPkg = part.trim().split(/\s|\(/)[0];
-                        if (virtualPkg) names.add(virtualPkg);
+                        if (virtualPkg) {
+                            let providers = virtualProviders.get(virtualPkg);
+                            if (!providers) {
+                                providers = new Set<string>();
+                                virtualProviders.set(virtualPkg, providers);
+                            }
+                            providers.add(currentPkg);
+                        }
                     }
+                } else if (line.trim() === '') {
+                    currentPkg = '';
                 }
             }
         })
     );
-    return names;
+    return { realPackages, virtualProviders };
 }
 
 interface RpmPrimaryMetadata {
@@ -218,8 +240,8 @@ async function loadRpmPrimaryMetadata(repomdUrls: Array<string | string[]>): Pro
             for (const repomdUrl of candidates) {
                 try {
                     const xml = await fetchDecompressedText(repomdUrl, 2, 25_000);
-                    const match = xml.match(/location href="([^"]*primary\.xml[^"]*)"/);
-                    if (!match) throw new Error(`No primary.xml location in ${repomdUrl}`);
+                    const match = xml.match(/<data\s+type="primary"\s*>[\s\S]*?<location\s+href="([^"]+)"/);
+                    if (!match) throw new Error(`No <data type="primary"> location in ${repomdUrl}`);
 
                     const baseUrl = repomdUrl.replace(/repodata\/repomd\.xml$/, '');
                     const primaryUrl = `${baseUrl}${match[1]}`;
@@ -252,6 +274,9 @@ async function loadRpmPrimaryMetadata(repomdUrls: Array<string | string[]>): Pro
             }
         })
     );
+    if (names.size < 100) {
+        throw new Error(`RPM primary metadata parsed unexpectedly small (${names.size} packages)`);
+    }
     return { names, provides };
 }
 
@@ -261,10 +286,12 @@ async function verifyArch(apps: AppEntry[], findings: Finding[]): Promise<void> 
     const aurConfig = JSON.parse(await fs.readFile(AUR_FILE, 'utf8')) as { packages: string[] };
     const aurAllowlist = new Set(aurConfig.packages);
 
-    const [officialExisting, aurExisting] = await Promise.all([
+    const [officialExisting, multilibExisting, aurExisting] = await Promise.all([
         loadArchRepoDb([
             'https://geo.mirror.pkgbuild.com/core/os/x86_64/core.db',
             'https://geo.mirror.pkgbuild.com/extra/os/x86_64/extra.db',
+        ]),
+        loadArchRepoDb([
             'https://geo.mirror.pkgbuild.com/multilib/os/x86_64/multilib.db',
         ]),
         (async () => {
@@ -288,6 +315,7 @@ async function verifyArch(apps: AppEntry[], findings: Finding[]): Promise<void> 
     for (const app of archApps) {
         const pkg = app.targets.arch!;
         const inOfficial = officialExisting.has(pkg);
+        const inMultilib = multilibExisting.has(pkg);
         const inAur = aurExisting.has(pkg);
         const detectedAsAur = aurAllowlist.has(pkg) || AUR_SUFFIXES.some((s) => pkg.endsWith(s));
 
@@ -299,7 +327,9 @@ async function verifyArch(apps: AppEntry[], findings: Finding[]): Promise<void> 
                 appName: app.name,
                 file: app.file,
                 target: pkg,
-                reason: 'Not found in Arch official repositories or AUR',
+                reason: inMultilib
+                    ? 'Package is only in Arch [multilib], which is disabled by default on clean Arch installs'
+                    : 'Not found in Arch official repositories (core/extra) or AUR',
             });
             continue;
         }
@@ -344,45 +374,68 @@ async function verifyArch(apps: AppEntry[], findings: Finding[]): Promise<void> 
 }
 
 async function verifyUbuntuAndDebian(apps: AppEntry[], findings: Finding[], runUbuntu: boolean, runDebian: boolean): Promise<void> {
+    const checkDebTarget = (
+        distro: 'ubuntu' | 'debian',
+        repoLabel: string,
+        index: DebPackagesIndex,
+        app: AppEntry,
+        pkg: string
+    ) => {
+        if (index.realPackages.has(pkg)) return;
+        const providers = index.virtualProviders.get(pkg);
+        if (!providers || providers.size === 0) {
+            findings.push({
+                severity: 'error',
+                distro,
+                appId: app.id,
+                appName: app.name,
+                file: app.file,
+                target: pkg,
+                reason: `Not found in ${repoLabel}`,
+            });
+        } else if (providers.size > 1) {
+            findings.push({
+                severity: 'error',
+                distro,
+                appId: app.id,
+                appName: app.name,
+                file: app.file,
+                target: pkg,
+                reason: `Ambiguous virtual package in ${repoLabel} (provided by: ${Array.from(providers).sort().join(', ')})`,
+            });
+        } else {
+            const [realPkg] = Array.from(providers);
+            findings.push({
+                severity: 'error',
+                distro,
+                appId: app.id,
+                appName: app.name,
+                file: app.file,
+                target: pkg,
+                reason: `Virtual package in ${repoLabel}; use real package '${realPkg}' so dpkg skip checks work`,
+            });
+        }
+    };
+
     if (runUbuntu) {
-        const ubuntuSet = await loadDebPackagesIndex([
+        const ubuntuIndex = await loadDebPackagesIndex([
             'http://archive.ubuntu.com/ubuntu/dists/resolute/main/binary-amd64/Packages.gz',
             'http://archive.ubuntu.com/ubuntu/dists/resolute/universe/binary-amd64/Packages.gz',
             'http://archive.ubuntu.com/ubuntu/dists/resolute/multiverse/binary-amd64/Packages.gz',
         ]);
         for (const app of apps) {
             const pkg = app.targets.ubuntu;
-            if (pkg && !ubuntuSet.has(pkg)) {
-                findings.push({
-                    severity: 'error',
-                    distro: 'ubuntu',
-                    appId: app.id,
-                    appName: app.name,
-                    file: app.file,
-                    target: pkg,
-                    reason: 'Not found in Ubuntu 26.04 LTS (main/universe/multiverse)',
-                });
-            }
+            if (pkg) checkDebTarget('ubuntu', 'Ubuntu 26.04 LTS (main/universe/multiverse)', ubuntuIndex, app, pkg);
         }
     }
 
     if (runDebian) {
-        const debianSet = await loadDebPackagesIndex([
+        const debianIndex = await loadDebPackagesIndex([
             'https://deb.debian.org/debian/dists/trixie/main/binary-amd64/Packages.gz',
         ]);
         for (const app of apps) {
             const pkg = app.targets.debian;
-            if (pkg && !debianSet.has(pkg)) {
-                findings.push({
-                    severity: 'error',
-                    distro: 'debian',
-                    appId: app.id,
-                    appName: app.name,
-                    file: app.file,
-                    target: pkg,
-                    reason: 'Not found in Debian 13 Stable (trixie main)',
-                });
-            }
+            if (pkg) checkDebTarget('debian', 'Debian 13 Stable (trixie main)', debianIndex, app, pkg);
         }
     }
 }
@@ -514,10 +567,17 @@ function extractTarEntryText(tarBuf: Buffer, targetName: string): string {
         const header = tarBuf.subarray(offset, offset + 512);
         if (header.every((b) => b === 0)) break;
         const rawName = header.subarray(0, 100).toString('utf8').replace(/\0.*$/, '');
+        const prefix = header.subarray(345, 500).toString('utf8').replace(/\0.*$/, '');
+        const fullName = prefix ? `${prefix}/${rawName}` : rawName;
+        const typeFlag = header[156];
         const rawSize = header.subarray(124, 136).toString('ascii').replace(/\0.*$/, '').trim();
         const size = parseInt(rawSize, 8) || 0;
         const dataStart = offset + 512;
-        if (rawName === targetName || rawName.endsWith(`/${targetName}`)) {
+        if (size < 0 || dataStart + size > tarBuf.length) {
+            throw new Error(`Truncated tar entry '${fullName}' in archive`);
+        }
+        const isRegularFile = typeFlag === 0 || typeFlag === 0x30;
+        if (isRegularFile && (fullName === targetName || fullName.endsWith(`/${targetName}`))) {
             return tarBuf.subarray(dataStart, dataStart + size).toString('utf8');
         }
         offset = dataStart + Math.ceil(size / 512) * 512;
@@ -563,34 +623,91 @@ async function loadChimeraApkIndex(url: string): Promise<Set<string>> {
     const res = await fetchWithRetry(url, {}, 3, 120_000);
     if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${url}`);
     const raw = Buffer.from(await res.arrayBuffer());
-    if (raw.subarray(0, 4).toString('ascii') !== 'ADBd') {
-        throw new Error(`Unexpected Chimera APKINDEX format for ${url}`);
+    if (raw.length < 16) {
+        throw new Error(`Truncated Chimera APKINDEX for ${url}`);
     }
-    const buf = zlib.inflateRawSync(raw.subarray(4));
-    if (buf.subarray(0, 8).toString('ascii') !== 'ADB.indx') {
+
+    const magic = raw.subarray(0, 4).toString('ascii');
+    let buf: Buffer;
+    if (magic === 'ADBd') {
+        buf = zlib.inflateRawSync(raw.subarray(4));
+    } else if (magic === 'ADB.') {
+        buf = raw;
+    } else if (magic === 'ADBc') {
+        const alg = raw[4];
+        const payload = raw.subarray(6);
+        if (alg === 0) buf = payload;
+        else if (alg === 1) buf = zlib.inflateRawSync(payload);
+        else if (alg === 2) buf = decompressZstd(payload);
+        else throw new Error(`Unsupported ADBc compression algorithm ${alg} for ${url}`);
+    } else {
+        throw new Error(`Unexpected Chimera APKINDEX format '${magic}' for ${url}`);
+    }
+
+    if (buf.length < 16 || buf.subarray(0, 8).toString('ascii') !== 'ADB.indx') {
         throw new Error(`Unexpected Chimera ADB schema for ${url}`);
     }
 
-    const blockBase = 12;
+    // Walk ADB blocks from offset 8 (8-byte aligned) to find ADB_BLOCK_ADB (type 0) dynamically.
+    let blockBase = -1;
+    let pos = 8;
+    while (pos + 4 <= buf.length) {
+        const hdr = buf.readUInt32LE(pos);
+        let blockType = hdr >>> 30;
+        let totalSize = hdr & 0x3fffffff;
+        let hdrLen = 4;
+        if (totalSize === 0) {
+            if (pos + 16 > buf.length) break;
+            blockType = buf.readUInt32LE(pos + 4);
+            totalSize = Number(buf.readBigUInt64LE(pos + 8));
+            hdrLen = 16;
+        }
+        if (totalSize < hdrLen || pos + totalSize > buf.length) break;
+        if (blockType === 0) {
+            blockBase = pos + hdrLen;
+            break;
+        }
+        pos += Math.ceil(totalSize / 8) * 8;
+    }
+    if (blockBase < 0 || blockBase + 8 > buf.length) {
+        throw new Error(`Missing ADB_BLOCK_ADB in Chimera APKINDEX for ${url}`);
+    }
+
     const readVal = (val: number): string | null => {
         const type = val >>> 28;
         const off = (val & 0x0fffffff) + blockBase;
-        if (type === 0x8) return buf.subarray(off + 1, off + 1 + buf[off]).toString('utf8');
-        if (type === 0x9) return buf.subarray(off + 2, off + 2 + buf.readUInt16LE(off)).toString('utf8');
-        if (type === 0xa) return buf.subarray(off + 4, off + 4 + buf.readUInt32LE(off)).toString('utf8');
+        if (off < blockBase || off >= buf.length) return null;
+        if (type === 0x8) {
+            const len = buf[off];
+            if (off + 1 + len > buf.length) return null;
+            return buf.subarray(off + 1, off + 1 + len).toString('utf8');
+        }
+        if (type === 0x9) {
+            if (off + 2 > buf.length) return null;
+            const len = buf.readUInt16LE(off);
+            if (off + 2 + len > buf.length) return null;
+            return buf.subarray(off + 2, off + 2 + len).toString('utf8');
+        }
+        if (type === 0xa) {
+            if (off + 4 > buf.length) return null;
+            const len = buf.readUInt32LE(off);
+            if (off + 4 + len > buf.length) return null;
+            return buf.subarray(off + 4, off + 4 + len).toString('utf8');
+        }
         return null;
     };
     const readList = (val: number): number[] => {
         const type = val >>> 28;
         const off = (val & 0x0fffffff) + blockBase;
-        if (type !== 0xd && type !== 0xe) return [];
+        if ((type !== 0xd && type !== 0xe) || off < blockBase || off + 4 > buf.length) return [];
         const cnt = buf.readUInt32LE(off);
+        if (cnt === 0 || off + cnt * 4 > buf.length) return [];
         const out: number[] = [];
         for (let i = 1; i < cnt; i++) out.push(buf.readUInt32LE(off + i * 4));
         return out;
     };
 
-    const rootFields = readList(buf.readUInt32LE(16));
+    const rootFields = readList(buf.readUInt32LE(blockBase + 4));
     const pkgVals = readList(rootFields[1] ?? 0);
     const names = new Set<string>();
     for (const pv of pkgVals) {
@@ -676,7 +793,16 @@ async function verifyChimera(apps: AppEntry[], findings: Finding[]): Promise<voi
 async function verifyNix(apps: AppEntry[], findings: Finding[]): Promise<void> {
     const raw = await fetchDecompressedText('https://channels.nixos.org/nixos-unstable/packages.json.br', 3, 120_000);
     const data = JSON.parse(raw) as {
-        packages: Record<string, { meta?: { broken?: boolean; unfree?: boolean } }>;
+        packages: Record<string, {
+            meta?: {
+                broken?: boolean;
+                unfree?: boolean;
+                insecure?: boolean;
+                knownVulnerabilities?: string[];
+                unsupported?: boolean;
+                platforms?: unknown[];
+            };
+        }>;
     };
     const nixPackages = data.packages || {};
 
@@ -685,6 +811,15 @@ async function verifyNix(apps: AppEntry[], findings: Finding[]): Promise<void> {
     const matchesUnfree = (pkg: string) => unfreeSet.has(pkg.trim().toLowerCase());
 
     const usedNixTargets = new Set<string>();
+
+    const supportsLinuxX64 = (platforms?: unknown[]): boolean => {
+        if (!Array.isArray(platforms) || platforms.length === 0) return true;
+        return platforms.some((pl) => {
+            if (typeof pl === 'string') return pl === 'x86_64-linux' || pl === 'i686-linux' || pl.endsWith('-linux');
+            if (pl && typeof pl === 'object') return JSON.stringify(pl).toLowerCase().includes('linux');
+            return false;
+        });
+    };
 
     for (const app of apps) {
         const pkg = app.targets.nix;
@@ -717,6 +852,42 @@ async function verifyNix(apps: AppEntry[], findings: Finding[]): Promise<void> {
             });
         }
 
+        if (entry.meta?.insecure || (entry.meta?.knownVulnerabilities?.length ?? 0) > 0) {
+            findings.push({
+                severity: 'error',
+                distro: 'nix',
+                appId: app.id,
+                appName: app.name,
+                file: app.file,
+                target: pkg,
+                reason: 'Marked as meta.insecure / knownVulnerabilities in nixos-unstable',
+            });
+        }
+
+        if (entry.meta?.unsupported) {
+            findings.push({
+                severity: 'error',
+                distro: 'nix',
+                appId: app.id,
+                appName: app.name,
+                file: app.file,
+                target: pkg,
+                reason: 'Marked as meta.unsupported in nixos-unstable',
+            });
+        }
+
+        if (!supportsLinuxX64(entry.meta?.platforms)) {
+            findings.push({
+                severity: 'error',
+                distro: 'nix',
+                appId: app.id,
+                appName: app.name,
+                file: app.file,
+                target: pkg,
+                reason: 'Package meta.platforms does not support x86_64-linux',
+            });
+        }
+
         if (entry.meta?.unfree && !matchesUnfree(pkg)) {
             findings.push({
                 severity: 'error',
@@ -726,6 +897,16 @@ async function verifyNix(apps: AppEntry[], findings: Finding[]): Promise<void> {
                 file: app.file,
                 target: pkg,
                 reason: 'Package is meta.unfree in Nixpkgs but missing from src/lib/nix-unfree.json',
+            });
+        } else if (!entry.meta?.unfree && matchesUnfree(pkg)) {
+            findings.push({
+                severity: 'warning',
+                distro: 'nix',
+                appId: app.id,
+                appName: app.name,
+                file: 'src/lib/nix-unfree.json',
+                target: pkg,
+                reason: 'Listed in nix-unfree.json but meta.unfree is not true in nixos-unstable',
             });
         }
     }
@@ -823,7 +1004,7 @@ async function verifySnap(apps: AppEntry[], findings: Finding[]): Promise<void> 
                 publisher?: { validation?: string; username?: string };
             };
             'channel-map'?: Array<{
-                channel?: { risk?: string; architecture?: string; track?: string };
+                channel?: { risk?: string; architecture?: string; track?: string; branch?: string | null };
                 confinement?: string;
             }>;
         };
@@ -834,7 +1015,8 @@ async function verifySnap(apps: AppEntry[], findings: Finding[]): Promise<void> 
             (c) =>
                 c.channel?.risk === 'stable' &&
                 c.channel?.architecture === 'amd64' &&
-                (c.channel?.track || 'latest') === defaultTrack
+                (c.channel?.track || 'latest') === defaultTrack &&
+                !c.channel?.branch
         );
         if (matchingChannels.length === 0) {
             findings.push({
@@ -916,8 +1098,20 @@ async function verifyHomebrew(apps: AppEntry[], findings: Finding[]): Promise<vo
     await mapConcurrent(brewApps, 20, async (app) => {
         const raw = app.targets.homebrew!;
         const isCask = raw.startsWith('--cask ');
-        const name = isCask ? raw.slice(7).trim() : raw.trim();
+        const name = isCask ? raw.slice(7) : raw;
         const kind = isCask ? 'cask' : 'formula';
+        if (raw !== raw.trim() || name !== name.trim() || !name || /\s/.test(name)) {
+            findings.push({
+                severity: 'error',
+                distro: 'homebrew',
+                appId: app.id,
+                appName: app.name,
+                file: app.file,
+                target: raw,
+                reason: 'Invalid Homebrew target spacing or format',
+            });
+            return;
+        }
 
         const res = await fetchWithRetry(`https://formulae.brew.sh/api/${kind}/${encodeURIComponent(name)}.json`);
         if (!res.ok) {
@@ -1023,6 +1217,69 @@ async function main() {
     if (shouldRun('flatpak')) taskFns.push(() => verifyFlatpak(apps, findings));
     if (shouldRun('snap')) taskFns.push(() => verifySnap(apps, findings));
     if (shouldRun('homebrew')) taskFns.push(() => verifyHomebrew(apps, findings));
+    if (!selectedDistros) {
+        taskFns.push(async () => {
+            const npmApps = apps.filter((a) => a.targets.npm);
+            await mapConcurrent(npmApps, 8, async (app) => {
+                const pkg = app.targets.npm!;
+                const res = await fetchWithRetry(`https://registry.npmjs.org/${pkg}`);
+                if (!res.ok) {
+                    findings.push({
+                        severity: 'error',
+                        distro: 'npm',
+                        appId: app.id,
+                        appName: app.name,
+                        file: app.file,
+                        target: pkg,
+                        reason: `npm package '${pkg}' lookup failed with HTTP ${res.status}`,
+                    });
+                }
+            });
+
+            const scriptApps = apps.filter((a) => a.targets.script);
+            await mapConcurrent(scriptApps, 4, async (app) => {
+                const raw = app.targets.script!;
+                const urlMatch = raw.match(/https:\/\/\S+/);
+                if (!urlMatch) {
+                    findings.push({
+                        severity: 'error',
+                        distro: 'script',
+                        appId: app.id,
+                        appName: app.name,
+                        file: app.file,
+                        target: raw,
+                        reason: 'Script target missing https:// URL',
+                    });
+                    return;
+                }
+                const res = await fetchWithRetry(urlMatch[0]);
+                if (!res.ok) {
+                    findings.push({
+                        severity: 'error',
+                        distro: 'script',
+                        appId: app.id,
+                        appName: app.name,
+                        file: app.file,
+                        target: raw,
+                        reason: `Installer URL returned HTTP ${res.status}`,
+                    });
+                    return;
+                }
+                const body = await res.text();
+                if (!body.trimStart().startsWith('#!')) {
+                    findings.push({
+                        severity: 'warning',
+                        distro: 'script',
+                        appId: app.id,
+                        appName: app.name,
+                        file: app.file,
+                        target: raw,
+                        reason: 'Installer URL response does not start with a shebang (#!)',
+                    });
+                }
+            });
+        });
+    }
 
     await mapConcurrent(taskFns, 3, (fn) => fn());
 

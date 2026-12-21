@@ -149,7 +149,7 @@
       "flatpak": "org.wezfurlong.wezterm",
       "homebrew": "--cask wezterm"
     },
-    "unavailableReason": "Not in official repos. Use [Flatpak](https://flathub.org/en/apps/org.wezfurlong.wezterm) or follow instructions at [wezfurlong.org/wezterm/install](https://wezfurlong.org/wezterm/install/linux.html).",
+    "unavailableReason": "Not in official repos. Use [Flatpak](https://flathub.org/en/apps/org.wezfurlong.wezterm) or follow instructions at [wezterm.org/install](https://wezterm.org/install/linux.html).",
     "icon": {
       "type": "iconify",
       "set": "simple-icons",

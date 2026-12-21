@@ -20,7 +20,7 @@
       "color": "#00ADEE"
     },
     "unavailableReasons": {
-      "debian": "Enable `contrib` in `/etc/apt/sources.list`, run `sudo apt update`, then `sudo apt install -y steam-installer`.",
+      "debian": "Enable `contrib` in `/etc/apt/sources.list`, run `sudo dpkg --add-architecture i386 && sudo apt update`, then `sudo apt install -y steam-installer`.",
       "arch": "Enable `[multilib]` in `/etc/pacman.conf`, run `sudo pacman -Syu`, then `sudo pacman -S steam`."
     }
   },
@@ -80,7 +80,7 @@
       "flatpak": "org.prismlauncher.PrismLauncher",
       "homebrew": "--cask prismlauncher"
     },
-    "unavailableReason": "Only available via [AUR](https://aur.archlinux.org/packages/prismlauncher) or [Flatpak](https://flathub.org/apps/details/org.prismlauncher.PrismLauncher). see [prismlauncher.org](https://prismlauncher.org/download/) for more info.",
+    "unavailableReason": "Not in official repos on this distro. Use [Flatpak](https://flathub.org/apps/details/org.prismlauncher.PrismLauncher) or see [prismlauncher.org](https://prismlauncher.org/download/).",
     "icon": {
       "type": "url",
       "url": "https://raw.githubusercontent.com/PrismLauncher/PrismLauncher/develop/program_info/org.prismlauncher.PrismLauncher.logo.svg"
@@ -178,8 +178,8 @@
     "description": "Map gamepad buttons to keyboard/mouse actions",
     "category": "Gaming",
     "targets": {
-      "ubuntu": "antimicrox",
-      "debian": "antimicrox",
+      "ubuntu": "antimicro",
+      "debian": "antimicro",
       "arch": "antimicrox",
       "fedora": "antimicrox",
       "opensuse": "antimicrox",

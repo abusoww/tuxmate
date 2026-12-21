@@ -83,5 +83,20 @@ describe('Distro-Aware Tooltips', () => {
 
         const konqueror = apps.find(a => a.id === 'konqueror')!;
         expect(konqueror.unavailableReason).not.toContain('/lt/');
+        expect(buildUnavailableTooltip(konqueror, 'flatpak')).not.toMatch(/native package manager/i);
+        expect(buildUnavailableTooltip(konqueror, 'homebrew')).not.toMatch(/native package manager/i);
+
+        const chrome = apps.find(a => a.id === 'chrome')!;
+        expect(buildUnavailableTooltip(chrome, 'snap')).not.toMatch(/official linux repositories/i);
+
+        const deno = apps.find(a => a.id === 'deno')!;
+        expect(buildUnavailableTooltip(deno, 'flatpak')).not.toMatch(/other distros/i);
+
+        // macOS-only Homebrew casks must not be recommended as Linux "Works via: Homebrew" alternatives
+        const helium = apps.find(a => a.id === 'helium')!;
+        expect(buildUnavailableTooltip(helium, 'ubuntu')).not.toContain('Works via: **Homebrew**');
+
+        const steamOnDebian = buildUnavailableTooltip(apps.find(a => a.id === 'steam')!, 'debian');
+        expect(steamOnDebian).toContain('dpkg --add-architecture i386');
     });
 });

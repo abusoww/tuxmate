@@ -131,12 +131,23 @@ class IconSecurityError extends Error {
 }
 
 const UNSAFE_SVG_PATTERNS: Array<{ re: RegExp; label: string }> = [
-    { re: /<script[\s>]/i, label: '<script> tag' },
+    { re: /<(?:[a-z0-9_.-]+:)?script(?:[\s/>]|$)/i, label: '<script> tag' },
+    { re: /<(?:[a-z0-9_.-]+:)?(?:foreignObject|iframe|embed|object)(?:[\s/>]|$)/i, label: 'embedded active content element' },
+    { re: /<!ENTITY\b/i, label: 'XML ENTITY declaration' },
     { re: /\bon[a-z]+\s*=/i, label: 'inline event handler attribute' },
-    { re: /javascript\s*:/i, label: 'javascript: URI' },
-    { re: /<(?:foreignObject|iframe|embed|object)[\s>]/i, label: 'embedded active content element' },
-    { re: /<(?:use|image)\b[^>]*(?:href|xlink:href)\s*=\s*["']https?:/i, label: 'external SVG resource reference' },
+    { re: /@import\b/i, label: 'CSS @import directive' },
+    { re: /url\(\s*["']?\s*(?:https?:|\/\/|javascript:|vbscript:|data:(?:text\/html|image\/svg\+xml))/i, label: 'external or active CSS url()' },
+    { re: /(?:href|xlink:href)\s*=\s*["']\s*(?:https?:|\/\/|javascript:|vbscript:|data:(?:text\/html|image\/svg\+xml))/i, label: 'external or active SVG href' },
 ];
+
+function decodeHtmlEntities(input: string): string {
+    return input
+        .replace(/&#x([0-9a-f]+);?/gi, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
+        .replace(/&#([0-9]+);?/g, (_, dec) => String.fromCodePoint(parseInt(dec, 10)))
+        .replace(/&colon;/gi, ':')
+        .replace(/&tab;/gi, '\t')
+        .replace(/&newline;/gi, '\n');
+}
 
 function detectExtension(contentType: string, buf: Buffer): string | null {
     const ct = contentType.toLowerCase();
@@ -159,7 +170,11 @@ function detectExtension(contentType: string, buf: Buffer): string | null {
     if (buf.length >= 12 && buf.subarray(0, 4).toString('ascii') === 'RIFF' && buf.subarray(8, 12).toString('ascii') === 'WEBP') {
         return 'webp';
     }
-    if (buf.length >= 12 && buf.subarray(4, 8).toString('ascii') === 'ftyp') {
+    if (
+        buf.length >= 12 &&
+        buf.subarray(4, 8).toString('ascii') === 'ftyp' &&
+        ['avif', 'avis', 'mif1'].includes(buf.subarray(8, 12).toString('ascii'))
+    ) {
         return 'avif';
     }
     if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
@@ -173,9 +188,16 @@ function detectExtension(contentType: string, buf: Buffer): string | null {
 }
 
 function validateSvgSecurity(svgText: string, url: string): void {
-    for (const { re, label } of UNSAFE_SVG_PATTERNS) {
-        if (re.test(svgText)) {
-            throw new IconSecurityError(`Rejected SVG from ${url}: contains ${label}`);
+    const decoded = decodeHtmlEntities(svgText);
+    const compactSchemes = decoded.replace(/[\u0000-\u0020]+/g, '');
+    if (/(?:javascript|vbscript):|data:(?:text\/html|image\/svg\+xml)/i.test(compactSchemes)) {
+        throw new IconSecurityError(`Rejected SVG from ${url}: contains active script/data URI`);
+    }
+    for (const candidate of [svgText, decoded]) {
+        for (const { re, label } of UNSAFE_SVG_PATTERNS) {
+            if (re.test(candidate)) {
+                throw new IconSecurityError(`Rejected SVG from ${url}: contains ${label}`);
+            }
         }
     }
 }
@@ -269,7 +291,7 @@ async function main() {
         } else {
             const targetFile = path.join(DISTROS_ICONS_DIR, `${distroId}.svg`);
             const sourceKey = `distro:${distroId}`;
-            const urlUnchanged = prevUrlSources[sourceKey] === def.url || !(sourceKey in prevUrlSources);
+            const urlUnchanged = prevUrlSources[sourceKey] === def.url;
             if (!forceDownload && urlUnchanged && fs.existsSync(targetFile) && fs.statSync(targetFile).size > 0) {
                 manifest.distros[distroId] = `/icons/distros/${distroId}.svg`;
                 manifest.urlSources[sourceKey] = def.url;
@@ -316,7 +338,7 @@ async function main() {
         await Promise.all(
             chunk.map(async (app) => {
                 const def = app.icon as UrlIconDef;
-                const urlUnchanged = prevUrlSources[app.id] === def.url || !(app.id in prevUrlSources);
+                const urlUnchanged = prevUrlSources[app.id] === def.url;
                 if (!forceDownload && urlUnchanged) {
                     const existing = findExistingAppIcon(app.id);
                     if (existing) {

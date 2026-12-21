@@ -202,7 +202,7 @@
     "description": "Research reference manager and citation tool",
     "category": "Office",
     "targets": {
-      "arch": "zotero-bin",
+      "arch": "zotero",
       "nix": "zotero",
       "flatpak": "org.zotero.Zotero",
       "snap": "zotero-snap",

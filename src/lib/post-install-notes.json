@@ -10,7 +10,7 @@
       "note": "Virt Manager: sudo systemctl enable --now libvirtd && sudo usermod -aG libvirt \"$USER\" (re-login to take effect)"
     },
     "tailscale": {
-      "distros": ["ubuntu", "debian", "arch", "fedora", "opensuse"],
+      "distros": ["arch", "fedora", "opensuse"],
       "note": "Tailscale: sudo systemctl enable --now tailscaled && sudo tailscale up"
     },
     "syncthing": {

@@ -18,18 +18,20 @@ async function fetchWithRetry(url, options = {}, retries = MAX_RETRIES) {
     try {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-        const response = await fetch(url, {
-            ...options,
-            headers: {
-                'User-Agent': 'TuxMate-FlatpakSync/2.0 (+https://github.com/abusoww/tuxmate)',
-                ...(options.headers || {}),
-            },
-            signal: controller.signal,
-        });
-        clearTimeout(timer);
-
-        if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`);
-        return await response.json();
+        try {
+            const response = await fetch(url, {
+                ...options,
+                headers: {
+                    'User-Agent': 'TuxMate-FlatpakSync/2.0 (+https://github.com/abusoww/tuxmate)',
+                    ...(options.headers || {}),
+                },
+                signal: controller.signal,
+            });
+            if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`);
+            return await response.json();
+        } finally {
+            clearTimeout(timer);
+        }
     } catch (error) {
         if (retries > 0) {
             const delay = 1000 * (MAX_RETRIES - retries + 1);
@@ -54,8 +56,11 @@ async function fetchPage(page) {
 
 async function main() {
     const firstPage = await fetchPage(1);
+    if (firstPage.totalPages > 50) {
+        throw new Error(`Flathub returned ${firstPage.totalPages} pages (> 50 safety cap); raise pagination limit.`);
+    }
     const allApps = new Set(firstPage.ids);
-    const totalPages = Math.min(firstPage.totalPages, 50);
+    const totalPages = firstPage.totalPages;
 
     if (totalPages > 1) {
         const pages = Array.from({ length: totalPages - 1 }, (_, i) => i + 2);

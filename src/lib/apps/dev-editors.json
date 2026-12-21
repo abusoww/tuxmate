@@ -122,10 +122,12 @@
       "arch": "clion",
       "flatpak": "com.jetbrains.CLion",
       "homebrew": "--cask clion",
-      "snap": "clion --classic",
-      "nix": "clion"
+      "snap": "clion --classic"
     },
     "unavailableReason": "Not in official repos, download from [JetBrains](https://www.jetbrains.com/clion/download/?section=linux) or use [Flatpak](https://flathub.org/en/apps/com.jetbrains.CLion) / [Snap](https://snapcraft.io/clion).",
+    "unavailableReasons": {
+      "nix": "Marked insecure in nixos-unstable due to upstream CVEs (NixOS/nixpkgs#590447)."
+    },
     "icon": {
       "type": "iconify",
       "set": "logos",
