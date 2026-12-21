@@ -56,11 +56,11 @@ export function Tooltip({ tooltip, onMouseEnter, onMouseLeave, setRef }: Tooltip
             }
             if (part.startsWith('[') && part.includes('](') && part.endsWith(')')) {
                 const match = part.match(/^\[([^\]]+)\]\((.+)\)$/);
-                if (match) {
+                if (match && /^https?:\/\//i.test(match[2].trim())) {
                     return (
                         <a
                             key={i}
-                            href={match[2]}
+                            href={match[2].trim()}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="text-[var(--link-text)] underline underline-offset-2 hover:text-[var(--text-primary)] transition-colors"

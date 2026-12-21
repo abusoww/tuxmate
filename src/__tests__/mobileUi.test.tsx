@@ -331,4 +331,26 @@ describe('mobile UI components', () => {
         expect(href).toContain('title=Add+Distrobox');
         expect(href).toContain('app_name=Distrobox');
     });
+
+    it('never renders non-http(s) markdown links as clickable anchors in MobileUnavailableSheet', () => {
+        const unsafeApp = {
+            ...apps[0],
+            id: 'mock-unsafe',
+            name: 'Unsafe Mock',
+            targets: {},
+            unavailableReason: 'Visit [evil](javascript:alert(1)) or [safe](https://example.com).',
+        };
+        render(
+            <MobileUnavailableSheet
+                app={unsafeApp}
+                onClose={vi.fn()}
+                selectedDistro="ubuntu"
+                useFlatpakFallback={false}
+                onEnableFlatpakAndSelect={vi.fn()}
+            />
+        );
+
+        const anchors = Array.from(document.querySelectorAll('dialog a'));
+        expect(anchors.map(a => a.getAttribute('href'))).toEqual(['https://example.com']);
+    });
 });

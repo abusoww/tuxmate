@@ -9,6 +9,7 @@ on:
       - main
     paths:
       - 'src/lib/apps/**'
+      - 'src/lib/data.ts'
       - 'src/lib/aur-packages.json'
       - 'src/lib/fedora-rpmfusion.json'
       - 'src/lib/chimera-user.json'
@@ -17,6 +18,7 @@ on:
       - 'src/lib/verified-flatpaks.json'
       - 'src/lib/verified-snaps.json'
       - 'scripts/verify-packages.mts'
+      - '.github/workflows/verify-packages.yml'
 
 permissions:
   contents: read
@@ -27,7 +29,7 @@ concurrency:
 
 jobs:
   verify-packages:
-    name: Verify 9 Package Ecosystems
+    name: Verify 11 Package Ecosystems
     runs-on: ubuntu-latest
     timeout-minutes: 15
 

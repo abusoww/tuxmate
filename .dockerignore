@@ -30,12 +30,15 @@ build
 *~
 .DS_Store
 
-# Documentation
+# Documentation & local workspace metadata
 README.md
 CONTRIBUTING.md
 CODE_OF_CONDUCT.md
 LICENSE
-AGENT.md
+AGENTS.md
+.agents
+.github
+notes
 
 # Screenshots and media
 src/screenshots

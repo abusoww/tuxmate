@@ -138,4 +138,25 @@ describe('Security & Catalog Integrity Invariants', () => {
             }
         }
     });
+
+    it('restricts all markdown links in catalog descriptions, notes, and unavailable reasons to http(s)', () => {
+        const mdLinkRe = /\[([^\]]+)\]\(([^)]+)\)/g;
+        for (const app of apps) {
+            const fields = [
+                app.description,
+                app.note,
+                app.unavailableReason,
+                ...Object.values(app.unavailableReasons ?? {}),
+            ].filter((v): v is string => typeof v === 'string');
+
+            for (const text of fields) {
+                for (const match of text.matchAll(mdLinkRe)) {
+                    expect(
+                        /^https?:\/\//i.test(match[2].trim()),
+                        `${app.id} has non-http(s) markdown link: ${match[0]}`
+                    ).toBe(true);
+                }
+            }
+        }
+    });
 });

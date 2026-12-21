@@ -15,6 +15,7 @@ FROM nginxinc/nginx-unprivileged:alpine AS runner
 
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=builder --chown=101:101 /app/out /usr/share/nginx/html
+RUN nginx -t
 
 EXPOSE 8080
 
