@@ -58,7 +58,7 @@ export function generateInstallScript(options: GenerateOptions): string {
     const uScript = generateUniversalScript(
         selectedAppIds,
         distroId,
-        packages.length === 0 && flatpakFallbackPkgs.length === 0
+        packages.length === 0
     );
     const universalCount =
         getUniversalPackages(selectedAppIds, 'npm', distroId).length +
@@ -70,12 +70,7 @@ export function generateInstallScript(options: GenerateOptions): string {
     }
 
     if (distroId === 'nix') {
-        if (packages.length === 0) {
-            return `# NixOS Note: Universal installers must be run in a shell outside configuration.nix:\n#\n${uScript.split('\n').map(l => `# ${l}`).join('\n')}\n`;
-        }
-        const nixCfg = generateNixConfig(packages);
-        if (!uScript) return nixCfg;
-        return `${nixCfg}\n\n/*\nUniversal packages (run manually outside configuration.nix):\n${uScript}*/\n`;
+        return generateNixConfig(packages);
     }
 
     const fpScript = generateFlatpakFallbackScript(flatpakFallbackPkgs, distroId, packages.length === 0);
@@ -151,7 +146,7 @@ export function generateCommandline(options: GenerateOptions): string {
 
     const npmTargetStr = npmPkgs.map(p => p.pkg).join(' ');
     const extrasStr = npmPkgs.length > 0
-        ? `([ -w "$(npm prefix -g 2>/dev/null)" ] && npm install -g ${npmTargetStr} || npm install -g --prefix "$HOME/.local" ${npmTargetStr})`
+        ? `(if [ -w "$(npm prefix -g 2>/dev/null)" ]; then npm install -g ${npmTargetStr}; else npm install -g --prefix "$HOME/.local" ${npmTargetStr}; fi)`
         : '';
 
     const appendPart = (base: string, part: string) => {
@@ -165,14 +160,7 @@ export function generateCommandline(options: GenerateOptions): string {
     }
 
     if (distroId === 'nix') {
-        let combined = generateNixSnippet(packages, '  ');
-        if (extrasStr) {
-            combined += `${combined ? '\n\n' : ''}# Global npm packages:\n# ${extrasStr}`;
-        }
-        if (scriptPkgs.length > 0) {
-            combined += `${combined ? '\n\n' : ''}# Custom install scripts:\n# ${scriptPkgs.map(p => p.pkg).join('\n# ')}`;
-        }
-        return combined;
+        return generateNixSnippet(packages, '  ');
     }
 
     let baseCmd = '';
@@ -182,13 +170,14 @@ export function generateCommandline(options: GenerateOptions): string {
         switch (distroId) {
             case 'arch': {
                 const hasAur = pkgNames.some(p => isAurPackage(p));
+                const helperFlags = helper === 'paru' ? '--needed --noconfirm --skipreview' : '--needed --noconfirm';
                 if (!hasAur) {
                     baseCmd = `sudo pacman -Syu --needed --noconfirm ${pkgNames.join(' ')}`;
                 } else if (!hasAurHelperInstalled) {
                     const bootstrap = `sudo pacman -Syu --needed --noconfirm git base-devel && tmp=$(mktemp -d) && git clone https://aur.archlinux.org/${helper}-bin.git "$tmp/${helper}-bin" && (cd "$tmp/${helper}-bin" && makepkg -si --noconfirm) && rm -rf "$tmp"`;
-                    baseCmd = `${bootstrap} && ${helper} -S --needed --noconfirm ${pkgNames.join(' ')}`;
+                    baseCmd = `${bootstrap} && ${helper} -S ${helperFlags} ${pkgNames.join(' ')}`;
                 } else {
-                    baseCmd = `${helper} -Syu --needed --noconfirm ${pkgNames.join(' ')}`;
+                    baseCmd = `${helper} -Syu ${helperFlags} ${pkgNames.join(' ')}`;
                 }
                 break;
             }
@@ -210,9 +199,14 @@ export function generateCommandline(options: GenerateOptions): string {
                 break;
             }
             case 'snap': {
-                baseCmd = pkgNames.length === 1
+                const needsClassicLink = pkgNames.some(p => /(?:^|\s)--classic(?:\s|$)/.test(p));
+                const classicPrefix = needsClassicLink
+                    ? '([ -e /snap ] || [ ! -d /var/lib/snapd/snap ] || sudo ln -sfn /var/lib/snapd/snap /snap) && '
+                    : '';
+                const installCmd = pkgNames.length === 1
                     ? `${distro.installPrefix ?? 'sudo snap install'} ${pkgNames[0]}`
                     : pkgNames.map(p => `sudo snap install ${p}`).join(' && ');
+                baseCmd = `${classicPrefix}${installCmd}`;
                 break;
             }
             case 'homebrew': {

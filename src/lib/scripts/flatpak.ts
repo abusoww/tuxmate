@@ -2,7 +2,7 @@ import { FLATHUB_REPO_URL, generateAsciiHeader, generateSharedUtils, escapeShell
 
 export function generateFlatpakScript(packages: PackageInfo[], totalCount = packages.length): string {
     return generateAsciiHeader('Flatpak', totalCount) + generateSharedUtils('flatpak', totalCount) + `
-is_installed() { flatpak list --app --columns=application 2>/dev/null | grep -Fxq "$1"; }
+is_installed() { flatpak info "$1" &>/dev/null; }
 
 install_pkg() {
     local name=$1 appid=$2
@@ -39,7 +39,7 @@ command -v flatpak &>/dev/null || {
     exit 1
 }
 
-if ! flatpak remotes --user --columns=name 2>/dev/null | grep -Fxq flathub; then
+if ! flatpak remotes --user --columns=name 2>/dev/null | grep -Fx flathub >/dev/null; then
     info "Adding Flathub user repository..."
     if with_retry flatpak remote-add --user --if-not-exists flathub "${FLATHUB_REPO_URL}"; then
         success "Flathub added"

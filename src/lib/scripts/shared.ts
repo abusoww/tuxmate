@@ -67,13 +67,56 @@ export function getNativeFlatpakInstallCmd(distroId: DistroId, syncSystem = true
             return 'sudo zypper install -y flatpak';
         case 'void':
             return syncSystem
-                ? 'sudo xbps-install -Sy flatpak'
+                ? 'sudo xbps-install -Sy -u xbps && sudo xbps-install -Syu && sudo xbps-install -y flatpak'
                 : 'sudo xbps-install -y flatpak';
         case 'chimera':
             return 'doas apk add flatpak';
         default:
             return 'sudo apt-get install -y flatpak';
     }
+}
+
+export function generateChimeraPrivHelpers(): string {
+    return `ELEVATE="\${ELEVATE:-}"
+DOAS_PERSIST="\${DOAS_PERSIST:-1}"
+
+init_chimera_priv() {
+    [ -n "$ELEVATE" ] && return 0
+    if command -v doas >/dev/null 2>&1; then
+        ELEVATE="doas"
+        info "Authenticating with doas..."
+        if [ -r /dev/tty ]; then
+            doas true </dev/tty >&3 2>&3 || { error "doas authentication failed"; exit 1; }
+        else
+            doas true >&3 2>&3 || { error "doas authentication failed"; exit 1; }
+        fi
+        if doas -n true 2>/dev/null; then
+            DOAS_PERSIST=1
+            PRIV_ELEVATE="doas"
+            # Close FD 3 in keepalive subshell so pipelines/SSH never block on exit
+            (
+                while true; do
+                    doas -n true 2>/dev/null || exit 0
+                    sleep 60 &
+                    wait $! || exit 0
+                    kill -0 "$$" 2>/dev/null || exit 0
+                done
+            ) >/dev/null 2>&1 3>&- &
+            SUDO_KEEPALIVE_PID=$!
+        else
+            DOAS_PERSIST=0
+            warn "doas persist is not enabled in /etc/doas.conf; running apk in foreground."
+        fi
+    elif command -v sudo >/dev/null 2>&1; then
+        ELEVATE="sudo"
+        DOAS_PERSIST=1
+        start_sudo_keepalive
+    else
+        error "Neither doas nor sudo found"
+        exit 1
+    fi
+}
+`;
 }
 
 export function generateFlatpakFallbackScript(
@@ -83,41 +126,55 @@ export function generateFlatpakFallbackScript(
 ): string {
     if (packages.length === 0) return '';
 
+    const opensuseHelper =
+        distroId === 'opensuse'
+            ? `opensuse_install_flatpak() {
+    ${needsSudoAuth ? 'if [ -f /run/zypp.pid ]; then wait_for_lock /run/zypp.pid; elif [ -f /var/run/zypp.pid ]; then wait_for_lock /var/run/zypp.pid; fi\n    ' : ''}local rc=0
+    sudo zypper --non-interactive install --auto-agree-with-licenses flatpak </dev/null || rc=$?
+    case "$rc" in
+        0|102|103) return 0 ;;
+        106) rpm -q --whatprovides flatpak &>/dev/null ;;
+        *) return "$rc" ;;
+    esac
+}
+`
+            : '';
+
+    const chimeraHelper = distroId === 'chimera' && needsSudoAuth ? generateChimeraPrivHelpers() : '';
+
     const installFlatpakCondition =
         distroId === 'ubuntu' || distroId === 'debian'
-            ? 'with_retry sudo env DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get -o DPkg::Lock::Timeout=60 update -qq </dev/null && with_retry sudo env DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get -o DPkg::Lock::Timeout=60 install -y flatpak </dev/null'
+            ? 'with_retry sudo env DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get -o DPkg::Lock::Timeout=60 update -qq </dev/null && with_retry sudo env DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get -o DPkg::Lock::Timeout=60 -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold" install -y flatpak </dev/null'
             : distroId === 'arch'
                 ? (needsSudoAuth
-                    ? 'wait_for_lock /var/lib/pacman/db.lck && with_retry sudo pacman -Syu --needed --noconfirm flatpak'
-                    : 'with_retry sudo pacman -S --needed --noconfirm flatpak')
+                    ? 'wait_for_lock /var/lib/pacman/db.lck && with_retry sudo pacman -Syu --needed --noconfirm flatpak </dev/null'
+                    : 'with_retry sudo pacman -S --needed --noconfirm flatpak </dev/null')
                 : distroId === 'fedora'
-                    ? 'with_retry sudo dnf install -y flatpak'
+                    ? 'with_retry sudo dnf install -y flatpak </dev/null'
                     : distroId === 'void'
                         ? (needsSudoAuth
-                            ? 'with_retry sudo xbps-install -Sy flatpak </dev/null'
+                            ? 'with_retry sudo xbps-install -Sy -u xbps </dev/null && with_retry sudo xbps-install -Syu </dev/null && with_retry sudo xbps-install -y flatpak </dev/null'
                             : 'with_retry sudo xbps-install -y flatpak </dev/null')
                         : distroId === 'chimera'
-                            ? 'with_retry "$CHIMERA_ELEVATE" apk add flatpak </dev/null'
-                            : 'with_retry sudo zypper --non-interactive install flatpak';
+                            ? '(if [ "${DOAS_PERSIST:-1}" -eq 0 ] && [ "${ELEVATE:-doas}" = "doas" ]; then if [ -r /dev/tty ]; then with_retry "${ELEVATE:-doas}" apk add flatpak </dev/tty >&3 2>&3; else with_retry "${ELEVATE:-doas}" apk add flatpak >&3 2>&3; fi; else with_retry "${ELEVATE:-doas}" apk add flatpak </dev/null; fi)'
+                            : 'with_retry opensuse_install_flatpak';
 
     const ensureSudoLine = needsSudoAuth
         ? (distroId === 'chimera'
-            ? '    [ "$EUID" -eq 0 ] && { error "Do not run as root."; exit 1; }\n    if command -v doas >/dev/null 2>&1; then CHIMERA_ELEVATE="doas"; doas true </dev/tty >&3 2>&3 || { error "doas authentication failed"; exit 1; }; elif command -v sudo >/dev/null 2>&1; then CHIMERA_ELEVATE="sudo"; start_sudo_keepalive; else error "Neither doas nor sudo found"; exit 1; fi\n'
+            ? '    [ "$EUID" -eq 0 ] && { error "Do not run as root."; exit 1; }\n    init_chimera_priv\n'
             : '    [ "$EUID" -eq 0 ] && { error "Do not run as root."; exit 1; }\n    start_sudo_keepalive\n')
-        : (distroId === 'chimera'
-            ? '    CHIMERA_ELEVATE="${ELEVATE:-doas}"\n'
-            : '');
+        : '';
 
     const installCalls = packages
         .map(({ app, pkg }) => `install_flatpak_fallback "${escapeShellString(app.name)}" "${escapeShellString(pkg)}"`)
         .join('\n');
 
     return `# Flatpak fallback packages
-install_flatpak_fallback() {
+${chimeraHelper}${opensuseHelper}install_flatpak_fallback() {
     local name=$1 appid=$2
     CURRENT=$((CURRENT + 1))
 
-    if flatpak list --app --columns=application 2>/dev/null | grep -Fxq "$appid"; then
+    if flatpak info "$appid" &>/dev/null; then
         skip "$name"
         SKIPPED+=("$name")
         return 0
@@ -149,7 +206,7 @@ ${ensureSudoLine}    info "Installing Flatpak for fallback apps..."
     fi
 fi
 
-if ! flatpak remotes --user --columns=name 2>/dev/null | grep -Fxq flathub; then
+if ! flatpak remotes --user --columns=name 2>/dev/null | grep -Fx flathub >/dev/null; then
     info "Adding Flathub user repository..."
     if with_retry flatpak remote-add --user --if-not-exists flathub "${FLATHUB_REPO_URL}"; then
         success "Flathub added"
@@ -212,7 +269,7 @@ fi`
 
         blocks.push(
 `if ! command -v npm >/dev/null 2>&1; then
-    for node_dir in "$HOME/.volta/bin" "$HOME/.fnm/current/bin" "$HOME/.local/share/fnm/current/bin" "$HOME/.asdf/shims" "$HOME/.mise/shims"; do
+    for node_dir in "$HOME/.volta/bin" "$HOME/.local/share/fnm/aliases/default/bin" "$HOME/.fnm/aliases/default/bin" "$HOME/.asdf/shims" "$HOME/.mise/shims" "/snap/bin" "/home/linuxbrew/.linuxbrew/bin" "$HOME/.linuxbrew/bin"; do
         if [ -x "$node_dir/npm" ]; then
             export PATH="$PATH:$node_dir"
             break
@@ -288,7 +345,9 @@ export function generateAsciiHeader(distroName: string, pkgCount: number): strin
 set -euo pipefail
 
 export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:$HOME/.local/bin"
-export LC_ALL=C
+unset LC_ALL
+export LANG="\${LANG:-C.UTF-8}"
+export LC_MESSAGES=C
 umask 022
 
 `;
@@ -338,14 +397,21 @@ SUCCEEDED=()
 SKIPPED=()
 CLEANUP_PATHS=()
 SUDO_KEEPALIVE_PID=""
+PRIV_ELEVATE=""
 ACTIVE_BG_PID=""
 CANCELLED=0
 START_TIME=$(date +%s)
 
 start_sudo_keepalive() {
     [ -n "$SUDO_KEEPALIVE_PID" ] && return 0
+    command -v sudo >/dev/null 2>&1 || { error "sudo not found. Install sudo first."; exit 1; }
     info "Caching sudo credentials..."
-    sudo -v || exit 1
+    if [ -r /dev/tty ]; then
+        sudo -v </dev/tty >&3 2>&3 || { error "sudo authentication failed"; exit 1; }
+    else
+        sudo -v >&3 2>&3 || { error "sudo authentication failed"; exit 1; }
+    fi
+    PRIV_ELEVATE="sudo"
     # Close FD 3 in keepalive subshell so pipelines/SSH never block on exit
     (
         while true; do
@@ -360,6 +426,11 @@ start_sudo_keepalive() {
 
 cleanup() {
     if [ -n "$ACTIVE_BG_PID" ] && kill -0 "$ACTIVE_BG_PID" 2>/dev/null; then
+        if [ "$PRIV_ELEVATE" = "sudo" ]; then
+            sudo -n pkill -TERM -P "$ACTIVE_BG_PID" 2>/dev/null || true
+        elif [ "$PRIV_ELEVATE" = "doas" ]; then
+            doas -n pkill -TERM -P "$ACTIVE_BG_PID" 2>/dev/null || true
+        fi
         pkill -TERM -P "$ACTIVE_BG_PID" 2>/dev/null || true
         kill -TERM "$ACTIVE_BG_PID" 2>/dev/null || true
         wait "$ACTIVE_BG_PID" 2>/dev/null || true
@@ -454,8 +525,8 @@ wait_for_lock() {
         if [[ "$file" == *.pid ]]; then
             if [ -f "$file" ]; then
                 local lock_pid
-                lock_pid=$(cat "$file" 2>/dev/null || true)
-                if [ -n "$lock_pid" ] && kill -0 "$lock_pid" 2>/dev/null; then
+                lock_pid=$(tr -d '[:space:]' < "$file" 2>/dev/null || true)
+                if [[ "$lock_pid" =~ ^[0-9]+$ ]] && { [ -d "/proc/$lock_pid" ] || kill -0 "$lock_pid" 2>/dev/null || { [ "$PRIV_ELEVATE" = "sudo" ] && sudo -n kill -0 "$lock_pid" 2>/dev/null; }; }; then
                     locked=1
                 fi
             fi

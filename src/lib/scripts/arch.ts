@@ -20,7 +20,13 @@ install_pkg() {
 
     local start=$(date +%s)
 
-    with_retry $cmd -S --needed --noconfirm "$pkg" &
+${aurPackages.length > 0 ? `    if [ "$cmd" = "paru" ]; then
+        with_retry paru -S --needed --noconfirm --skipreview "$pkg" </dev/null &
+    elif [ "$cmd" = "yay" ]; then
+        with_retry yay -S --needed --noconfirm --answerdiff=None --answerclean=None --answeredit=None "$pkg" </dev/null &
+    else
+        with_retry $cmd -S --needed --noconfirm "$pkg" </dev/null &
+    fi` : `    with_retry $cmd -S --needed --noconfirm "$pkg" </dev/null &`}
     local pid=$!
 
     if animate_progress "$name" $pid; then
@@ -44,7 +50,7 @@ start_sudo_keepalive
 wait_for_lock /var/lib/pacman/db.lck
 
 info "Syncing databases and upgrading system..."
-with_retry sudo pacman -Syu --noconfirm &
+with_retry sudo pacman -Syu --noconfirm </dev/null &
 if animate_progress "Upgrading..." $!; then
     printf "\\r\\033[K" >&3
     success "System up to date"
@@ -68,7 +74,7 @@ fi
 
 if ! command -v "$AUR_HELPER" &>/dev/null; then
     warn "$AUR_HELPER not found, installing \${AUR_HELPER}-bin for AUR packages..."
-    if ! with_retry sudo pacman -S --needed --noconfirm git base-devel; then
+    if ! with_retry sudo pacman -S --needed --noconfirm git base-devel </dev/null; then
         error "Failed to install git/base-devel for $AUR_HELPER (see $LOG)"
         exit 1
     fi
@@ -78,7 +84,7 @@ if ! command -v "$AUR_HELPER" &>/dev/null; then
         error "Failed to clone \${AUR_HELPER}-bin from AUR (see $LOG)"
         exit 1
     fi
-    if ! (cd "$tmp/\${AUR_HELPER}-bin" && makepkg -si --noconfirm); then
+    if ! (cd "$tmp/\${AUR_HELPER}-bin" && makepkg -si --noconfirm </dev/null); then
         error "Failed to build/install \${AUR_HELPER}-bin (see $LOG)"
         exit 1
     fi

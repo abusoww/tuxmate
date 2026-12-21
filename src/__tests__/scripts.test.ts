@@ -112,19 +112,20 @@ describe('Script Generators & Command Engine', () => {
     describe('Ubuntu & Debian Generators', () => {
         const pkg: PackageInfo = { app: mockAppOfficial, pkg: 'mock-pkg' };
 
-        it('passes DEBIAN_FRONTEND through sudo, detaches stdin, and enables universe/multiverse on Ubuntu', () => {
+        it('passes DEBIAN_FRONTEND through sudo, detaches stdin, preserves conffiles, and enables universe/multiverse on Ubuntu', () => {
             const script = generateUbuntuScript([pkg]);
             assertValidBashSyntax(script);
-            expect(script).toContain('sudo env DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get -o DPkg::Lock::Timeout=60 "$@" </dev/null');
-            expect(script).toContain('sudo env DEBIAN_FRONTEND=noninteractive dpkg --configure -a </dev/null');
+            expect(script).toContain('sudo env DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get -o DPkg::Lock::Timeout=60 -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold" "$@" </dev/null');
+            expect(script).toContain('sudo env DEBIAN_FRONTEND=noninteractive dpkg --configure -a --force-confdef --force-confold </dev/null');
+            expect(script).toContain('dpkg-query -W -f=');
             expect(script).toContain('add-apt-repository -y universe');
             expect(script).toContain('add-apt-repository -y multiverse');
         });
 
-        it('passes DEBIAN_FRONTEND through sudo and detaches stdin on Debian', () => {
+        it('passes DEBIAN_FRONTEND through sudo, preserves conffiles, and detaches stdin on Debian', () => {
             const script = generateDebianScript([pkg]);
             assertValidBashSyntax(script);
-            expect(script).toContain('sudo env DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get -o DPkg::Lock::Timeout=60 "$@" </dev/null');
+            expect(script).toContain('sudo env DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get -o DPkg::Lock::Timeout=60 -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold" "$@" </dev/null');
             expect(script).toContain('install_pkg "Mock Official App" "mock-pkg"');
         });
     });
@@ -169,8 +170,9 @@ describe('Script Generators & Command Engine', () => {
 
             const flatpakScript = generateFlatpakScript([{ app: mockAppOfficial, pkg: 'org.mock.App' }]);
             assertValidBashSyntax(flatpakScript);
+            expect(flatpakScript).toContain('flatpak info "$1" &>/dev/null');
             expect(flatpakScript).toContain('flatpak install --user -y --noninteractive flathub "$appid"');
-            expect(flatpakScript).toContain('flatpak remotes --user --columns=name 2>/dev/null | grep -Fxq flathub');
+            expect(flatpakScript).toContain('flatpak remotes --user --columns=name 2>/dev/null | grep -Fx flathub >/dev/null');
             expect(flatpakScript).toContain('with_retry flatpak remote-add --user --if-not-exists flathub');
             expect(flatpakScript).not.toContain('sudo flatpak');
 
@@ -178,17 +180,19 @@ describe('Script Generators & Command Engine', () => {
             assertValidBashSyntax(snapScript);
             expect(snapScript).toContain('snap list "$snap_name" &>/dev/null');
             expect(snapScript).toContain('sudo snap wait system seed.loaded');
-            expect(snapScript).toContain('sudo ln -s /var/lib/snapd/snap /snap');
+            expect(snapScript).toContain('sudo ln -sfn /var/lib/snapd/snap /snap');
 
             const strictSnapScript = generateSnapScript([{ app: mockAppOfficial, pkg: 'firefox' }]);
             assertValidBashSyntax(strictSnapScript);
-            expect(strictSnapScript).not.toContain('sudo ln -s /var/lib/snapd/snap /snap');
+            expect(strictSnapScript).not.toContain('sudo ln -sfn /var/lib/snapd/snap /snap');
 
             const brewFormulaScript = generateHomebrewScript([pkg]);
             assertValidBashSyntax(brewFormulaScript);
             for (const prefix of ['/opt/homebrew', '/usr/local', '/home/linuxbrew/.linuxbrew']) {
                 expect(brewFormulaScript).toContain(`${prefix}/bin/brew`);
             }
+            expect(brewFormulaScript).toContain('shellenv bash');
+            expect(brewFormulaScript).toContain('brew list --formula "$pkg" &>/dev/null');
             expect(brewFormulaScript.indexOf('shellenv')).toBeLessThan(brewFormulaScript.indexOf('command -v brew'));
             expect(brewFormulaScript).not.toContain('    start_sudo_keepalive');
 
@@ -383,7 +387,7 @@ describe('Script Generators & Command Engine', () => {
                 helper: 'paru',
                 hasAurHelperInstalled: true,
             });
-            expect(aurInstalledCmd).toBe('paru -Syu --needed --noconfirm firefox brave-bin');
+            expect(aurInstalledCmd).toBe('paru -Syu --needed --noconfirm --skipreview firefox brave-bin');
             assertValidBashSyntax(aurInstalledCmd);
 
             const aurBootstrapCmd = generateCommandline({
@@ -514,6 +518,69 @@ describe('Script Generators & Command Engine', () => {
             assertValidBashSyntax(brewScript);
             expect(brewScript).not.toContain('Optional post-install setup:');
             expect(brewScript).not.toContain('systemctl');
+        });
+
+        it('preserves UTF-8 locale, non-interactive AUR flags, Void full upgrade, Chimera doas persist, and classic Snap link', () => {
+            const archAurScript = generateInstallScript({
+                distroId: 'arch',
+                selectedAppIds: new Set(['brave']),
+                helper: 'paru',
+            });
+            assertValidBashSyntax(archAurScript);
+            expect(archAurScript).toContain('unset LC_ALL');
+            expect(archAurScript).toContain('export LC_MESSAGES=C');
+            expect(archAurScript).not.toContain('export LC_ALL=C');
+            expect(archAurScript).toContain('paru -S --needed --noconfirm --skipreview "$pkg" </dev/null');
+            expect(archAurScript).toContain('yay -S --needed --noconfirm --answerdiff=None --answerclean=None --answeredit=None "$pkg" </dev/null');
+            expect(archAurScript).toContain('sudo -n pkill -TERM -P "$ACTIVE_BG_PID"');
+            expect(archAurScript).toContain('[ -d "/proc/$lock_pid" ]');
+
+            const voidOneLiner = generateCommandline({ distroId: 'void', selectedAppIds: new Set(['firefox']) });
+            expect(voidOneLiner).toBe('sudo xbps-install -Sy -u xbps && sudo xbps-install -Syu && sudo xbps-install -y firefox');
+            assertValidBashSyntax(voidOneLiner);
+
+            const voidFallbackScript = generateInstallScript({
+                distroId: 'void',
+                selectedAppIds: new Set(['parabolic']),
+                useFlatpakFallback: true,
+            });
+            assertValidBashSyntax(voidFallbackScript);
+            expect(voidFallbackScript).toContain('xbps-install -Sy -u xbps');
+            expect(voidFallbackScript).toContain('xbps-install -Syu');
+
+            const suseFallbackScript = generateInstallScript({
+                distroId: 'opensuse',
+                selectedAppIds: new Set(['parabolic']),
+                useFlatpakFallback: true,
+            });
+            assertValidBashSyntax(suseFallbackScript);
+            expect(suseFallbackScript).toContain('opensuse_install_flatpak()');
+            expect(suseFallbackScript).toContain('0|102|103) return 0 ;;');
+
+            const ollamaWithFallback = generateInstallScript({
+                distroId: 'ubuntu',
+                selectedAppIds: new Set(['parabolic', 'ollama']),
+                useFlatpakFallback: true,
+            });
+            assertValidBashSyntax(ollamaWithFallback);
+            const fallbackEnd = ollamaWithFallback.indexOf('https://ollama.com/install.sh');
+            const universalSudo = ollamaWithFallback.lastIndexOf('start_sudo_keepalive', fallbackEnd);
+            expect(universalSudo).toBeGreaterThan(ollamaWithFallback.indexOf('install_flatpak_fallback "Parabolic"'));
+
+            const codexCmd = generateCommandline({ distroId: 'ubuntu', selectedAppIds: new Set(['codex']) });
+            expect(codexCmd).toContain('if [ -w "$(npm prefix -g 2>/dev/null)" ]; then npm install -g @openai/codex; else npm install -g --prefix "$HOME/.local" @openai/codex; fi');
+            assertValidBashSyntax(codexCmd);
+
+            const classicSnapCmd = generateCommandline({ distroId: 'snap', selectedAppIds: new Set(['vscode']) });
+            expect(classicSnapCmd).toContain('sudo ln -sfn /var/lib/snapd/snap /snap');
+            expect(classicSnapCmd).toContain('sudo snap install code --classic');
+            assertValidBashSyntax(classicSnapCmd);
+
+            const chimeraScript = generateInstallScript({ distroId: 'chimera', selectedAppIds: new Set(['firefox']) });
+            assertValidBashSyntax(chimeraScript);
+            expect(chimeraScript).toContain('if doas -n true 2>/dev/null; then');
+            expect(chimeraScript).toContain('DOAS_PERSIST=0');
+            expect(chimeraScript).toContain('doas -n pkill -TERM -P "$ACTIVE_BG_PID"');
         });
     });
 });

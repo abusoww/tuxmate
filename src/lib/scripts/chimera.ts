@@ -1,5 +1,5 @@
 import { isChimeraUserPackage } from '../chimeraUser';
-import { generateAsciiHeader, generateSharedUtils, escapeShellString, type PackageInfo } from './shared';
+import { generateAsciiHeader, generateSharedUtils, generateChimeraPrivHelpers, escapeShellString, type PackageInfo } from './shared';
 
 export function generateChimeraScript(packages: PackageInfo[], totalCount = packages.length): string {
     const needsUserRepo = packages.some(({ pkg }) => isChimeraUserPackage(pkg));
@@ -7,20 +7,30 @@ export function generateChimeraScript(packages: PackageInfo[], totalCount = pack
         ? `
 if ! is_installed chimera-repo-user; then
     info "Enabling Chimera user repository..."
-    with_retry "$ELEVATE" apk add chimera-repo-user </dev/null &
-    if animate_progress "Enabling user repo..." $!; then
-        printf "\\r\\033[K" >&3
-        success "Chimera user repository enabled"
+    if [ "$DOAS_PERSIST" -eq 0 ] && [ "$ELEVATE" = "doas" ]; then
+        if { if [ -r /dev/tty ]; then with_retry "$ELEVATE" apk add chimera-repo-user </dev/tty >&3 2>&3; else with_retry "$ELEVATE" apk add chimera-repo-user >&3 2>&3; fi; }; then
+            success "Chimera user repository enabled"
+        else
+            error "Failed to enable chimera-repo-user (see $LOG)"
+            exit 1
+        fi
     else
-        printf "\\r\\033[K" >&3
-        error "Failed to enable chimera-repo-user (see $LOG)"
-        exit 1
+        with_retry "$ELEVATE" apk add chimera-repo-user </dev/null &
+        if animate_progress "Enabling user repo..." $!; then
+            printf "\\r\\033[K" >&3
+            success "Chimera user repository enabled"
+        else
+            printf "\\r\\033[K" >&3
+            error "Failed to enable chimera-repo-user (see $LOG)"
+            exit 1
+        fi
     fi
 fi
 `
         : '';
 
     return generateAsciiHeader('Chimera', totalCount) + generateSharedUtils('chimera', totalCount) + `
+${generateChimeraPrivHelpers()}
 is_installed() { apk info -e "$1" &>/dev/null; }
 
 install_pkg() {
@@ -34,6 +44,19 @@ install_pkg() {
     fi
 
     local start=$(date +%s)
+
+    if [ "$DOAS_PERSIST" -eq 0 ] && [ "$ELEVATE" = "doas" ]; then
+        info "Installing $name..."
+        if { if [ -r /dev/tty ]; then with_retry "$ELEVATE" apk add "$pkg" </dev/tty >&3 2>&3; else with_retry "$ELEVATE" apk add "$pkg" >&3 2>&3; fi; }; then
+            local elapsed=$(($(date +%s) - start))
+            success "$name" "\${elapsed}s"
+            SUCCEEDED+=("$name")
+        else
+            error "$name"
+            FAILED+=("$name")
+        fi
+        return 0
+    fi
 
     with_retry "$ELEVATE" apk add "$pkg" </dev/null &
     local pid=$!
@@ -55,26 +78,24 @@ install_pkg() {
 [ "$EUID" -eq 0 ] && { error "Do not run as root."; exit 1; }
 command -v apk &>/dev/null || { error "apk not found"; exit 1; }
 
-if command -v doas &>/dev/null; then
-    ELEVATE="doas"
-    info "Authenticating with doas..."
-    doas true </dev/tty >&3 2>&3 || { error "doas authentication failed"; exit 1; }
-elif command -v sudo &>/dev/null; then
-    ELEVATE="sudo"
-    start_sudo_keepalive
-else
-    error "Neither doas nor sudo found"
-    exit 1
-fi
+init_chimera_priv
 ${userRepoBlock}
 info "Updating package indexes..."
-with_retry "$ELEVATE" apk update </dev/null &
-if animate_progress "Updating..." $!; then
-    printf "\\r\\033[K" >&3
-    success "Indexes updated"
+if [ "$DOAS_PERSIST" -eq 0 ] && [ "$ELEVATE" = "doas" ]; then
+    if { if [ -r /dev/tty ]; then with_retry "$ELEVATE" apk update </dev/tty >&3 2>&3; else with_retry "$ELEVATE" apk update >&3 2>&3; fi; }; then
+        success "Indexes updated"
+    else
+        warn "Index update failed, continuing..."
+    fi
 else
-    printf "\\r\\033[K" >&3
-    warn "Index update failed, continuing..."
+    with_retry "$ELEVATE" apk update </dev/null &
+    if animate_progress "Updating..." $!; then
+        printf "\\r\\033[K" >&3
+        success "Indexes updated"
+    else
+        printf "\\r\\033[K" >&3
+        warn "Index update failed, continuing..."
+    fi
 fi
 
 echo >&3

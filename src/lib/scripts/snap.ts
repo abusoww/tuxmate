@@ -6,7 +6,7 @@ export function generateSnapScript(packages: PackageInfo[], totalCount = package
         ? `
 if [ ! -e /snap ] && [ -d /var/lib/snapd/snap ]; then
     info "Linking /snap for classic snaps..."
-    if ! sudo ln -s /var/lib/snapd/snap /snap; then
+    if ! sudo ln -sfn /var/lib/snapd/snap /snap; then
         error "Failed to link /snap (see $LOG)"
         exit 1
     fi

@@ -3,10 +3,10 @@ import { generateAsciiHeader, generateSharedUtils, escapeShellString, type Packa
 export function generateUbuntuScript(packages: PackageInfo[], totalCount = packages.length): string {
     return generateAsciiHeader('Ubuntu', totalCount) + generateSharedUtils('ubuntu', totalCount) + `
 apt_noninteractive() {
-    sudo env DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get -o DPkg::Lock::Timeout=60 "$@" </dev/null
+    sudo env DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get -o DPkg::Lock::Timeout=60 -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold" "$@" </dev/null
 }
 
-is_installed() { dpkg -l "$1" 2>/dev/null | grep -q "^ii"; }
+is_installed() { dpkg-query -W -f='\${Status}\\n' "$1" 2>/dev/null | grep -Fx "install ok installed" >/dev/null; }
 
 install_pkg() {
     local name=$1 pkg=$2
@@ -30,16 +30,18 @@ install_pkg() {
         SUCCEEDED+=("$name")
     else
         printf "\\r\\033[K" >&3
-        if tail -n 50 "$LOG" | grep -q "unmet dependencies"; then
+        if tail -n 50 "$LOG" | grep "unmet dependencies" >/dev/null; then
             warn "Fixing dependencies for $name..."
             if apt_noninteractive --fix-broken install -y; then
                 apt_noninteractive install -y "$pkg" &
                 if animate_progress "$name (retry)" $!; then
+                    printf "\\r\\033[K" >&3
                     local elapsed=$(($(date +%s) - start))
                     success "$name" "\${elapsed}s, deps fixed"
                     SUCCEEDED+=("$name")
                     return 0
                 fi
+                printf "\\r\\033[K" >&3
             fi
         fi
         error "$name"
@@ -53,7 +55,7 @@ install_pkg() {
 
 start_sudo_keepalive
 
-sudo env DEBIAN_FRONTEND=noninteractive dpkg --configure -a </dev/null || true
+sudo env DEBIAN_FRONTEND=noninteractive dpkg --configure -a --force-confdef --force-confold </dev/null || true
 
 if command -v add-apt-repository &>/dev/null; then
     sudo env DEBIAN_FRONTEND=noninteractive add-apt-repository -y universe </dev/null || true

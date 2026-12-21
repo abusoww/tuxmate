@@ -16,9 +16,9 @@ fi
 is_installed() {
     local type=$1 pkg=$2
     if [ "$type" = "--cask" ]; then
-        brew list --cask 2>/dev/null | grep -Fxq "$pkg"
+        brew list --cask "$pkg" &>/dev/null
     else
-        brew list --formula 2>/dev/null | grep -Fxq "$pkg"
+        brew list --formula "$pkg" &>/dev/null
     fi
 }
 
@@ -63,7 +63,7 @@ install_pkg() {
 
 for brew_bin in /opt/homebrew/bin/brew /usr/local/bin/brew /home/linuxbrew/.linuxbrew/bin/brew "$HOME/.linuxbrew/bin/brew"; do
     if [ -x "$brew_bin" ]; then
-        eval "$("$brew_bin" shellenv)"
+        eval "$("$brew_bin" shellenv bash)"
         break
     fi
 done
