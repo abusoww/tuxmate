@@ -1,5 +1,3 @@
-
-
 declare global {
     interface Window {
         umami?: {
@@ -8,13 +6,29 @@ declare global {
     }
 }
 
+const sentInSession = new Set<string>();
+
 export function track(
     eventName: string,
     eventData?: Record<string, string | number | boolean>
 ): void {
     if (typeof window !== 'undefined' && window.umami) {
-        window.umami.track(eventName, eventData);
+        if (eventData && Object.keys(eventData).length > 0) {
+            window.umami.track(eventName, eventData);
+        } else {
+            window.umami.track(eventName);
+        }
     }
+}
+
+function trackOncePerSession(
+    key: string,
+    eventName: string,
+    eventData?: Record<string, string | number | boolean>
+): void {
+    if (sentInSession.has(key)) return;
+    sentInSession.add(key);
+    track(eventName, eventData);
 }
 
 export const EVENTS = {
@@ -36,41 +50,41 @@ export const EVENTS = {
     CATEGORY_COLLAPSED: 'Category Collapsed',
 } as const;
 
-export const analytics = {
-    distroSelected: (distro: string) => {
-        track(EVENTS.DISTRO_SELECTED, { distro });
+interface AnalyticsClient {
+    distroSelected: (distro: string) => void;
+    appSelected: (app: string, category: string, distro: string) => void;
+    appDeselected: (app: string, category: string, distro: string) => void;
+    commandCopied: (distro: string, appCount?: number) => void;
+    scriptDownloaded: (distro: string, appCount?: number) => void;
+    githubClicked: () => void;
+    contributeClicked: () => void;
+    helpOpened: () => void;
+    helpClosed: () => void;
+    themeChanged: (theme: 'light' | 'dark') => void;
+    categoryExpanded: (category: string) => void;
+    categoryCollapsed: (category: string) => void;
+}
+
+const noop = () => {};
+
+// Umami Cloud bills each custom event AND each attached property as +1 event.
+// Only track high-signal conversions (copied command / downloaded script),
+// deduplicated once per distro per session, with a single { distro } property.
+export const analytics: AnalyticsClient = {
+    distroSelected: noop,
+    appSelected: noop,
+    appDeselected: noop,
+    commandCopied: (distro: string) => {
+        trackOncePerSession(`copy:${distro}`, EVENTS.COMMAND_COPIED, { distro });
     },
-    appSelected: (app: string, category: string, distro: string) => {
-        track(EVENTS.APP_SELECTED, { app, category, distro });
+    scriptDownloaded: (distro: string) => {
+        trackOncePerSession(`dl:${distro}`, EVENTS.SCRIPT_DOWNLOADED, { distro });
     },
-    appDeselected: (app: string, category: string, distro: string) => {
-        track(EVENTS.APP_DESELECTED, { app, category, distro });
-    },
-    commandCopied: (distro: string, appCount: number) => {
-        track(EVENTS.COMMAND_COPIED, { distro, apps: appCount });
-    },
-    scriptDownloaded: (distro: string, appCount: number) => {
-        track(EVENTS.SCRIPT_DOWNLOADED, { distro, apps: appCount });
-    },
-    githubClicked: () => {
-        track(EVENTS.GITHUB_CLICKED);
-    },
-    contributeClicked: () => {
-        track(EVENTS.CONTRIBUTE_CLICKED);
-    },
-    helpOpened: () => {
-        track(EVENTS.HELP_OPENED);
-    },
-    helpClosed: () => {
-        track(EVENTS.HELP_CLOSED);
-    },
-    themeChanged: (theme: 'light' | 'dark') => {
-        track(EVENTS.THEME_CHANGED, { theme });
-    },
-    categoryExpanded: (category: string) => {
-        track(EVENTS.CATEGORY_EXPANDED, { category });
-    },
-    categoryCollapsed: (category: string) => {
-        track(EVENTS.CATEGORY_COLLAPSED, { category });
-    },
+    githubClicked: noop,
+    contributeClicked: noop,
+    helpOpened: noop,
+    helpClosed: noop,
+    themeChanged: noop,
+    categoryExpanded: noop,
+    categoryCollapsed: noop,
 };

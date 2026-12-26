@@ -77,6 +77,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   const umamiId = process.env.NEXT_PUBLIC_UMAMI_ID;
+  const umamiDomains = process.env.NEXT_PUBLIC_UMAMI_DOMAINS || "tuxmate.com";
   const cfBeacon = process.env.NEXT_PUBLIC_CF_BEACON_TOKEN;
 
   return (
@@ -98,7 +99,12 @@ export default function RootLayout({
         `}} />
 
         {umamiId && (
-          <script defer src="https://cloud.umami.is/script.js" data-website-id={umamiId} />
+          <script
+            defer
+            src="https://cloud.umami.is/script.js"
+            data-website-id={umamiId}
+            data-domains={umamiDomains}
+          />
         )}
         {cfBeacon && (
           <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: cfBeacon })} />
