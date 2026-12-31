@@ -274,7 +274,7 @@ export function MobileHeader({
                         {indicator.ready && (
                             <span
                                 aria-hidden="true"
-                                className="pointer-events-none absolute bottom-0 left-0 h-[2.5px] rounded-t-full z-10"
+                                className="pointer-events-none absolute bottom-0 left-0 h-[2.5px] rounded-t-full z-10 drawer-tab-indicator"
                                 style={{
                                     width: `${indicator.width}px`,
                                     transform: `translateX(${indicator.left}px)`,
@@ -351,7 +351,7 @@ export function MobileHeader({
                                     }`}
                                 >
                                     <Icon
-                                        className="w-[14px] h-[14px] shrink-0 transition-all duration-200"
+                                        className="w-[14px] h-[14px] shrink-0 transition-[transform,opacity] duration-200 ease-[var(--ease-out)]"
                                         style={{
                                             color: meta.color,
                                             opacity: active ? 1 : 0.72,

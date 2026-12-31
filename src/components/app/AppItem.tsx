@@ -121,7 +121,7 @@ export const AppItem = memo(function AppItem({
                 }}
             >
                 <div
-                    className={`w-[18px] h-[18px] rounded-[4.5px] border-[1.7px] flex items-center justify-center shrink-0 transition-all duration-120 ${
+                    className={`w-[18px] h-[18px] rounded-[4.5px] border-[1.7px] flex items-center justify-center shrink-0 transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] ${
                         !isAvailable
                             ? 'border-dashed border-[var(--text-subtle)]/55'
                             : isSelected
@@ -137,7 +137,7 @@ export const AppItem = memo(function AppItem({
                     {isSelected && <Check className="w-3 h-3 text-[var(--check-fg)] check-draw" strokeWidth={3.2} />}
                 </div>
 
-                <div className={!isAvailable ? 'grayscale opacity-35' : ''}>
+                <div className={`transition-[opacity,filter] duration-200 ease-[var(--ease-out)] ${!isAvailable ? 'grayscale opacity-35' : ''}`}>
                     <AppIcon url={getIconUrl(app.icon, app.id)} name={app.name} />
                 </div>
 
@@ -155,7 +155,7 @@ export const AppItem = memo(function AppItem({
                     </span>
 
                     {sourceTag && (
-                        <span className={`font-mono text-[11px] font-medium shrink-0 opacity-90 ${sourceTag.className}`}>
+                        <span className={`font-mono text-[11px] font-medium shrink-0 opacity-90 animate-tag-in ${sourceTag.className}`}>
                             {sourceTag.label}
                         </span>
                     )}

@@ -79,18 +79,23 @@ export function Tooltip({
         }
 
         let rafId: number | null = null;
+        let rafId2: number | null = null;
         if (tooltip) {
             // eslint-disable-next-line react-hooks/set-state-in-effect
             setCurrent(tooltip);
             setCopiedPkg(null);
-            rafId = requestAnimationFrame(() => setVisible(true));
+            // Double rAF guarantees one committed paint at opacity 0 before animating in across all engines.
+            rafId = requestAnimationFrame(() => {
+                rafId2 = requestAnimationFrame(() => setVisible(true));
+            });
         } else {
             setVisible(false);
-            timeoutRef.current = setTimeout(() => setCurrent(null), 100);
+            timeoutRef.current = setTimeout(() => setCurrent(null), 125);
         }
 
         return () => {
             if (rafId !== null) cancelAnimationFrame(rafId);
+            if (rafId2 !== null) cancelAnimationFrame(rafId2);
             if (timeoutRef.current) clearTimeout(timeoutRef.current);
         };
     }, [tooltip]);
@@ -129,17 +134,17 @@ export function Tooltip({
             onMouseLeave={onMouseLeave}
         >
             <div
-                className={`absolute left-0 ${placeBelow ? 'top-0 pt-2' : 'bottom-0 pb-2'}`}
+                data-visible={visible ? 'true' : 'false'}
+                className={`tooltip-surface absolute left-0 ${placeBelow ? 'top-0 pt-2' : 'bottom-0 pb-2'}`}
                 style={{
                     transformOrigin: placeBelow ? 'top center' : 'bottom center',
                     opacity: visible ? 1 : 0,
                     transform: visible
                         ? 'translateY(0) scale(1)'
                         : placeBelow
-                            ? 'translateY(-4px) scale(0.97)'
-                            : 'translateY(4px) scale(0.97)',
+                            ? 'translateY(-5px) scale(0.96)'
+                            : 'translateY(5px) scale(0.96)',
                     pointerEvents: visible ? 'auto' : 'none',
-                    transition: 'transform 160ms var(--ease-out), opacity 140ms var(--ease-out)',
                 }}
             >
                 <div

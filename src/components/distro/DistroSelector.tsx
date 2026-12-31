@@ -150,7 +150,7 @@ export function DistroSelector({
                     />
                 ) : (
                     <div className={hasSwitchedView ? 'animate-mobile-slide-left' : ''}>
-                        {distros.map((distro) => {
+                        {distros.map((distro, idx) => {
                             const active = selectedDistro === distro.id;
                             return (
                                 <button
@@ -164,10 +164,13 @@ export function DistroSelector({
                                         analytics.distroSelected(distro.name);
                                     }}
                                     className={`w-full flex items-center gap-2.5 py-2 px-2.5 rounded-[6px] text-left text-sm pressable-row cursor-pointer ${
+                                        hasSwitchedView ? '' : 'distro-option-enter'
+                                    } ${
                                         active ? 'font-semibold text-[var(--text-primary)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
                                     }`}
                                     style={{
                                         backgroundColor: active ? `color-mix(in srgb, ${distro.color}, transparent 84%)` : undefined,
+                                        animationDelay: hasSwitchedView ? undefined : `${Math.min(idx * 14, 140)}ms`,
                                     }}
                                 >
                                     <DistroIcon url={distro.iconUrl} name={distro.name} size={18} />

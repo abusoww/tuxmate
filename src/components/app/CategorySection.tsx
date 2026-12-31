@@ -23,7 +23,7 @@ interface CategorySectionProps {
     tabStop: string | undefined;
     onTooltipEnter: (payload: TooltipPayload, e: React.SyntheticEvent<HTMLElement>, delayMs?: number) => void;
     onTooltipLeave: () => void;
-    categoryIndex?: number;
+    introDelayMs?: number;
     onCategoryFocus?: (fromKeyboard?: boolean) => void;
     onAppFocus?: (appId: string, fromKeyboard?: boolean) => void;
     isVerified?: (distro: DistroId, packageName: string) => boolean;
@@ -66,7 +66,7 @@ function CategorySectionComponent({
     tabStop,
     onTooltipEnter,
     onTooltipLeave,
-    categoryIndex = 0,
+    introDelayMs = 0,
     onCategoryFocus,
     onAppFocus,
     isVerified,
@@ -92,16 +92,19 @@ function CategorySectionComponent({
                 selectedCount={selectedInCategory}
                 onFocus={onCategoryFocus}
                 color={color}
-                staggerIndex={categoryIndex}
+                introDelayMs={introDelayMs}
             />
 
             <div
-                className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                className={`grid collapsible-grid ${
                     isExpanded ? 'grid-rows-[1fr] opacity-100 visible' : 'grid-rows-[0fr] opacity-0 invisible'
                 }`}
             >
                 <div className="overflow-hidden" inert={!isExpanded}>
-                    <div className="pt-0.5 space-y-[1px]">
+                    <div
+                        className="pt-0.5 space-y-[1px] intro-category-items"
+                        style={{ '--intro-delay': `${introDelayMs}ms` } as React.CSSProperties}
+                    >
                         {categoryApps.map((app) => {
                             const fallbackFlatpak = isFlatpakFallback(app.id);
                             const verifyDistro: DistroId | null = fallbackFlatpak
@@ -150,6 +153,7 @@ export const CategorySection = memo(CategorySectionComponent, (prevProps, nextPr
     if (prevProps.focusedId !== nextProps.focusedId) return false;
     if (prevProps.focusedType !== nextProps.focusedType) return false;
     if (prevProps.tabStop !== nextProps.tabStop) return false;
+    if (prevProps.introDelayMs !== nextProps.introDelayMs) return false;
     if (prevProps.isVerified !== nextProps.isVerified) return false;
     if (prevProps.getVerificationSource !== nextProps.getVerificationSource) return false;
 

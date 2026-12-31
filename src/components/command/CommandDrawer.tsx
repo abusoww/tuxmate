@@ -275,7 +275,7 @@ function CommandDrawerContent({
                             {tabIndicator.ready && (
                                 <span
                                     aria-hidden="true"
-                                    className="pointer-events-none absolute bottom-0 left-0 h-[2px] rounded-t"
+                                    className="pointer-events-none absolute bottom-0 left-0 h-[2px] rounded-t drawer-tab-indicator"
                                     style={{
                                         width: `${tabIndicator.width}px`,
                                         transform: `translateX(${tabIndicator.left}px)`,

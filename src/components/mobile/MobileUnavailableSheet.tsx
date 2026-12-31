@@ -115,7 +115,7 @@ function MobileUnavailableSheetContent({
                     type="button"
                     onClick={requestClose}
                     aria-label="Close app details"
-                    className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-[var(--text-muted)] active:text-[var(--text-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-secondary)] transition-colors shrink-0"
+                    className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-[var(--text-muted)] active:text-[var(--text-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-secondary)] pressable shrink-0"
                 >
                     <X className="w-5 h-5" />
                 </button>

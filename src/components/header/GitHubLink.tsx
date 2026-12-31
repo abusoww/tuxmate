@@ -19,9 +19,9 @@ export function GitHubLink({
                 aria-label="View on GitHub"
                 title="View on GitHub"
                 onClick={() => analytics.githubClicked()}
-                className="group inline-flex items-center justify-center w-8 h-8 rounded-lg hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-all duration-200"
+                className="group inline-flex items-center justify-center w-8 h-8 rounded-lg hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] pressable"
             >
-                <Github className="w-4 h-4 transition-transform duration-200 group-hover:scale-110" />
+                <Github className="w-4 h-4 icon-hover-lift" />
             </a>
         );
     }
@@ -31,11 +31,11 @@ export function GitHubLink({
             href={href}
             target="_blank"
             rel="noopener noreferrer"
-            className="group inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg hover:bg-[var(--bg-hover)] text-xs sm:text-sm text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-all duration-200"
+            className="group inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg hover:bg-[var(--bg-hover)] text-xs sm:text-sm text-[var(--text-muted)] hover:text-[var(--text-primary)] pressable"
             title="View on GitHub"
             onClick={() => analytics.githubClicked()}
         >
-            <Github className="w-4 h-4 transition-transform duration-200 group-hover:rotate-12" />
+            <Github className="w-4 h-4 icon-hover-lift" />
             <span className="hidden sm:inline">GitHub</span>
         </a>
     );

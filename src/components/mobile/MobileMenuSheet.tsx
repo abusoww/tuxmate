@@ -89,7 +89,7 @@ function MobileMenuSheetContent({
                                 setView('menu');
                             }}
                             aria-label="Back to menu"
-                            className="inline-flex items-center justify-center w-8 h-8 -ml-1.5 rounded-lg text-[var(--text-secondary)] active:bg-[var(--bg-hover)] transition-colors"
+                            className="inline-flex items-center justify-center w-8 h-8 -ml-1.5 rounded-lg text-[var(--text-secondary)] active:bg-[var(--bg-hover)] pressable"
                         >
                             <ArrowLeft className="w-4 h-4" />
                         </button>
@@ -110,7 +110,7 @@ function MobileMenuSheetContent({
                     type="button"
                     onClick={requestClose}
                     aria-label="Close menu"
-                    className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-[var(--text-muted)] active:text-[var(--text-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-secondary)] transition-colors"
+                    className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-[var(--text-muted)] active:text-[var(--text-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-secondary)] pressable"
                 >
                     <X className="w-5 h-5" />
                 </button>

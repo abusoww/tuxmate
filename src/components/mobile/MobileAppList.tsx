@@ -159,7 +159,7 @@ export function MobileAppList({
     return (
         <div
             key={viewKey}
-            className="px-4 pt-4 pb-[calc(6.75rem+env(safe-area-inset-bottom))] space-y-8"
+            className="px-4 pt-4 pb-[calc(6.75rem+env(safe-area-inset-bottom))] space-y-8 animate-view-fade"
         >
             {distroSuggestion && suggestedDistro && onSwitchDistro && (
                 <div className="p-3.5 rounded-[10px] border border-[var(--border-secondary)] bg-[var(--bg-secondary)] flex items-center justify-between gap-3 animate-item-reveal">
@@ -188,11 +188,12 @@ export function MobileAppList({
                 </div>
             )}
 
-            {visibleGroups.map(({ category, apps: categoryApps }) => {
+            {visibleGroups.map(({ category, apps: categoryApps }, catIdx) => {
                 const meta = MOBILE_CATEGORY_META[category];
                 const Icon = meta.icon;
                 const selectedInCat = categoryApps.filter(a => selectedApps.has(a.id)).length;
                 const isExpanded = isSearching || !collapsedCategories.has(category);
+                const mobileIntroDelay = Math.min(catIdx, 3) * 55;
 
                 return (
                     <section
@@ -207,10 +208,11 @@ export function MobileAppList({
                             onClick={() => onToggleCategory(category)}
                             aria-expanded={isExpanded}
                             aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${category}`}
-                            className="w-full pt-1.5 pb-3 mb-1.5 px-1 flex items-center gap-2.5 text-left border-b-[2px] rounded-t-md active:bg-[var(--bg-hover)] pressable-row"
+                            className="intro-category-header w-full pt-1.5 pb-3 mb-1.5 px-1 flex items-center gap-2.5 text-left border-b-[2px] rounded-t-md active:bg-[var(--bg-hover)] pressable-row"
                             style={{
                                 borderBottomColor: `color-mix(in srgb, ${meta.color} 60%, var(--border-primary))`,
-                            }}
+                                '--intro-delay': `${mobileIntroDelay}ms`,
+                            } as React.CSSProperties}
                         >
                             <Icon className="w-[20px] h-[20px] shrink-0" style={{ color: meta.color }} strokeWidth={2.2} />
                             <h2 className="flex-1 text-[18.5px] font-extrabold tracking-[-0.025em] leading-tight text-[var(--text-primary)] truncate">
@@ -237,12 +239,15 @@ export function MobileAppList({
                         </button>
 
                         <div
-                            className={`grid transition-[grid-template-rows,opacity] duration-260 ease-[var(--ease-drawer)] ${
+                            className={`grid collapsible-grid ${
                                 isExpanded ? 'grid-rows-[1fr] opacity-100 visible' : 'grid-rows-[0fr] opacity-0 invisible'
                             }`}
                         >
                             <div className="overflow-hidden" inert={!isExpanded}>
-                                <div className="divide-y divide-[var(--border-primary)]/60">
+                                <div
+                                    className="divide-y divide-[var(--border-primary)]/60 intro-category-items"
+                                    style={{ '--intro-delay': `${mobileIntroDelay}ms` } as React.CSSProperties}
+                                >
                                     {categoryApps.map((app) => {
                                         const available = isAppAvailable(app.id);
                                         const fallbackFlatpak = isFlatpakFallback(app.id);

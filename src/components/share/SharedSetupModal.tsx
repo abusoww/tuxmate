@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
+import { useState, useMemo, useCallback, useRef, useEffect, useLayoutEffect } from 'react';
 import { Check, Copy, Download, SlidersHorizontal, X } from 'lucide-react';
 import { apps, distros, getIconUrl, getUniversalTarget, type AppData, type DistroId } from '@/lib/data';
 import { isAurPackage } from '@/lib/aur';
@@ -88,6 +88,27 @@ function SharedSetupModalContent({
     const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const scriptCopyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const dialogElRef = useRef<HTMLDialogElement | null>(null);
+    const tabRefs = useRef<Record<'command' | 'script', HTMLButtonElement | null>>({
+        command: null,
+        script: null,
+    });
+    const [tabIndicator, setTabIndicator] = useState<{ left: number; width: number; ready: boolean }>({
+        left: 0,
+        width: 0,
+        ready: false,
+    });
+
+    useLayoutEffect(() => {
+        const el = tabRefs.current[activeTab];
+        if (!el) return;
+        const nextLeft = el.offsetLeft;
+        const nextWidth = el.offsetWidth;
+        setTabIndicator(prev =>
+            prev.left === nextLeft && prev.width === nextWidth && prev.ready
+                ? prev
+                : { left: nextLeft, width: nextWidth, ready: true }
+        );
+    }, [activeTab, isNixConfig, nixFileName]);
 
     useBodyScrollLock(true);
 
@@ -229,7 +250,7 @@ function SharedSetupModalContent({
                         <button
                             type="button"
                             onClick={requestClose}
-                            className="p-1.5 rounded-[7px] hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors shrink-0 cursor-pointer"
+                            className="p-1.5 rounded-[7px] hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] pressable shrink-0 cursor-pointer"
                             aria-label="Close shared setup summary"
                         >
                             <X className="w-[18px] h-[18px]" />
@@ -293,38 +314,46 @@ function SharedSetupModalContent({
                         />
 
                         <div>
-                            <div role="tablist" aria-label="Output format" className="flex items-center gap-5 border-b border-[var(--border-primary)] mb-3">
+                            <div role="tablist" aria-label="Output format" className="relative flex items-center gap-5 border-b border-[var(--border-primary)] mb-3">
+                                {tabIndicator.ready && (
+                                    <span
+                                        aria-hidden="true"
+                                        className="pointer-events-none absolute bottom-0 left-0 h-[2px] rounded-t drawer-tab-indicator"
+                                        style={{
+                                            width: `${tabIndicator.width}px`,
+                                            transform: `translateX(${tabIndicator.left}px)`,
+                                            backgroundColor: distroColor,
+                                            transition: 'transform 220ms var(--ease-out), width 220ms var(--ease-out)',
+                                        }}
+                                    />
+                                )}
                                 <button
+                                    ref={(el) => { tabRefs.current.command = el; }}
                                     type="button"
                                     role="tab"
                                     aria-selected={activeTab === 'command'}
                                     onClick={() => setActiveTab('command')}
-                                    className={`relative h-9 text-xs font-semibold transition-colors cursor-pointer ${
+                                    className={`relative h-9 text-xs font-semibold pressable cursor-pointer ${
                                         activeTab === 'command'
                                             ? 'text-[var(--text-primary)]'
                                             : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
                                     }`}
                                 >
                                     <span>{isNixConfig ? 'Snippet' : 'One-Liner'}</span>
-                                    {activeTab === 'command' && (
-                                        <span className="absolute left-0 right-0 bottom-0 h-[2px] rounded-t" style={{ backgroundColor: distroColor }} />
-                                    )}
                                 </button>
                                 <button
+                                    ref={(el) => { tabRefs.current.script = el; }}
                                     type="button"
                                     role="tab"
                                     aria-selected={activeTab === 'script'}
                                     onClick={() => setActiveTab('script')}
-                                    className={`relative h-9 text-xs font-semibold transition-colors cursor-pointer ${
+                                    className={`relative h-9 text-xs font-semibold pressable cursor-pointer ${
                                         activeTab === 'script'
                                             ? 'text-[var(--text-primary)]'
                                             : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
                                     }`}
                                 >
                                     <span>{isNixConfig ? nixFileName : 'Full Script (.sh)'}</span>
-                                    {activeTab === 'script' && (
-                                        <span className="absolute left-0 right-0 bottom-0 h-[2px] rounded-t" style={{ backgroundColor: distroColor }} />
-                                    )}
                                 </button>
                             </div>
 

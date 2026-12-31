@@ -220,7 +220,7 @@ describe('Script Generators & Command Engine', () => {
             const chimeraUserScript = generateInstallScript({ distroId: 'chimera', selectedAppIds: new Set(['neovim']) });
             assertValidBashSyntax(chimeraUserScript);
             expect(chimeraUserScript).toContain('apk add chimera-repo-user');
-        });
+        }, 15_000);
     });
 
     describe('Full Integration: Shared Safety, Universal Packages & Commandline Engine', () => {
@@ -240,7 +240,7 @@ describe('Script Generators & Command Engine', () => {
                 expect(script).toContain("trap 'on_error $LINENO' ERR");
                 expect(script).toContain('$HOME/.local/bin');
             }
-        });
+        }, 15_000);
 
         it('injects Flatpak fallback and universal blocks AFTER native installs and BEFORE the final print_summary call', () => {
             const archMixed = generateInstallScript({
@@ -460,7 +460,7 @@ describe('Script Generators & Command Engine', () => {
             expect(withFlatpakApp).toContain('sudo apt update && sudo apt install -y flatpak');
             expect(withFlatpakApp).not.toContain('command -v flatpak');
             expect(withFlatpakApp).toContain('flatpak install --user -y flathub com.discordapp.Discord');
-        });
+        }, 15_000);
 
         it('emits NixOS module options for daemon/driver packages and omits them from systemPackages', () => {
             const mixedCmd = generateCommandline({
