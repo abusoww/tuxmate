@@ -8,14 +8,14 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 COPY . .
-RUN npm run build
+RUN npm run build && rm -f /app/out/_headers
 
 # Stage 2: Serve static files with non-root nginx
 FROM nginxinc/nginx-unprivileged:alpine AS runner
 
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=builder --chown=101:101 /app/out /usr/share/nginx/html
-RUN rm -f /usr/share/nginx/html/_headers && nginx -t
+RUN nginx -t
 
 EXPOSE 8080
 
