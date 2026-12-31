@@ -18,7 +18,8 @@ install_pkg() {
         return 0
     fi
 
-    local start=$(date +%s)
+    local start
+    start=$(date +%s)
 
 ${aurPackages.length > 0 ? `    if [ "$cmd" = "paru" ]; then
         with_retry paru -S --needed --noconfirm --skipreview "$pkg" </dev/null &

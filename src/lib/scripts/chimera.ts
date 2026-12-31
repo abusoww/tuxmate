@@ -7,23 +7,11 @@ export function generateChimeraScript(packages: PackageInfo[], totalCount = pack
         ? `
 if ! is_installed chimera-repo-user; then
     info "Enabling Chimera user repository..."
-    if [ "$DOAS_PERSIST" -eq 0 ] && [ "$ELEVATE" = "doas" ]; then
-        if { if [ -r /dev/tty ]; then with_retry "$ELEVATE" apk add chimera-repo-user </dev/tty >&3 2>&3; else with_retry "$ELEVATE" apk add chimera-repo-user >&3 2>&3; fi; }; then
-            success "Chimera user repository enabled"
-        else
-            error "Failed to enable chimera-repo-user (see $LOG)"
-            exit 1
-        fi
+    if chimera_run "Enabling user repo..." "$ELEVATE" apk add chimera-repo-user; then
+        success "Chimera user repository enabled"
     else
-        with_retry "$ELEVATE" apk add chimera-repo-user </dev/null &
-        if animate_progress "Enabling user repo..." $!; then
-            printf "\\r\\033[K" >&3
-            success "Chimera user repository enabled"
-        else
-            printf "\\r\\033[K" >&3
-            error "Failed to enable chimera-repo-user (see $LOG)"
-            exit 1
-        fi
+        error "Failed to enable chimera-repo-user (see $LOG)"
+        exit 1
     fi
 fi
 `
@@ -43,31 +31,18 @@ install_pkg() {
         return 0
     fi
 
-    local start=$(date +%s)
+    local start
+    start=$(date +%s)
 
     if [ "$DOAS_PERSIST" -eq 0 ] && [ "$ELEVATE" = "doas" ]; then
         info "Installing $name..."
-        if { if [ -r /dev/tty ]; then with_retry "$ELEVATE" apk add "$pkg" </dev/tty >&3 2>&3; else with_retry "$ELEVATE" apk add "$pkg" >&3 2>&3; fi; }; then
-            local elapsed=$(($(date +%s) - start))
-            success "$name" "\${elapsed}s"
-            SUCCEEDED+=("$name")
-        else
-            error "$name"
-            FAILED+=("$name")
-        fi
-        return 0
     fi
 
-    with_retry "$ELEVATE" apk add "$pkg" </dev/null &
-    local pid=$!
-
-    if animate_progress "$name" $pid; then
+    if chimera_run "$name" "$ELEVATE" apk add "$pkg"; then
         local elapsed=$(($(date +%s) - start))
-        printf "\\r\\033[K" >&3
         success "$name" "\${elapsed}s"
         SUCCEEDED+=("$name")
     else
-        printf "\\r\\033[K" >&3
         error "$name"
         FAILED+=("$name")
     fi
@@ -81,21 +56,10 @@ command -v apk &>/dev/null || { error "apk not found"; exit 1; }
 init_chimera_priv
 ${userRepoBlock}
 info "Updating package indexes..."
-if [ "$DOAS_PERSIST" -eq 0 ] && [ "$ELEVATE" = "doas" ]; then
-    if { if [ -r /dev/tty ]; then with_retry "$ELEVATE" apk update </dev/tty >&3 2>&3; else with_retry "$ELEVATE" apk update >&3 2>&3; fi; }; then
-        success "Indexes updated"
-    else
-        warn "Index update failed, continuing..."
-    fi
+if chimera_run "Updating..." "$ELEVATE" apk update; then
+    success "Indexes updated"
 else
-    with_retry "$ELEVATE" apk update </dev/null &
-    if animate_progress "Updating..." $!; then
-        printf "\\r\\033[K" >&3
-        success "Indexes updated"
-    else
-        printf "\\r\\033[K" >&3
-        warn "Index update failed, continuing..."
-    fi
+    warn "Index update failed, continuing..."
 fi
 
 echo >&3

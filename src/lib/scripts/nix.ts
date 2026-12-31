@@ -1,6 +1,6 @@
 import { type PackageInfo } from './shared';
 import { isUnfreePackage } from '../nixUnfree';
-import { getNixModuleOptions } from '../nixModules';
+import { getNixModuleOptions, getNixCompanionModuleOptions } from '../nixModules';
 
 export type NixOutputMode = 'nixos' | 'home-manager' | 'shell';
 
@@ -31,6 +31,10 @@ export function generateNixSnippet(
             for (const line of options) moduleLines.add(line);
         } else {
             plainPkgs.push(pkg);
+            const companion = getNixCompanionModuleOptions(pkg);
+            if (companion && companion.length > 0) {
+                for (const line of companion) moduleLines.add(line);
+            }
         }
     }
 

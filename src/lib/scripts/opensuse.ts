@@ -24,7 +24,8 @@ install_pkg() {
         return 0
     fi
 
-    local start=$(date +%s)
+    local start
+    start=$(date +%s)
 
     with_retry zypper_install "$pkg" &
     local pid=$!
@@ -55,7 +56,7 @@ elif [ -f /var/run/zypp.pid ]; then
 fi
 
 info "Refreshing repositories..."
-with_retry sudo zypper --non-interactive refresh &
+with_retry sudo zypper --non-interactive refresh </dev/null &
 if animate_progress "Refreshing..." $!; then
     printf "\\r\\033[K" >&3
     success "Refreshed"

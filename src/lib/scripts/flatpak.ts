@@ -14,9 +14,10 @@ install_pkg() {
         return 0
     fi
 
-    local start=$(date +%s)
+    local start
+    start=$(date +%s)
 
-    with_retry flatpak install --user -y --noninteractive flathub "$appid" &
+    with_retry flatpak install --user -y --noninteractive flathub "$appid" </dev/null &
     local pid=$!
 
     if animate_progress "$name" $pid; then
@@ -33,6 +34,8 @@ install_pkg() {
 
 # ---------------------------------------------------------------------------
 
+[ "$EUID" -eq 0 ] && { error "Do not run as root (Flatpak installs to your user profile)."; exit 1; }
+
 command -v flatpak &>/dev/null || {
     error "Flatpak not installed"
     info "Install: sudo apt/dnf/pacman install flatpak"
@@ -41,7 +44,7 @@ command -v flatpak &>/dev/null || {
 
 if ! flatpak remotes --user --columns=name 2>/dev/null | grep -Fx flathub >/dev/null; then
     info "Adding Flathub user repository..."
-    if with_retry flatpak remote-add --user --if-not-exists flathub "${FLATHUB_REPO_URL}"; then
+    if with_retry flatpak remote-add --user --if-not-exists flathub "${FLATHUB_REPO_URL}" </dev/null; then
         success "Flathub added"
     else
         error "Failed to add Flathub repository (see $LOG)"

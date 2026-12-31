@@ -85,7 +85,7 @@ init_chimera_priv() {
     if command -v doas >/dev/null 2>&1; then
         ELEVATE="doas"
         info "Authenticating with doas..."
-        if [ -r /dev/tty ]; then
+        if has_tty; then
             doas true </dev/tty >&3 2>&3 || { error "doas authentication failed"; exit 1; }
         else
             doas true >&3 2>&3 || { error "doas authentication failed"; exit 1; }
@@ -93,16 +93,6 @@ init_chimera_priv() {
         if doas -n true 2>/dev/null; then
             DOAS_PERSIST=1
             PRIV_ELEVATE="doas"
-            # Close FD 3 in keepalive subshell so pipelines/SSH never block on exit
-            (
-                while true; do
-                    doas -n true 2>/dev/null || exit 0
-                    sleep 60 &
-                    wait $! || exit 0
-                    kill -0 "$$" 2>/dev/null || exit 0
-                done
-            ) >/dev/null 2>&1 3>&- &
-            SUDO_KEEPALIVE_PID=$!
         else
             DOAS_PERSIST=0
             warn "doas persist is not enabled in /etc/doas.conf; running apk in foreground."
@@ -115,6 +105,41 @@ init_chimera_priv() {
         error "Neither doas nor sudo found"
         exit 1
     fi
+}
+
+# Run privileged commands from the main shell so OpenDoas getppid()-bound persist tokens stay valid.
+chimera_run() {
+    local label=$1
+    shift
+    if [ "$DOAS_PERSIST" -eq 0 ] && [ "$ELEVATE" = "doas" ]; then
+        if has_tty; then
+            with_retry "$@" </dev/tty >&3 2>&3
+        else
+            with_retry "$@" >&3 2>&3
+        fi
+        return $?
+    fi
+
+    local attempt=1 max=3 delay=5
+    while [ $attempt -le $max ]; do
+        [ "$ELEVATE" = "doas" ] && { doas -n true 2>/dev/null || true; }
+        echo "=== Executing (Attempt $attempt/$max): $* ==="
+        "$@" </dev/null &
+        local pid=$!
+        if animate_progress "$label" "$pid"; then
+            printf "\\r\\033[K" >&3
+            return 0
+        fi
+        printf "\\r\\033[K" >&3
+        echo "=== Command failed ==="
+        if [ $attempt -lt $max ]; then
+            echo "Retrying in \${delay}s..."
+            sleep $delay
+            delay=$((delay * 2))
+        fi
+        attempt=$((attempt + 1))
+    done
+    return 1
 }
 `;
 }
@@ -156,13 +181,17 @@ export function generateFlatpakFallbackScript(
                             ? 'with_retry sudo xbps-install -Sy -u xbps </dev/null && with_retry sudo xbps-install -Syu </dev/null && with_retry sudo xbps-install -y flatpak </dev/null'
                             : 'with_retry sudo xbps-install -y flatpak </dev/null')
                         : distroId === 'chimera'
-                            ? '(if [ "${DOAS_PERSIST:-1}" -eq 0 ] && [ "${ELEVATE:-doas}" = "doas" ]; then if [ -r /dev/tty ]; then with_retry "${ELEVATE:-doas}" apk add flatpak </dev/tty >&3 2>&3; else with_retry "${ELEVATE:-doas}" apk add flatpak >&3 2>&3; fi; else with_retry "${ELEVATE:-doas}" apk add flatpak </dev/null; fi)'
+                            ? '{ if [ "${DOAS_PERSIST:-1}" -eq 0 ] && [ "${ELEVATE:-doas}" = "doas" ]; then if has_tty; then with_retry "${ELEVATE:-doas}" apk add flatpak </dev/tty >&3 2>&3; else with_retry "${ELEVATE:-doas}" apk add flatpak >&3 2>&3; fi; else with_retry "${ELEVATE:-doas}" apk add flatpak </dev/null; fi; }'
                             : 'with_retry opensuse_install_flatpak';
+
+    const rootGuardLine = needsSudoAuth
+        ? '[ "$EUID" -eq 0 ] && { error "Do not run as root (Flatpak installs to your user profile)."; exit 1; }\n\n'
+        : '';
 
     const ensureSudoLine = needsSudoAuth
         ? (distroId === 'chimera'
-            ? '    [ "$EUID" -eq 0 ] && { error "Do not run as root."; exit 1; }\n    init_chimera_priv\n'
-            : '    [ "$EUID" -eq 0 ] && { error "Do not run as root."; exit 1; }\n    start_sudo_keepalive\n')
+            ? '    init_chimera_priv\n'
+            : '    start_sudo_keepalive\n')
         : '';
 
     const installCalls = packages
@@ -180,8 +209,9 @@ ${chimeraHelper}${opensuseHelper}install_flatpak_fallback() {
         return 0
     fi
 
-    local start=$(date +%s)
-    with_retry flatpak install --user -y --noninteractive flathub "$appid" &
+    local start
+    start=$(date +%s)
+    with_retry flatpak install --user -y --noninteractive flathub "$appid" </dev/null &
     local pid=$!
 
     if animate_progress "$name" $pid; then
@@ -196,7 +226,7 @@ ${chimeraHelper}${opensuseHelper}install_flatpak_fallback() {
     fi
 }
 
-if ! command -v flatpak >/dev/null 2>&1; then
+${rootGuardLine}if ! command -v flatpak >/dev/null 2>&1; then
 ${ensureSudoLine}    info "Installing Flatpak for fallback apps..."
     if ${installFlatpakCondition}; then
         success "Flatpak installed"
@@ -208,7 +238,7 @@ fi
 
 if ! flatpak remotes --user --columns=name 2>/dev/null | grep -Fx flathub >/dev/null; then
     info "Adding Flathub user repository..."
-    if with_retry flatpak remote-add --user --if-not-exists flathub "${FLATHUB_REPO_URL}"; then
+    if with_retry flatpak remote-add --user --if-not-exists flathub "${FLATHUB_REPO_URL}" </dev/null; then
         success "Flathub added"
     else
         error "Failed to add Flathub repository (see $LOG)"
@@ -271,25 +301,41 @@ fi`
 `if ! command -v npm >/dev/null 2>&1; then
     for node_dir in "$HOME/.volta/bin" "$HOME/.local/share/fnm/aliases/default/bin" "$HOME/.fnm/aliases/default/bin" "$HOME/.asdf/shims" "$HOME/.mise/shims" "/snap/bin" "/home/linuxbrew/.linuxbrew/bin" "$HOME/.linuxbrew/bin"; do
         if [ -x "$node_dir/npm" ]; then
-            export PATH="$PATH:$node_dir"
+            export PATH="$node_dir:$PATH"
             break
         fi
     done
     if ! command -v npm >/dev/null 2>&1 && [ -d "$HOME/.nvm/versions/node" ]; then
         nvm_bin=""
-        for candidate in "$HOME/.nvm/versions/node"/*/bin; do
-            [ -x "$candidate/npm" ] && nvm_bin="$candidate"
-        done
-        [ -n "$nvm_bin" ] && export PATH="$PATH:$nvm_bin"
+        if [ -r "$HOME/.nvm/alias/default" ]; then
+            nvm_def=$(tr -d '[:space:]' < "$HOME/.nvm/alias/default" 2>/dev/null || true)
+            if [ -n "$nvm_def" ] && [ -x "$HOME/.nvm/versions/node/$nvm_def/bin/npm" ]; then
+                nvm_bin="$HOME/.nvm/versions/node/$nvm_def/bin"
+            elif [ -n "$nvm_def" ] && [ -x "$HOME/.nvm/versions/node/v$nvm_def/bin/npm" ]; then
+                nvm_bin="$HOME/.nvm/versions/node/v$nvm_def/bin"
+            fi
+        fi
+        if [ -z "$nvm_bin" ]; then
+            nvm_list=$(printf '%s\\n' "$HOME/.nvm/versions/node"/*/bin)
+            if printf '' | LC_ALL=C sort -V >/dev/null 2>&1; then
+                nvm_list=$(printf '%s\\n' "$nvm_list" | LC_ALL=C sort -V)
+            fi
+            while IFS= read -r candidate; do
+                if [ -x "$candidate/npm" ]; then
+                    nvm_bin="$candidate"
+                fi
+            done <<< "$nvm_list"
+        fi
+        [ -n "$nvm_bin" ] && export PATH="$nvm_bin:$PATH"
     fi
 fi
 if command -v npm >/dev/null 2>&1; then
     npm_prefix=$(npm prefix -g 2>/dev/null || true)
     if [ -n "$npm_prefix" ] && [ -w "$npm_prefix" ]; then
-        npm_global_install() { npm install -g "$1"; }
+        npm_global_install() { npm install -g "$1" </dev/null; }
     else
         mkdir -p "$HOME/.local"
-        npm_global_install() { npm install -g --prefix "$HOME/.local" "$1"; }
+        npm_global_install() { npm install -g --prefix "$HOME/.local" "$1" </dev/null; }
     fi
     info "Installing global npm packages..."
 ${npmLines}
@@ -324,7 +370,19 @@ fi`
 
 export function generateAsciiHeader(distroName: string, pkgCount: number): string {
     const date = new Date().toISOString().split('T')[0];
-    return `#!/bin/bash
+    const isChimera = distroName.toLowerCase().includes('chimera');
+    const shebangAndBootstrap = isChimera
+        ? `#!/bin/sh
+# Chimera Linux ships FreeBSD ash (/bin/sh) without bash by default; re-exec under bash if present.
+if [ -z "\${BASH_VERSION:-}" ]; then
+    if command -v bash >/dev/null 2>&1 && [ -f "$0" ]; then
+        exec bash "$0" "$@"
+    fi
+    printf 'Error: bash is required to run this script on Chimera Linux.\\nInstall it first with: doas apk add bash\\n' >&2
+    exit 1
+fi`
+        : '#!/usr/bin/env bash';
+    return `${shebangAndBootstrap}
 #
 #  ████████╗██╗   ██╗██╗  ██╗███╗   ███╗ █████╗ ████████╗███████╗
 #  ╚══██╔══╝██║   ██║╚██╗██╔╝████╗ ████║██╔══██╗╚══██╔══╝██╔════╝
@@ -402,11 +460,15 @@ ACTIVE_BG_PID=""
 CANCELLED=0
 START_TIME=$(date +%s)
 
+has_tty() {
+    ( : </dev/tty ) 2>/dev/null
+}
+
 start_sudo_keepalive() {
     [ -n "$SUDO_KEEPALIVE_PID" ] && return 0
     command -v sudo >/dev/null 2>&1 || { error "sudo not found. Install sudo first."; exit 1; }
     info "Caching sudo credentials..."
-    if [ -r /dev/tty ]; then
+    if has_tty; then
         sudo -v </dev/tty >&3 2>&3 || { error "sudo authentication failed"; exit 1; }
     else
         sudo -v >&3 2>&3 || { error "sudo authentication failed"; exit 1; }
@@ -476,7 +538,8 @@ trap 'on_error $LINENO' ERR
 animate_progress() {
     local name=$1 pid=$2
     ACTIVE_BG_PID=$pid
-    local start=$(date +%s)
+    local start
+    start=$(date +%s)
     local spinstr='|/-\\'
     local spin_idx=0
 
@@ -545,7 +608,8 @@ wait_for_lock() {
 }
 
 print_summary() {
-    local end_time=$(date +%s)
+    local end_time
+    end_time=$(date +%s)
     local duration=$((end_time - START_TIME))
     local mins=$((duration / 60))
     local secs=$((duration % 60))

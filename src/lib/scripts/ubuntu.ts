@@ -18,7 +18,8 @@ install_pkg() {
         return 0
     fi
 
-    local start=$(date +%s)
+    local start
+    start=$(date +%s)
 
     with_retry apt_noninteractive install -y "$pkg" &
     local pid=$!
