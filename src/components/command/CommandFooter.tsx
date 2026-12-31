@@ -61,7 +61,7 @@ export function CommandFooter({
                     >
                         <Eye className="w-3.5 h-3.5 text-[var(--text-muted)]" />
                         <span className="hidden sm:inline">Preview</span>
-                        <span key={selectedCount} className="font-mono text-[11.5px] badge-pop inline-block" style={{ color: distroColor }}>{selectedCount}</span>
+                        <span key={selectedCount} className="font-mono text-[11.5px] badge-pop inline-block" style={{ color: `var(--distro-${selectedDistro})` }}>{selectedCount}</span>
                     </button>
 
                     <button

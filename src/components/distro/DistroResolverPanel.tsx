@@ -142,7 +142,7 @@ export function DistroResolverPanel({
                                             <ArrowRight className="w-3 h-3 text-[var(--text-subtle)] shrink-0" />
                                             <span
                                                 className={`font-semibold shrink-0 ${compact ? 'text-[12px]' : 'text-[13px]'}`}
-                                                style={{ color: match.targetColor }}
+                                                style={{ color: `var(--distro-${match.target})` }}
                                             >
                                                 {match.targetName}
                                             </span>

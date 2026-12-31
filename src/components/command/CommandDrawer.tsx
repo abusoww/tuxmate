@@ -358,7 +358,7 @@ function CommandDrawerContent({
                             <div key="drawer-cmd" className="rounded-[9px] border border-[var(--border-primary)] bg-[var(--bg-well)] p-4 sm:p-5 font-mono text-[13.5px] leading-[1.65] overflow-x-auto animate-mobile-tab">
                                 <div className="flex items-start gap-2.5">
                                     {!isNixConfig && (
-                                        <span className="select-none shrink-0 font-bold" style={{ color: distroColor }}>
+                                        <span className="select-none shrink-0 font-bold" style={{ color: `var(--distro-${distroId})` }}>
                                             $
                                         </span>
                                     )}

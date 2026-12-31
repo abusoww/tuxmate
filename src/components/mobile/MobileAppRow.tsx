@@ -131,7 +131,7 @@ export const MobileAppRow = memo(function MobileAppRow({
                             : undefined
                     }
                 >
-                    {isSelected && <Check className="w-3.5 h-3.5 text-white check-draw" strokeWidth={3.2} />}
+                    {isSelected && <Check className="w-3.5 h-3.5 text-[var(--check-fg)] check-draw" strokeWidth={3.2} />}
                 </span>
             ) : (
                 <span

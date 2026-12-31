@@ -113,6 +113,12 @@ export const AppItem = memo(function AppItem({
                     if (isAvailable) onToggle();
                     else openHoverCard(e, 0);
                 }}
+                onKeyDown={(e) => {
+                    if (!isAvailable && (e.key === 'Enter' || e.key === ' ')) {
+                        e.preventDefault();
+                        openHoverCard(e, 0);
+                    }
+                }}
             >
                 <div
                     className={`w-[18px] h-[18px] rounded-[4.5px] border-[1.7px] flex items-center justify-center shrink-0 transition-all duration-120 ${
@@ -128,7 +134,7 @@ export const AppItem = memo(function AppItem({
                             : undefined
                     }
                 >
-                    {isSelected && <Check className="w-3 h-3 text-white check-draw" strokeWidth={3.2} />}
+                    {isSelected && <Check className="w-3 h-3 text-[var(--check-fg)] check-draw" strokeWidth={3.2} />}
                 </div>
 
                 <div className={!isAvailable ? 'grayscale opacity-35' : ''}>
@@ -171,7 +177,7 @@ export const AppItem = memo(function AppItem({
             {!isAvailable && (
                 <button
                     type="button"
-                    tabIndex={-1}
+                    tabIndex={isTabStop ? 0 : -1}
                     aria-label={`${app.name} availability details`}
                     className="inline-flex items-center justify-center w-5 h-5 rounded-full text-[var(--text-subtle)] group-hover:text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-help shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                     onClick={(e) => {

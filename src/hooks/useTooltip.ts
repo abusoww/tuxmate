@@ -51,24 +51,28 @@ export function useTooltip() {
         isOverTrigger.current = true;
         cancel();
 
-        const rect = target.getBoundingClientRect();
-        const anchorX = rect.left + rect.width / 2;
-
-        const nextState: TooltipState = typeof payload === 'string'
-            ? { content: payload, x: anchorX, top: rect.top, bottom: rect.bottom }
-            : { card: payload, x: anchorX, top: rect.top, bottom: rect.bottom };
+        const buildState = (): TooltipState | null => {
+            if (!target.isConnected || target.offsetParent === null) return null;
+            const rect = target.getBoundingClientRect();
+            const anchorX = rect.left + rect.width / 2;
+            return typeof payload === 'string'
+                ? { content: payload, x: anchorX, top: rect.top, bottom: rect.bottom }
+                : { card: payload, x: anchorX, top: rect.top, bottom: rect.bottom };
+        };
 
         const defaultDelay = e.type === 'mouseenter' ? 620 : 0;
         const delay = delayOverride !== undefined ? delayOverride : defaultDelay;
         if (delay <= 0) {
-            setTooltip(nextState);
+            const immediate = buildState();
+            if (immediate) setTooltip(immediate);
             return;
         }
 
         // Clear any previously open card while waiting for deliberate hover intent on the new target.
         setTooltip(null);
         showTimeout.current = setTimeout(() => {
-            setTooltip(nextState);
+            const nextState = buildState();
+            if (nextState) setTooltip(nextState);
         }, delay);
     }, [cancel]);
 
@@ -108,12 +112,16 @@ export function useTooltip() {
 
         window.addEventListener('mousedown', dismiss, true);
         window.addEventListener('scroll', dismissNow, true);
+        window.addEventListener('resize', dismissNow);
+        window.addEventListener('blur', dismissNow);
         window.addEventListener('keydown', handleKeyDown);
 
         return () => {
             cancel();
             window.removeEventListener('mousedown', dismiss, true);
             window.removeEventListener('scroll', dismissNow, true);
+            window.removeEventListener('resize', dismissNow);
+            window.removeEventListener('blur', dismissNow);
             window.removeEventListener('keydown', handleKeyDown);
         };
     }, [cancel, dismissNow]);

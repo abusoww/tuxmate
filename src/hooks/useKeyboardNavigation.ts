@@ -145,6 +145,18 @@ export function useKeyboardNavigation(
     }, [navItems, focusPos, onToggleCategory, onToggleApp, clearFocus]);
 
     useEffect(() => {
+        const handleFocusIn = (e: FocusEvent) => {
+            const target = e.target;
+            if (target instanceof HTMLElement && !target.closest('[data-nav-id]')) {
+                setFocusPos(prev => (prev === null ? prev : null));
+                setIsKeyboardNavigating(prev => (prev ? false : prev));
+            }
+        };
+        document.addEventListener('focusin', handleFocusIn);
+        return () => document.removeEventListener('focusin', handleFocusIn);
+    }, []);
+
+    useEffect(() => {
         if (!focusPos || !fromKeyboard.current) return;
 
         const item = navItems[focusPos.col]?.[focusPos.row];

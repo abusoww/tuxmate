@@ -55,13 +55,13 @@ export function MobileHeader({
     });
 
     const currentDistro = distros.find(d => d.id === selectedDistro);
-    const distroColor = currentDistro?.color || 'var(--accent)';
+    const distroTextColor = `var(--distro-${selectedDistro})`;
     const isSearchVisible = searchOpen || searchQuery.length > 0;
 
     const activeAccentColor =
         activeFilter === 'all' || activeFilter === 'selected'
-            ? distroColor
-            : MOBILE_CATEGORY_META[activeFilter]?.color || distroColor;
+            ? distroTextColor
+            : MOBILE_CATEGORY_META[activeFilter]?.color || distroTextColor;
 
     const syncIndicator = useCallback(() => {
         const el = tabRefs.current.get(activeFilter);
@@ -297,7 +297,7 @@ export function MobileHeader({
                         >
                             <Layers
                                 className="w-[14px] h-[14px] shrink-0 transition-colors duration-200"
-                                style={{ color: activeFilter === 'all' ? distroColor : 'var(--text-muted)' }}
+                                style={{ color: activeFilter === 'all' ? distroTextColor : 'var(--text-muted)' }}
                                 strokeWidth={2.1}
                             />
                             <span>All</span>
@@ -317,14 +317,14 @@ export function MobileHeader({
                             >
                                 <CheckCircle2
                                     className="w-[14px] h-[14px] shrink-0 transition-colors duration-200"
-                                    style={{ color: distroColor }}
+                                    style={{ color: distroTextColor }}
                                     strokeWidth={2.1}
                                 />
                                 <span>Selected</span>
                                 <span
                                     key={selectedCount}
                                     className="font-mono text-[12px] font-bold badge-pop inline-block"
-                                    style={{ color: distroColor }}
+                                    style={{ color: distroTextColor }}
                                 >
                                     {selectedCount}
                                 </span>

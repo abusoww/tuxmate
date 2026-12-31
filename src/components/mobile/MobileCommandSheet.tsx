@@ -252,31 +252,33 @@ function MobileCommandSheetContent({
             </div>
 
             <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3.5 scrollbar-thin">
-                <DistroRepoOptions
-                    distroId={distroId}
-                    hasAurPackages={hasAurPackages}
-                    aurAppNames={aurAppNames}
-                    selectedHelper={selectedHelper}
-                    setSelectedHelper={setSelectedHelper}
-                    hasYayInstalled={hasYayInstalled}
-                    setHasYayInstalled={setHasYayInstalled}
-                    hasRpmFusionPackages={hasRpmFusionPackages}
-                    rpmFusionAppNames={rpmFusionAppNames}
-                    hasRpmFusionInstalled={hasRpmFusionInstalled}
-                    setHasRpmFusionInstalled={setHasRpmFusionInstalled}
-                    hasUnfreePackages={hasUnfreePackages}
-                    unfreeAppNames={unfreeAppNames}
-                    nixMode={nixMode}
-                    setNixMode={setNixMode}
-                    hasFlatpakFallbackPackages={hasFlatpakFallbackPackages}
-                    flatpakFallbackAppNames={flatpakFallbackAppNames}
-                />
+                {activeTab !== 'apps' && (
+                    <DistroRepoOptions
+                        distroId={distroId}
+                        hasAurPackages={hasAurPackages}
+                        aurAppNames={aurAppNames}
+                        selectedHelper={selectedHelper}
+                        setSelectedHelper={setSelectedHelper}
+                        hasYayInstalled={hasYayInstalled}
+                        setHasYayInstalled={setHasYayInstalled}
+                        hasRpmFusionPackages={hasRpmFusionPackages}
+                        rpmFusionAppNames={rpmFusionAppNames}
+                        hasRpmFusionInstalled={hasRpmFusionInstalled}
+                        setHasRpmFusionInstalled={setHasRpmFusionInstalled}
+                        hasUnfreePackages={hasUnfreePackages}
+                        unfreeAppNames={unfreeAppNames}
+                        nixMode={nixMode}
+                        setNixMode={setNixMode}
+                        hasFlatpakFallbackPackages={hasFlatpakFallbackPackages}
+                        flatpakFallbackAppNames={flatpakFallbackAppNames}
+                    />
+                )}
 
                 {activeTab === 'command' && (
                     <div key="tab-command" className="rounded-xl border border-[var(--border-primary)] bg-[var(--bg-well)] p-3.5 font-mono text-[12.5px] leading-[1.65] overflow-x-auto animate-mobile-tab">
                         <div className="flex items-start gap-2">
                             {!isNixConfig && (
-                                <span className="select-none shrink-0 font-bold" style={{ color: distroColor }}>
+                                <span className="select-none shrink-0 font-bold" style={{ color: `var(--distro-${distroId})` }}>
                                     $
                                 </span>
                             )}

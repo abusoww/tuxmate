@@ -87,13 +87,15 @@ export function createProfile(input: {
     const note = sanitizeShareNote(input.note);
     const settings: NonNullable<TuxMateProfile['settings']> = {};
 
-    if (input.aurHelper === 'yay' || input.aurHelper === 'paru') {
-        settings.aurHelper = input.aurHelper;
+    if (input.distro === 'arch') {
+        if (input.aurHelper === 'yay' || input.aurHelper === 'paru') {
+            settings.aurHelper = input.aurHelper;
+        }
+        if (typeof input.hasAurHelperInstalled === 'boolean') {
+            settings.hasAurHelperInstalled = input.hasAurHelperInstalled;
+        }
     }
-    if (typeof input.hasAurHelperInstalled === 'boolean') {
-        settings.hasAurHelperInstalled = input.hasAurHelperInstalled;
-    }
-    if (typeof input.hasRpmFusionInstalled === 'boolean') {
+    if (input.distro === 'fedora' && typeof input.hasRpmFusionInstalled === 'boolean') {
         settings.hasRpmFusionInstalled = input.hasRpmFusionInstalled;
     }
     if (supportsFlatpakFallback(input.distro) && (input.useFlatpakFallback || validApps.includes(FLATPAK_APP_ID))) {

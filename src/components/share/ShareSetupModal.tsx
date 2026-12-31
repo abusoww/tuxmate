@@ -133,11 +133,11 @@ function ShareSetupModalContent({
                 />
 
                 <div
-                    className={`relative z-10 w-full sm:max-w-lg flex flex-col bg-[var(--bg-primary)] border border-[var(--border-secondary)] rounded-t-2xl sm:rounded-[12px] shadow-2xl overflow-hidden ${
+                    className={`relative z-10 w-full sm:max-w-lg max-h-[90dvh] sm:max-h-[86vh] flex flex-col bg-[var(--bg-primary)] border border-[var(--border-secondary)] rounded-t-2xl sm:rounded-[12px] shadow-2xl overflow-hidden ${
                         isClosing ? 'animate-modal-exit' : 'animate-modal-enter'
                     }`}
                 >
-                    <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-[var(--border-primary)]">
+                    <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-[var(--border-primary)] shrink-0">
                         <div className="min-w-0">
                             <h3 id="share-setup-title" className="text-[16px] font-bold tracking-[-0.015em] text-[var(--text-primary)] truncate">
                                 Share setup
@@ -157,7 +157,7 @@ function ShareSetupModalContent({
                         </button>
                     </div>
 
-                    <div className="p-5 space-y-4">
+                    <div className="flex-1 min-h-0 overflow-y-auto p-5 space-y-4 scrollbar-thin">
                         <div className="space-y-1.5">
                             <div className="flex items-center justify-between text-xs">
                                 <label htmlFor="share-note-input" className="font-medium text-[var(--text-secondary)]">
@@ -198,7 +198,7 @@ function ShareSetupModalContent({
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-2 px-5 py-3.5 border-t border-[var(--border-primary)]">
+                    <div className="flex items-center gap-2 px-5 py-3.5 pb-[calc(0.9rem+env(safe-area-inset-bottom))] sm:pb-3.5 border-t border-[var(--border-primary)] shrink-0">
                         <button
                             type="button"
                             onClick={() => void handleCopyLink()}

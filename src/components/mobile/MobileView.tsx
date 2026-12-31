@@ -375,6 +375,7 @@ export function MobileView({
             <MobileBottomDock
                 selectedCount={selectedCount}
                 selectedDistro={selectedDistro}
+                nixMode={nixMode}
                 command={command}
                 copied={copied}
                 hasRepoOptions={hasRepoOptions}

@@ -123,8 +123,11 @@ export function Sidebar({
     }, []);
 
     useEffect(() => {
-        if (!distroOpen) {
-            // eslint-disable-next-line react-hooks/set-state-in-effect
+        if (!distroOpen || collapsed) {
+            if (collapsed && distroOpen) {
+                // eslint-disable-next-line react-hooks/set-state-in-effect
+                setDistroOpen(false);
+            }
             setResolverOpen(false);
             setHasSwitchedView(false);
             return;
@@ -132,19 +135,38 @@ export function Sidebar({
         const updateRect = () => {
             if (!triggerRef.current) return;
             const rect = triggerRef.current.getBoundingClientRect();
-            const top = rect.bottom + 6;
-            const availableBelow = window.innerHeight - top - 16;
+            const availableBelow = window.innerHeight - rect.bottom - 22;
+            const maxHeight = Math.max(200, Math.min(Math.max(availableBelow, 260), 520, window.innerHeight - 32));
+            const top = availableBelow < 240
+                ? Math.max(16, window.innerHeight - maxHeight - 16)
+                : rect.bottom + 6;
             setDropdownRect({
                 top,
                 left: rect.left,
                 width: rect.width,
-                maxHeight: Math.max(220, Math.min(availableBelow, 520)),
+                maxHeight,
             });
         };
         updateRect();
 
+        let focusRafId: number | null = null;
+        if (!resolverOpen) {
+            focusRafId = requestAnimationFrame(() => {
+                const selectedBtn = panelRef.current?.querySelector<HTMLButtonElement>('[aria-selected="true"]');
+                selectedBtn?.focus();
+            });
+        }
+
         const handleClickOutside = (e: MouseEvent) => {
             const target = e.target as Node;
+            if (dropdownRef.current?.contains(target) || panelRef.current?.contains(target)) {
+                return;
+            }
+            setDistroOpen(false);
+        };
+        const handleFocusIn = (e: FocusEvent) => {
+            const target = e.target as Node | null;
+            if (!target) return;
             if (dropdownRef.current?.contains(target) || panelRef.current?.contains(target)) {
                 return;
             }
@@ -189,16 +211,19 @@ export function Sidebar({
             updateRect();
         };
         document.addEventListener('mousedown', handleClickOutside);
+        document.addEventListener('focusin', handleFocusIn);
         document.addEventListener('keydown', handleKey);
         window.addEventListener('resize', handleResize);
         window.addEventListener('scroll', handleScroll, true);
         return () => {
+            if (focusRafId !== null) cancelAnimationFrame(focusRafId);
             document.removeEventListener('mousedown', handleClickOutside);
+            document.removeEventListener('focusin', handleFocusIn);
             document.removeEventListener('keydown', handleKey);
             window.removeEventListener('resize', handleResize);
             window.removeEventListener('scroll', handleScroll, true);
         };
-    }, [distroOpen, resolverOpen]);
+    }, [distroOpen, resolverOpen, collapsed]);
 
     if (collapsed) return null;
 
@@ -292,6 +317,7 @@ export function Sidebar({
                         ref={triggerRef}
                         type="button"
                         onClick={() => setDistroOpen(prev => !prev)}
+                        aria-haspopup="listbox"
                         aria-expanded={distroOpen}
                         className="w-full h-[42px] flex items-center gap-2.5 px-3 rounded-[7px] border border-[var(--border-primary)] bg-[var(--bg-secondary)] hover:bg-[var(--bg-tertiary)] hover:border-[var(--border-secondary)] pressable cursor-pointer"
                     >
@@ -364,7 +390,7 @@ export function Sidebar({
                                                     {DISTRO_COUNTS[distro.id]}
                                                 </span>
                                                 {active ? (
-                                                    <Check className="w-4 h-4 shrink-0 check-draw" style={{ color: distro.color }} strokeWidth={2.5} />
+                                                    <Check className="w-4 h-4 shrink-0 check-draw" style={{ color: `var(--distro-${distro.id})` }} strokeWidth={2.5} />
                                                 ) : (
                                                     <span className="w-4 shrink-0" />
                                                 )}
@@ -543,7 +569,7 @@ export function Sidebar({
                             {selectedCount > 0 ? (
                                 <div className="flex items-start gap-2">
                                     {!isNixConfig && (
-                                        <span className="text-[12.5px] font-mono font-bold shrink-0 select-none" style={{ color: distroColor }}>
+                                        <span className="text-[12.5px] font-mono font-bold shrink-0 select-none" style={{ color: `var(--distro-${selectedDistro})` }}>
                                             $
                                         </span>
                                     )}

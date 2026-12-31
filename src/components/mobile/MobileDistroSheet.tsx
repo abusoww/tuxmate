@@ -139,7 +139,7 @@ function MobileDistroSheetContent({
 
                                         <span className="w-5 flex items-center justify-end shrink-0">
                                             {active && (
-                                                <Check className="w-4 h-4 check-draw" style={{ color: distro.color }} strokeWidth={2.75} />
+                                                <Check className="w-4 h-4 check-draw" style={{ color: `var(--distro-${distro.id})` }} strokeWidth={2.75} />
                                             )}
                                         </span>
                                     </button>

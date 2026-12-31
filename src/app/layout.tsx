@@ -58,9 +58,13 @@ const themeScript = `
       theme = localStorage.getItem('theme');
     } catch (e) {}
     try {
-      var isDark = theme ? theme === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      var isDark = theme === 'dark' ? true : theme === 'light' ? false : window.matchMedia('(prefers-color-scheme: dark)').matches;
       if (!isDark) {
         document.documentElement.classList.add('light');
+      }
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) {
+        meta.setAttribute('content', isDark ? '#262522' : '#fbf7f0');
       }
     } catch (e) {}
   })();
@@ -81,7 +85,7 @@ export default function RootLayout({
         <link rel="manifest" href="/manifest.json" />
         <meta name="theme-color" content="#262522" />
         <meta name="mobile-web-app-capable" content="yes" />
-        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <link rel="apple-touch-icon" href="/icon-192.png" />
 
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />

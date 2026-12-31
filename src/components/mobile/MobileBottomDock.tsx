@@ -2,10 +2,12 @@
 
 import { Check, ChevronUp, Copy } from 'lucide-react';
 import { distros, type DistroId } from '@/lib/data';
+import type { NixOutputMode } from '@/lib/scripts';
 
 interface MobileBottomDockProps {
     selectedCount: number;
     selectedDistro: DistroId;
+    nixMode?: NixOutputMode;
     command: string;
     copied: boolean;
     hasRepoOptions: boolean;
@@ -16,6 +18,7 @@ interface MobileBottomDockProps {
 export function MobileBottomDock({
     selectedCount,
     selectedDistro,
+    nixMode = 'nixos',
     command,
     copied,
     hasRepoOptions,
@@ -27,7 +30,7 @@ export function MobileBottomDock({
     const currentDistro = distros.find(d => d.id === selectedDistro);
     const distroColor = currentDistro?.color || 'var(--accent)';
     const distroOnColor = currentDistro?.onColor || '#ffffff';
-    const isNixConfig = selectedDistro === 'nix' && !command.startsWith('nix ') && !command.startsWith('NIXPKGS_');
+    const isNixConfig = selectedDistro === 'nix' && nixMode !== 'shell';
     const previewText = isNixConfig
         ? (command
             .split('\n')

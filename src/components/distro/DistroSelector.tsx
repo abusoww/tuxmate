@@ -34,24 +34,41 @@ export function DistroSelector({
     }, []);
 
     useEffect(() => {
-        if (isOpen && buttonRef.current) {
+        if (!isOpen) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
+            setResolverOpen(false);
+            setHasSwitchedView(false);
+            return;
+        }
+        if (buttonRef.current) {
             const rect = buttonRef.current.getBoundingClientRect();
             setDropdownPos({
                 top: rect.bottom + 8,
                 right: Math.max(12, window.innerWidth - rect.right),
             });
-            requestAnimationFrame(() => {
+        }
+        let rafId: number | null = null;
+        if (!resolverOpen) {
+            rafId = requestAnimationFrame(() => {
                 const selectedBtn = listboxRef.current?.querySelector<HTMLButtonElement>('[aria-selected="true"]');
                 selectedBtn?.focus();
             });
-        } else {
-            setResolverOpen(false);
-            setHasSwitchedView(false);
         }
-    }, [isOpen]);
+        return () => {
+            if (rafId !== null) cancelAnimationFrame(rafId);
+        };
+    }, [isOpen, resolverOpen]);
 
     useEffect(() => {
         if (!isOpen) return;
+        const onFocusIn = (e: FocusEvent) => {
+            const target = e.target as Node | null;
+            if (!target) return;
+            if (buttonRef.current?.contains(target) || listboxRef.current?.contains(target)) {
+                return;
+            }
+            setIsOpen(false);
+        };
         const onKey = (e: KeyboardEvent) => {
             if (resolverOpen) {
                 if (e.key === 'Escape' && !e.defaultPrevented) {
@@ -84,10 +101,12 @@ export function DistroSelector({
             }
             setIsOpen(false);
         };
+        document.addEventListener('focusin', onFocusIn);
         window.addEventListener('keydown', onKey);
         window.addEventListener('resize', onResize);
         window.addEventListener('scroll', onScroll, true);
         return () => {
+            document.removeEventListener('focusin', onFocusIn);
             window.removeEventListener('keydown', onKey);
             window.removeEventListener('resize', onResize);
             window.removeEventListener('scroll', onScroll, true);
@@ -157,7 +176,7 @@ export function DistroSelector({
                                         {DISTRO_COUNTS[distro.id]}
                                     </span>
                                     {active ? (
-                                        <Check className="w-4 h-4 shrink-0 check-draw" style={{ color: distro.color }} strokeWidth={2.5} />
+                                        <Check className="w-4 h-4 shrink-0 check-draw" style={{ color: `var(--distro-${distro.id})` }} strokeWidth={2.5} />
                                     ) : (
                                         <span className="w-4 shrink-0" />
                                     )}

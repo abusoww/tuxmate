@@ -136,6 +136,18 @@ export default function Home() {
     }, []);
 
     useEffect(() => {
+        if (selectedCount === 0) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
+            setDrawerOpen(prev => (prev ? false : prev));
+            setShareModalOpen(prev => (prev ? false : prev));
+        }
+    }, [selectedCount]);
+
+    useEffect(() => {
+        dismissTooltip();
+    }, [searchQuery, selectedDistro, drawerOpen, shareModalOpen, sidebarCollapsed, dismissTooltip]);
+
+    useEffect(() => {
         const updateColumns = () => {
             setColumnCount(computeColumnsForWidth(window.innerWidth, sidebarCollapsed));
         };

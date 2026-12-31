@@ -157,4 +157,18 @@ describe('Profiles & Shareable Setup URLs', () => {
         });
         expect(encodeShareSearchParams(nixosProfile)).toBe('?distro=nix&apps=firefox');
     });
+
+    it('scopes Arch and Fedora settings strictly to their matching distros so cross-distro profiles never poison state', () => {
+        const ubuntuProfile = createProfile({
+            distro: 'ubuntu',
+            selectedApps: ['firefox'],
+            aurHelper: 'paru',
+            hasAurHelperInstalled: true,
+            hasRpmFusionInstalled: true,
+        });
+        expect(ubuntuProfile.settings).toBeUndefined();
+
+        const craftedUrl = parseShareSearchParams('?distro=ubuntu&apps=firefox&helper=paru&aurReady=1&rpmfReady=1');
+        expect(craftedUrl?.settings).toBeUndefined();
+    });
 });

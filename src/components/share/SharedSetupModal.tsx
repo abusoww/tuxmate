@@ -332,7 +332,7 @@ function SharedSetupModalContent({
                                 <div key="shared-cmd" className="rounded-[9px] border border-[var(--border-primary)] bg-[var(--bg-well)] p-4 font-mono text-xs sm:text-[13px] leading-relaxed overflow-x-auto max-h-44 scrollbar-thin animate-mobile-tab">
                                     <div className="flex items-start gap-2.5">
                                         {!isNixConfig && (
-                                            <span className="select-none shrink-0 font-bold" style={{ color: distroColor }}>
+                                            <span className="select-none shrink-0 font-bold" style={{ color: `var(--distro-${distroId})` }}>
                                                 $
                                             </span>
                                         )}

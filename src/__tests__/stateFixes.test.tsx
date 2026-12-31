@@ -167,4 +167,29 @@ describe('State, Theme, Hydration & Clipboard Hardening', () => {
         expect(count).toBe(1);
         expect(latestState.useFlatpakFallback).toBe(false);
     });
+
+    it('preserves saved localStorage selections and nixMode while previewing a shared URL', () => {
+        localStorage.setItem('tuxmate_distro', 'debian');
+        localStorage.setItem('tuxmate_apps', JSON.stringify(['vlc']));
+        localStorage.setItem('tuxmate_nix_mode', 'home-manager');
+        window.history.replaceState({}, '', '/?distro=ubuntu&apps=firefox');
+
+        let latestState!: ReturnType<typeof useLinuxInit>;
+        render(<LinuxInitHarness onState={(s) => { latestState = s; }} />);
+
+        expect(latestState.selectedDistro).toBe('ubuntu');
+        expect(latestState.sharedSetup).not.toBeNull();
+        expect(latestState.nixMode).toBe('home-manager');
+        // Merely viewing a shared link must not clobber the user's own saved localStorage setup
+        expect(localStorage.getItem('tuxmate_distro')).toBe('debian');
+        expect(localStorage.getItem('tuxmate_apps')).toBe(JSON.stringify(['vlc']));
+        expect(localStorage.getItem('tuxmate_nix_mode')).toBe('home-manager');
+
+        // Dismissing ("Customize apps") commits the shared setup while keeping saved nixMode intact
+        act(() => {
+            latestState.dismissSharedSetup();
+        });
+        expect(localStorage.getItem('tuxmate_distro')).toBe('ubuntu');
+        expect(localStorage.getItem('tuxmate_nix_mode')).toBe('home-manager');
+    });
 });

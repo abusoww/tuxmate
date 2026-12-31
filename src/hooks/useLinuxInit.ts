@@ -103,9 +103,19 @@ export function useLinuxInit(): UseLinuxInitReturn {
     const [sharedSetup, setSharedSetup] = useState<SharedSetupInfo | null>(null);
     const [hydrated, setHydrated] = useState(false);
     const restoredFromUrlRef = useRef(false);
+    const selectedAppsRef = useRef<Set<string>>(selectedApps);
+
+    useEffect(() => {
+        selectedAppsRef.current = selectedApps;
+    }, [selectedApps]);
 
     useEffect(() => {
         try {
+            const savedYay = localStorage.getItem(STORAGE_KEY_YAY) ?? localStorage.getItem(LEGACY_KEYS.yay);
+            const savedHelper = (localStorage.getItem(STORAGE_KEY_HELPER) ?? localStorage.getItem(LEGACY_KEYS.helper)) as 'yay' | 'paru' | null;
+            const savedRpmFusion = localStorage.getItem(STORAGE_KEY_RPMFUSION);
+            const savedNixMode = localStorage.getItem(STORAGE_KEY_NIX_MODE);
+
             const urlProfile =
                 typeof window !== 'undefined' ? parseShareSearchParams(window.location.search) : null;
 
@@ -117,11 +127,25 @@ export function useLinuxInit(): UseLinuxInitReturn {
                 setSelectedDistroState(urlProfile.distro);
                 setUseFlatpakFallbackState(urlFallback);
                 setSelectedApps(new Set(urlProfile.apps));
-                setSelectedHelper(urlProfile.settings?.aurHelper ?? 'yay');
-                setHasYayInstalled(urlProfile.settings?.hasAurHelperInstalled ?? false);
-                setHasRpmFusionInstalled(urlProfile.settings?.hasRpmFusionInstalled ?? false);
+                setSelectedHelper(
+                    urlProfile.distro === 'arch'
+                        ? (urlProfile.settings?.aurHelper ?? 'yay')
+                        : (savedHelper === 'paru' ? 'paru' : 'yay')
+                );
+                setHasYayInstalled(
+                    urlProfile.distro === 'arch'
+                        ? (urlProfile.settings?.hasAurHelperInstalled ?? false)
+                        : savedYay === 'true'
+                );
+                setHasRpmFusionInstalled(
+                    urlProfile.distro === 'fedora'
+                        ? (urlProfile.settings?.hasRpmFusionInstalled ?? false)
+                        : savedRpmFusion === 'true'
+                );
                 if (urlProfile.distro === 'nix') {
                     setNixMode(urlProfile.settings?.nixMode ?? 'nixos');
+                } else if (isNixOutputMode(savedNixMode)) {
+                    setNixMode(savedNixMode);
                 }
                 if (urlProfile.apps.length > 0) {
                     setSharedSetup({
@@ -138,11 +162,7 @@ export function useLinuxInit(): UseLinuxInitReturn {
 
             const savedDistro = (localStorage.getItem(STORAGE_KEY_DISTRO) ?? localStorage.getItem(LEGACY_KEYS.distro)) as DistroId | null;
             const savedApps = localStorage.getItem(STORAGE_KEY_APPS) ?? localStorage.getItem(LEGACY_KEYS.apps);
-            const savedYay = localStorage.getItem(STORAGE_KEY_YAY) ?? localStorage.getItem(LEGACY_KEYS.yay);
-            const savedHelper = (localStorage.getItem(STORAGE_KEY_HELPER) ?? localStorage.getItem(LEGACY_KEYS.helper)) as 'yay' | 'paru' | null;
-            const savedRpmFusion = localStorage.getItem(STORAGE_KEY_RPMFUSION);
             const savedFlatpakFallback = localStorage.getItem(STORAGE_KEY_FLATPAK_FALLBACK);
-            const savedNixMode = localStorage.getItem(STORAGE_KEY_NIX_MODE);
 
             const resolvedDistro = savedDistro && distros.some(d => d.id === savedDistro) ? savedDistro : 'ubuntu';
             if (savedDistro && distros.some(d => d.id === savedDistro)) {
@@ -206,7 +226,7 @@ export function useLinuxInit(): UseLinuxInitReturn {
     }, [hydrated]);
 
     useEffect(() => {
-        if (!hydrated) return;
+        if (!hydrated || sharedSetup) return;
         try {
             localStorage.setItem(STORAGE_KEY_DISTRO, selectedDistro);
             localStorage.setItem(STORAGE_KEY_APPS, JSON.stringify([...selectedApps]));
@@ -227,6 +247,7 @@ export function useLinuxInit(): UseLinuxInitReturn {
         useFlatpakFallbackState,
         nixMode,
         hydrated,
+        sharedSetup,
     ]);
 
     const useFlatpakFallback = supportsFlatpakFallback(selectedDistro) && useFlatpakFallbackState;
@@ -244,6 +265,7 @@ export function useLinuxInit(): UseLinuxInitReturn {
                         next.add(appId);
                     }
                 });
+                selectedAppsRef.current = next;
                 return next;
             });
         }
@@ -346,7 +368,7 @@ export function useLinuxInit(): UseLinuxInitReturn {
     }, [selectedDistro, useFlatpakFallback]);
 
     const setSelectedDistro = useCallback((distroId: DistroId) => {
-        const hasFlatpakApp = selectedApps.has(FLATPAK_APP_ID);
+        const hasFlatpakApp = selectedAppsRef.current.has(FLATPAK_APP_ID);
         const nextFallback = supportsFlatpakFallback(distroId) && (useFlatpakFallbackState || hasFlatpakApp);
         if (nextFallback && !useFlatpakFallbackState) {
             setUseFlatpakFallbackState(true);
@@ -360,21 +382,23 @@ export function useLinuxInit(): UseLinuxInitReturn {
                     next.add(appId);
                 }
             });
+            selectedAppsRef.current = next;
             return next;
         });
-    }, [useFlatpakFallbackState, selectedApps]);
+    }, [useFlatpakFallbackState]);
 
     const toggleApp = useCallback((appId: string) => {
         const app = apps.find(a => a.id === appId);
         if (!app || !globalIsAppAvailable(app, selectedDistro, useFlatpakFallback)) return;
 
         if (appId === FLATPAK_APP_ID && supportsFlatpakFallback(selectedDistro)) {
-            const willSelectFlatpak = !selectedApps.has(FLATPAK_APP_ID);
+            const willSelectFlatpak = !selectedAppsRef.current.has(FLATPAK_APP_ID);
             if (willSelectFlatpak) {
                 setUseFlatpakFallbackState(true);
                 setSelectedApps(prev => {
                     const next = new Set(prev);
                     next.add(FLATPAK_APP_ID);
+                    selectedAppsRef.current = next;
                     return next;
                 });
             } else {
@@ -388,6 +412,7 @@ export function useLinuxInit(): UseLinuxInitReturn {
                             next.add(id);
                         }
                     });
+                    selectedAppsRef.current = next;
                     return next;
                 });
             }
@@ -398,9 +423,10 @@ export function useLinuxInit(): UseLinuxInitReturn {
             const next = new Set(prev);
             if (next.has(appId)) next.delete(appId);
             else next.add(appId);
+            selectedAppsRef.current = next;
             return next;
         });
-    }, [selectedDistro, useFlatpakFallback, selectedApps]);
+    }, [selectedDistro, useFlatpakFallback]);
 
     const enableFlatpakFallbackAndSelect = useCallback((appId: string) => {
         const app = apps.find(a => a.id === appId);
@@ -410,11 +436,13 @@ export function useLinuxInit(): UseLinuxInitReturn {
         setSelectedApps(prev => {
             const next = new Set(prev);
             next.add(appId);
+            selectedAppsRef.current = next;
             return next;
         });
     }, [selectedDistro]);
 
     const clearAll = useCallback(() => {
+        selectedAppsRef.current = new Set();
         setSelectedApps(new Set());
     }, []);
 
@@ -431,9 +459,10 @@ export function useLinuxInit(): UseLinuxInitReturn {
         setSelectedDistroState(profile.distro);
         setUseFlatpakFallbackState(nextFallback);
         setSelectedApps(uniqueValid);
-        setSelectedHelper(profile.settings?.aurHelper ?? 'yay');
-        setHasYayInstalled(profile.settings?.hasAurHelperInstalled ?? false);
-        setHasRpmFusionInstalled(profile.settings?.hasRpmFusionInstalled ?? false);
+        selectedAppsRef.current = uniqueValid;
+        setSelectedHelper(profile.distro === 'arch' ? (profile.settings?.aurHelper ?? 'yay') : 'yay');
+        setHasYayInstalled(profile.distro === 'arch' ? (profile.settings?.hasAurHelperInstalled ?? false) : false);
+        setHasRpmFusionInstalled(profile.distro === 'fedora' ? (profile.settings?.hasRpmFusionInstalled ?? false) : false);
         if (profile.distro === 'nix') {
             setNixMode(profile.settings?.nixMode ?? 'nixos');
         }
@@ -445,9 +474,9 @@ export function useLinuxInit(): UseLinuxInitReturn {
             distro: selectedDistro,
             selectedApps,
             note,
-            aurHelper: selectedHelper,
-            hasAurHelperInstalled: hasYayInstalled,
-            hasRpmFusionInstalled,
+            aurHelper: selectedDistro === 'arch' ? selectedHelper : undefined,
+            hasAurHelperInstalled: selectedDistro === 'arch' ? hasYayInstalled : undefined,
+            hasRpmFusionInstalled: selectedDistro === 'fedora' ? hasRpmFusionInstalled : undefined,
             useFlatpakFallback,
             nixMode: selectedDistro === 'nix' ? nixMode : undefined,
         });
@@ -464,9 +493,9 @@ export function useLinuxInit(): UseLinuxInitReturn {
         const profile = createProfile({
             distro: selectedDistro,
             selectedApps,
-            aurHelper: selectedHelper,
-            hasAurHelperInstalled: hasYayInstalled,
-            hasRpmFusionInstalled,
+            aurHelper: selectedDistro === 'arch' ? selectedHelper : undefined,
+            hasAurHelperInstalled: selectedDistro === 'arch' ? hasYayInstalled : undefined,
+            hasRpmFusionInstalled: selectedDistro === 'fedora' ? hasRpmFusionInstalled : undefined,
             useFlatpakFallback,
             nixMode: selectedDistro === 'nix' ? nixMode : undefined,
         });

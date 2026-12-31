@@ -1,5 +1,6 @@
 const CACHE_PREFIX = 'tuxmate-shell-';
-const FALLBACK_CACHE = `${CACHE_PREFIX}v5`;
+const BUILD_ID = '__TUXMATE_BUILD_ID__';
+const CACHE_NAME = `${CACHE_PREFIX}${BUILD_ID}`;
 const APP_SHELL_URLS = [
     '/',
     '/manifest.json',
@@ -7,8 +8,6 @@ const APP_SHELL_URLS = [
     '/icon-192.png',
     '/icon-512.png',
 ];
-
-let activeCacheName = null;
 
 function offlineResponse() {
     return new Response('Offline', {
@@ -18,26 +17,18 @@ function offlineResponse() {
     });
 }
 
-async function resolveActiveCacheName() {
-    if (activeCacheName) return activeCacheName;
-    const names = await caches.keys();
-    const existing = names.find((name) => name.startsWith(CACHE_PREFIX));
-    activeCacheName = existing || FALLBACK_CACHE;
-    return activeCacheName;
-}
-
-async function loadBuildManifest() {
+async function loadBuildAssets() {
     try {
         const res = await fetch('/sw-assets.json', { cache: 'no-cache' });
-        if (!res.ok) return { buildId: 'v5', assets: [] };
+        if (!res.ok) return [];
         const data = await res.json();
-        const buildId = typeof data?.buildId === 'string' && data.buildId ? data.buildId : 'v5';
-        const assets = Array.isArray(data?.assets)
-            ? data.assets.filter((u) => typeof u === 'string' && u.startsWith('/_next/static/'))
+        return Array.isArray(data?.assets)
+            ? data.assets.filter(
+                (u) => typeof u === 'string' && u.startsWith('/_next/static/') && !/[\s\\]/.test(u)
+            )
             : [];
-        return { buildId, assets };
     } catch {
-        return { buildId: 'v5', assets: [] };
+        return [];
     }
 }
 
@@ -53,17 +44,14 @@ async function purgeStaleCaches(keepName) {
 self.addEventListener('install', (event) => {
     event.waitUntil(
         (async () => {
-            const manifest = await loadBuildManifest();
-            const cacheName = `${CACHE_PREFIX}${manifest.buildId}`;
-            activeCacheName = cacheName;
-            const urls = Array.from(new Set([...APP_SHELL_URLS, ...manifest.assets]));
+            const assets = await loadBuildAssets();
+            const urls = Array.from(new Set([...APP_SHELL_URLS, ...assets]));
             try {
-                const cache = await caches.open(cacheName);
+                const cache = await caches.open(CACHE_NAME);
                 await cache.addAll(urls);
             } catch {
                 // Best-effort precaching so install still succeeds in partial/dev environments
             }
-            await purgeStaleCaches(cacheName);
             await self.skipWaiting();
         })()
     );
@@ -72,8 +60,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
     event.waitUntil(
         (async () => {
-            const keepName = await resolveActiveCacheName();
-            await purgeStaleCaches(keepName);
+            await purgeStaleCaches(CACHE_NAME);
             await self.clients.claim();
         })()
     );
@@ -101,8 +88,8 @@ self.addEventListener('fetch', (event) => {
                         const responseToCache = response.clone();
                         const cacheKey = isAppRootHtml ? '/' : event.request;
                         event.waitUntil(
-                            resolveActiveCacheName()
-                                .then((name) => caches.open(name))
+                            caches
+                                .open(CACHE_NAME)
                                 .then((cache) => cache.put(cacheKey, responseToCache))
                                 .catch(() => {})
                         );

@@ -77,7 +77,7 @@ export function DistroRepoOptions({
                                 </p>
                             )}
                         </div>
-                        <div className="relative grid grid-cols-2 p-[3px] rounded-[8px] bg-[var(--bg-well)] border border-[var(--border-primary)] w-[138px] shrink-0">
+                        <div role="group" aria-label="AUR helper" className="relative grid grid-cols-2 p-[3px] rounded-[8px] bg-[var(--bg-well)] border border-[var(--border-primary)] w-[138px] shrink-0">
                             <span
                                 aria-hidden="true"
                                 className="pointer-events-none absolute top-[3px] bottom-[3px] left-[3px] w-[calc(50%-3px)] rounded-[5px] bg-[var(--bg-tertiary)] border border-[var(--border-secondary)]/50 shadow-xs"
@@ -92,6 +92,7 @@ export function DistroRepoOptions({
                                     <button
                                         key={helper}
                                         type="button"
+                                        aria-pressed={active}
                                         onClick={() => setSelectedHelper(helper)}
                                         className={`relative z-10 py-1 px-2 rounded-[5px] font-mono text-[12px] pressable cursor-pointer ${
                                             active
@@ -130,7 +131,7 @@ export function DistroRepoOptions({
                             </span>
                         )}
                     </div>
-                    <div className="relative grid grid-cols-3 p-[3px] rounded-[8px] bg-[var(--bg-well)] border border-[var(--border-primary)]">
+                    <div role="group" aria-label="Nix output mode" className="relative grid grid-cols-3 p-[3px] rounded-[8px] bg-[var(--bg-well)] border border-[var(--border-primary)]">
                         <span
                             aria-hidden="true"
                             className="pointer-events-none absolute top-[3px] bottom-[3px] left-[3px] w-[calc((100%-6px)/3)] rounded-[5px] bg-[var(--bg-tertiary)] border border-[var(--border-secondary)]/50 shadow-xs"
@@ -145,6 +146,7 @@ export function DistroRepoOptions({
                                 <button
                                     key={m.id}
                                     type="button"
+                                    aria-pressed={active}
                                     onClick={() => setNixMode(m.id)}
                                     className={`relative z-10 py-1.5 px-1.5 rounded-[5px] font-mono text-[11.5px] pressable cursor-pointer truncate ${
                                         active
