@@ -443,7 +443,7 @@ export function Sidebar({
                     )}
 
                     <div
-                        className={`grid transition-[grid-template-rows,opacity] duration-[240ms] ease-[var(--ease-drawer)] ${
+                        className={`grid collapsible-grid ${
                             showFlatpakFallbackRow ? 'grid-rows-[1fr] opacity-100 visible' : 'grid-rows-[0fr] opacity-0 invisible'
                         }`}
                     >
@@ -496,7 +496,7 @@ export function Sidebar({
                     </div>
 
                     <div
-                        className={`grid transition-[grid-template-rows,opacity] duration-[240ms] ease-[var(--ease-drawer)] ${
+                        className={`grid collapsible-grid ${
                             showRepoOptions ? 'grid-rows-[1fr] opacity-100 visible' : 'grid-rows-[0fr] opacity-0 invisible'
                         }`}
                     >

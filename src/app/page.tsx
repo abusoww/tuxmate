@@ -96,7 +96,8 @@ export default function Home() {
     const [copied, setCopied] = useState(false);
     const [linkCopied, setLinkCopied] = useState(false);
     const [activeShortcut, setActiveShortcut] = useState<string | null>(null);
-    const [toast, setToast] = useState<{ text: string; tone: 'ok' | 'err'; closing?: boolean } | null>(null);
+    const [toast, setToast] = useState<{ id: number; text: string; tone: 'ok' | 'err'; closing?: boolean } | null>(null);
+    const toastSeqRef = useRef(0);
     const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const toastExitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -133,7 +134,8 @@ export default function Home() {
     const showToast = useCallback((text: string, tone: 'ok' | 'err' = 'ok') => {
         if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
         if (toastExitTimerRef.current) clearTimeout(toastExitTimerRef.current);
-        setToast({ text, tone, closing: false });
+        toastSeqRef.current += 1;
+        setToast({ id: toastSeqRef.current, text, tone, closing: false });
         toastTimerRef.current = setTimeout(() => {
             toastTimerRef.current = null;
             setToast(prev => (prev ? { ...prev, closing: true } : null));
@@ -498,6 +500,7 @@ export default function Home() {
 
             {toast && typeof document !== 'undefined' && createPortal(
                 <div
+                    key={toast.id}
                     role="status"
                     className={`fixed top-[106px] left-3.5 right-3.5 md:top-4 md:right-4 md:left-auto z-[10000] px-4 py-2.5 rounded-xl border text-xs font-medium shadow-xl text-center md:text-left ${
                         toast.closing ? 'animate-toast-exit' : 'animate-toast-enter'

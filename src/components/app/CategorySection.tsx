@@ -96,7 +96,7 @@ function CategorySectionComponent({
             />
 
             <div
-                className={`grid transition-[grid-template-rows,opacity] duration-[280ms] ease-[var(--ease-drawer)] ${
+                className={`grid collapsible-grid ${
                     isExpanded ? 'grid-rows-[1fr] opacity-100 visible' : 'grid-rows-[0fr] opacity-0 invisible'
                 }`}
             >

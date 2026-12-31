@@ -554,6 +554,10 @@ body::before {
     transition: padding-left 280ms var(--ease-drawer);
 }
 
+.collapsible-grid {
+    transition: grid-template-rows 260ms var(--ease-drawer), opacity 220ms var(--ease-out), visibility 260ms;
+}
+
 .checkbox-pop {
     animation: checkPop 200ms var(--ease-spring);
 }
@@ -685,6 +689,7 @@ body::before {
 
     .sidebar-panel,
     .sidebar-main,
+    .collapsible-grid,
     .chevron-spring,
     .switch-thumb,
     .drawer-tab-indicator {

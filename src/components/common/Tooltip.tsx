@@ -79,11 +79,15 @@ export function Tooltip({
         }
 
         let rafId: number | null = null;
+        let rafId2: number | null = null;
         if (tooltip) {
             // eslint-disable-next-line react-hooks/set-state-in-effect
             setCurrent(tooltip);
             setCopiedPkg(null);
-            rafId = requestAnimationFrame(() => setVisible(true));
+            // Double rAF guarantees one committed paint at opacity 0 before animating in across all engines.
+            rafId = requestAnimationFrame(() => {
+                rafId2 = requestAnimationFrame(() => setVisible(true));
+            });
         } else {
             setVisible(false);
             timeoutRef.current = setTimeout(() => setCurrent(null), 125);
@@ -91,6 +95,7 @@ export function Tooltip({
 
         return () => {
             if (rafId !== null) cancelAnimationFrame(rafId);
+            if (rafId2 !== null) cancelAnimationFrame(rafId2);
             if (timeoutRef.current) clearTimeout(timeoutRef.current);
         };
     }, [tooltip]);
