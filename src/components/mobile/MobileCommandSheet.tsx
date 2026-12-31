@@ -219,7 +219,7 @@ function MobileCommandSheetContent({
                     {tabIndicator.ready && (
                         <span
                             aria-hidden="true"
-                            className="pointer-events-none absolute bottom-0 left-0 h-[2px] rounded-full"
+                            className="pointer-events-none absolute bottom-0 left-0 h-[2px] rounded-full drawer-tab-indicator"
                             style={{
                                 width: `${tabIndicator.width}px`,
                                 transform: `translateX(${tabIndicator.left}px)`,

@@ -171,7 +171,9 @@ export function HowItWorks({ onOpen }: { onOpen?: () => void }) {
         const handleKeyDown = (e: KeyboardEvent) => {
             if (e.ctrlKey || e.altKey || e.metaKey) return;
             // While help is open, `?` closes it even if a viewport resize hid its trigger button.
-            if (!isOpen && (shouldIgnoreShortcut(e) || buttonRef.current?.offsetParent === null)) return;
+            const btn = buttonRef.current;
+            const triggerHidden = !btn || btn.offsetParent === null || Boolean(btn.closest('[inert], [aria-hidden="true"]'));
+            if (!isOpen && (shouldIgnoreShortcut(e) || triggerHidden)) return;
 
             if (e.key === '?' || (e.shiftKey && e.key === '/')) {
                 e.preventDefault();

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import { render, fireEvent, act } from '@testing-library/react';
 import Home from '@/app/page';
 import { ThemeProvider } from '@/hooks/useTheme';
@@ -12,7 +12,18 @@ function renderHome() {
     );
 }
 
-describe('Choreographed entrance motion invariants', () => {
+describe('UI motion & interaction invariants', () => {
+    beforeAll(() => {
+        HTMLDialogElement.prototype.showModal = function showModal() {
+            this.setAttribute('open', '');
+        };
+        HTMLDialogElement.prototype.close = function close() {
+            if (!this.hasAttribute('open')) return;
+            this.removeAttribute('open');
+            queueMicrotask(() => this.dispatchEvent(new Event('close')));
+        };
+    });
+
     beforeEach(() => {
         localStorage.clear();
         vi.useFakeTimers();
@@ -106,5 +117,35 @@ describe('Choreographed entrance motion invariants', () => {
         fireEvent.click(archOption!);
 
         expect(root.getAttribute('data-intro')).toBe('done');
+    });
+
+    it('keeps collapsed sidebar inert, routes / to header search, and opens only one Help modal on ?', () => {
+        const { container } = renderHome();
+        const aside = container.querySelector<HTMLElement>('aside')!;
+        expect(aside.getAttribute('aria-hidden')).toBe('false');
+
+        // Simulate visible desktop layout (jsdom returns null offsetParent by default)
+        const helpButtons = Array.from(container.querySelectorAll<HTMLButtonElement>('button[aria-label="Help and shortcuts"]'));
+        expect(helpButtons.length).toBe(2);
+        for (const btn of helpButtons) {
+            Object.defineProperty(btn, 'offsetParent', { configurable: true, get: () => document.body });
+        }
+        const sidebarSearch = container.querySelector<HTMLInputElement>('aside input[aria-label="Search applications"]')!;
+        const headerSearch = container.querySelector<HTMLInputElement>('header input[aria-label="Search applications"]')!;
+        Object.defineProperty(sidebarSearch, 'offsetParent', { configurable: true, get: () => document.body });
+        Object.defineProperty(headerSearch, 'offsetParent', { configurable: true, get: () => document.body });
+
+        // Collapse sidebar with `[`
+        fireEvent.keyDown(window, { key: '[' });
+        expect(aside.getAttribute('aria-hidden')).toBe('true');
+
+        // `/` must focus the visible collapsed header search, never the inert hidden sidebar input
+        fireEvent.keyDown(window, { key: '/' });
+        expect(document.activeElement).toBe(headerSearch);
+        headerSearch.blur();
+
+        // `?` must open ONLY ONE Help modal (not two from hidden sidebar + visible header)
+        fireEvent.keyDown(document, { key: '?' });
+        expect(document.querySelectorAll('dialog[open]').length).toBe(1);
     });
 });

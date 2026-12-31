@@ -76,7 +76,7 @@ export const MobileAppRow = memo(function MobileAppRow({
             }}
             className="w-full min-h-[58px] py-2.5 px-0.5 flex items-center gap-3 text-left select-none pressable-row"
         >
-            <div className={`w-[26px] h-[26px] flex items-center justify-center shrink-0 ${!isAvailable ? 'grayscale opacity-35' : ''}`}>
+            <div className={`w-[26px] h-[26px] flex items-center justify-center shrink-0 transition-[opacity,filter] duration-200 ease-[var(--ease-out)] ${!isAvailable ? 'grayscale opacity-35' : ''}`}>
                 <AppIcon url={getIconUrl(app.icon, app.id)} name={app.name} />
             </div>
 
@@ -95,7 +95,7 @@ export const MobileAppRow = memo(function MobileAppRow({
                     </span>
 
                     {sourceTag && (
-                        <span className={`font-mono text-[10.5px] font-semibold shrink-0 ${sourceTag.className}`}>
+                        <span className={`font-mono text-[10.5px] font-semibold shrink-0 animate-tag-in ${sourceTag.className}`}>
                             {sourceTag.label}
                         </span>
                     )}
@@ -122,7 +122,7 @@ export const MobileAppRow = memo(function MobileAppRow({
             {isAvailable ? (
                 <span
                     aria-hidden="true"
-                    className={`w-[22px] h-[22px] rounded-[6px] border-[1.8px] flex items-center justify-center shrink-0 transition-all duration-120 ${
+                    className={`w-[22px] h-[22px] rounded-[6px] border-[1.8px] flex items-center justify-center shrink-0 transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] ${
                         isSelected ? 'checkbox-pop' : 'border-[var(--border-secondary)]'
                     }`}
                     style={

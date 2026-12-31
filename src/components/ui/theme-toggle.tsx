@@ -48,23 +48,21 @@ export function ThemeToggle({ className, showLabel = false }: ThemeToggleProps) 
         >
             <span className="relative w-4 h-4 flex items-center justify-center shrink-0">
                 <Moon
-                    className="absolute w-[15.5px] h-[15.5px]"
+                    className="absolute w-[15.5px] h-[15.5px] theme-glyph"
                     strokeWidth={1.85}
                     style={{
                         opacity: isDark ? 1 : 0,
                         transform: isDark ? 'rotate(0deg) scale(1)' : 'rotate(-40deg) scale(0.65)',
                         filter: isDark ? 'blur(0px)' : 'blur(1.5px)',
-                        transition: 'transform 240ms var(--ease-out), opacity 180ms var(--ease-out), filter 200ms ease',
                     }}
                 />
                 <Sun
-                    className="absolute w-[15.5px] h-[15.5px]"
+                    className="absolute w-[15.5px] h-[15.5px] theme-glyph"
                     strokeWidth={1.85}
                     style={{
                         opacity: !isDark ? 1 : 0,
                         transform: !isDark ? 'rotate(0deg) scale(1)' : 'rotate(45deg) scale(0.65)',
                         filter: !isDark ? 'blur(0px)' : 'blur(1.5px)',
-                        transition: 'transform 240ms var(--ease-out), opacity 180ms var(--ease-out), filter 200ms ease',
                     }}
                 />
             </span>

@@ -19,9 +19,9 @@ export function ContributeLink({
                 aria-label="Contribute to TuxMate"
                 title="Contribute"
                 onClick={() => analytics.contributeClicked()}
-                className="group inline-flex items-center justify-center w-8 h-8 rounded-lg hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-rose-400 transition-all duration-200"
+                className="group inline-flex items-center justify-center w-8 h-8 rounded-lg hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-rose-400 pressable"
             >
-                <Heart className="w-4 h-4 transition-transform duration-200 group-hover:scale-110" />
+                <Heart className="w-4 h-4 icon-hover-lift" />
             </a>
         );
     }
@@ -33,10 +33,10 @@ export function ContributeLink({
             rel="noopener noreferrer"
             aria-label="Contribute to TuxMate on GitHub"
             title="Contribute"
-            className="group inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg hover:bg-[var(--bg-hover)] text-xs sm:text-sm text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-all duration-200"
+            className="group inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg hover:bg-[var(--bg-hover)] text-xs sm:text-sm text-[var(--text-muted)] hover:text-[var(--text-primary)] pressable"
             onClick={() => analytics.contributeClicked()}
         >
-            <Heart className="w-4 h-4 transition-all duration-200 group-hover:text-rose-400 group-hover:scale-110" />
+            <Heart className="w-4 h-4 icon-hover-lift group-hover:text-rose-400" />
             <span className="hidden sm:inline">Contribute</span>
         </a>
     );

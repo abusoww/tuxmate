@@ -256,6 +256,48 @@ body::before {
     }
 }
 
+@keyframes tagReveal {
+    0% {
+        opacity: 0;
+        transform: scale(0.92);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes toastEnter {
+    0% {
+        opacity: 0;
+        transform: translateY(-6px) scale(0.97);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes toastExit {
+    0% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+    100% {
+        opacity: 0;
+        transform: translateY(-4px) scale(0.98);
+    }
+}
+
+@keyframes viewFade {
+    0% {
+        opacity: 0.45;
+    }
+    100% {
+        opacity: 1;
+    }
+}
+
 @keyframes checkPop {
     0% { transform: scale(0.84); }
     60% { transform: scale(1.08); }
@@ -418,17 +460,17 @@ body::before {
 
 /* One-shot initial entrance choreography (scoped to data-intro="active" so search/filter/resize never replays) */
 [data-intro="active"] .intro-sidebar-item {
-    animation: sidebarBlockEnter 340ms var(--ease-out) both;
+    animation: sidebarBlockEnter 340ms var(--ease-out) backwards;
     animation-delay: var(--intro-delay, 0ms);
 }
 
 [data-intro="active"] .intro-category-header {
-    animation: categorySweep 420ms var(--ease-out) both;
+    animation: categorySweep 420ms var(--ease-out) backwards;
     animation-delay: var(--intro-delay, 0ms);
 }
 
 [data-intro="active"] .intro-category-items > * {
-    animation: itemCascade 320ms var(--ease-out) both;
+    animation: itemCascade 320ms var(--ease-out) backwards;
     animation-delay: calc(var(--intro-delay, 0ms) + 45ms + var(--row-stagger, 140ms));
 }
 
@@ -444,17 +486,72 @@ body::before {
 [data-intro="active"] .intro-category-items > :nth-child(10) { --row-stagger: 132ms; }
 
 .distro-option-enter {
-    animation: distroOptionEnter 180ms var(--ease-out) both;
+    animation: distroOptionEnter 180ms var(--ease-out) backwards;
 }
 
-.category-icon-hover {
-    transition: transform 160ms var(--ease-out);
+.category-icon-hover,
+.icon-hover-lift,
+.app-icon-hover {
+    transition: transform 160ms var(--ease-out), color 160ms ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
     .category-header:hover .category-icon-hover {
         transform: scale(1.07);
     }
+
+    .group:hover .icon-hover-lift {
+        transform: scale(1.09);
+    }
+
+    .group:hover .app-icon-hover {
+        transform: scale(1.06);
+    }
+}
+
+.animate-tag-in {
+    animation: tagReveal 160ms var(--ease-out) backwards;
+}
+
+.animate-toast-enter {
+    transform-origin: top center;
+    animation: toastEnter 220ms var(--ease-out) backwards;
+}
+
+.animate-toast-exit {
+    transform-origin: top center;
+    animation: toastExit 150ms var(--ease-out) forwards;
+}
+
+@media (min-width: 768px) {
+    .animate-toast-enter,
+    .animate-toast-exit {
+        transform-origin: top right;
+    }
+}
+
+.animate-view-fade {
+    animation: viewFade 160ms var(--ease-out) backwards;
+}
+
+.tooltip-surface {
+    transition: transform 170ms var(--ease-out), opacity 150ms var(--ease-out);
+}
+
+.tooltip-surface[data-visible="false"] {
+    transition: transform 115ms var(--ease-out), opacity 110ms var(--ease-out);
+}
+
+.theme-glyph {
+    transition: transform 240ms var(--ease-out), opacity 180ms var(--ease-out), filter 200ms ease;
+}
+
+.sidebar-panel {
+    transition: translate 280ms var(--ease-drawer), transform 280ms var(--ease-drawer), opacity 220ms var(--ease-out), visibility 280ms, background-color 250ms ease, border-color 250ms ease;
+}
+
+.sidebar-main {
+    transition: padding-left 280ms var(--ease-drawer);
 }
 
 .checkbox-pop {
@@ -462,7 +559,7 @@ body::before {
 }
 
 .check-draw {
-    animation: checkIn 150ms var(--ease-out) both;
+    animation: checkIn 150ms var(--ease-out) backwards;
 }
 
 .badge-pop {
@@ -471,72 +568,72 @@ body::before {
 
 .dropdown-spring {
     transform-origin: top center;
-    animation: distroDropdownOpen 180ms var(--ease-out) both;
+    animation: distroDropdownOpen 180ms var(--ease-out) backwards;
 }
 
 .dropdown-spring-right {
     transform-origin: top right;
-    animation: distroDropdownOpen 180ms var(--ease-out) both;
+    animation: distroDropdownOpen 180ms var(--ease-out) backwards;
 }
 
 .chevron-spring {
-    transition: transform 220ms var(--ease-out);
+    transition: rotate 220ms var(--ease-out), transform 220ms var(--ease-out);
 }
 
 .switch-thumb {
-    transition: transform 240ms var(--ease-spring);
+    transition: translate 240ms var(--ease-spring), transform 240ms var(--ease-spring);
 }
 
 .animate-fade-in {
-    animation: fadeIn 160ms var(--ease-out) both;
+    animation: fadeIn 160ms var(--ease-out) backwards;
 }
 
 .animate-fade-out {
-    animation: fadeOut 150ms ease-in forwards;
+    animation: fadeOut 140ms var(--ease-out) forwards;
 }
 
 .animate-modal-enter {
-    animation: modalEnter 220ms var(--ease-out) both;
+    animation: modalEnter 220ms var(--ease-out) backwards;
 }
 
 .animate-modal-exit {
-    animation: modalExit 160ms ease-in forwards;
+    animation: modalExit 150ms var(--ease-out) forwards;
 }
 
 .animate-dock-enter {
-    animation: dockSlideUp 260ms var(--ease-drawer) both;
+    animation: dockSlideUp 260ms var(--ease-drawer) backwards;
 }
 
 .animate-sheet-enter {
-    animation: sheetSlideUp 300ms var(--ease-drawer) both;
+    animation: sheetSlideUp 300ms var(--ease-drawer) backwards;
 }
 
 .animate-sheet-exit {
-    animation: sheetSlideDown 200ms cubic-bezier(0.4, 0, 1, 1) forwards;
+    animation: sheetSlideDown 190ms var(--ease-out) forwards;
 }
 
 .animate-mobile-dock {
-    animation: mobileDockSpring 280ms var(--ease-drawer) both;
+    animation: mobileDockSpring 280ms var(--ease-drawer) backwards;
 }
 
 .animate-mobile-tab {
-    animation: mobileTabReveal 180ms var(--ease-out) both;
+    animation: mobileTabReveal 180ms var(--ease-out) backwards;
 }
 
 .animate-mobile-slide-right {
-    animation: viewSlideForward 200ms var(--ease-out) both;
+    animation: viewSlideForward 200ms var(--ease-out) backwards;
 }
 
 .animate-mobile-slide-left {
-    animation: viewSlideBack 200ms var(--ease-out) both;
+    animation: viewSlideBack 200ms var(--ease-out) backwards;
 }
 
 .animate-item-reveal {
-    animation: itemReveal 170ms var(--ease-out) both;
+    animation: itemReveal 170ms var(--ease-out) backwards;
 }
 
 .pressable {
-    transition: transform 140ms var(--ease-out), background-color 140ms ease, border-color 140ms ease, color 140ms ease, opacity 140ms ease;
+    transition: transform 140ms var(--ease-out), scale 140ms var(--ease-out), background-color 200ms var(--ease-out), border-color 160ms ease, color 160ms ease, opacity 160ms ease, filter 160ms ease;
 }
 
 .pressable:active:not(:disabled) {
@@ -544,7 +641,7 @@ body::before {
 }
 
 .pressable-row {
-    transition: transform 130ms var(--ease-out), background-color 120ms ease, color 120ms ease;
+    transition: transform 130ms var(--ease-out), background-color 140ms ease, color 140ms ease;
 }
 
 .pressable-row:active {
@@ -555,6 +652,7 @@ body::before {
     [data-intro="active"] .intro-sidebar-item,
     [data-intro="active"] .intro-category-header,
     [data-intro="active"] .intro-category-items > *,
+    .animate-tag-in,
     .distro-option-enter,
     .checkbox-pop,
     .check-draw,
@@ -562,6 +660,7 @@ body::before {
     .dropdown-spring,
     .dropdown-spring-right,
     .animate-modal-enter,
+    .animate-modal-exit,
     .animate-dock-enter,
     .animate-sheet-enter,
     .animate-sheet-exit,
@@ -569,12 +668,32 @@ body::before {
     .animate-mobile-tab,
     .animate-mobile-slide-right,
     .animate-mobile-slide-left,
-    .animate-item-reveal {
+    .animate-item-reveal,
+    .animate-toast-enter,
+    .animate-toast-exit,
+    .animate-view-fade {
         animation: none !important;
         clip-path: none !important;
     }
 
-    .category-header:hover .category-icon-hover {
+    .tooltip-surface,
+    .theme-glyph {
+        transition: opacity 120ms ease !important;
+        transform: none !important;
+        filter: none !important;
+    }
+
+    .sidebar-panel,
+    .sidebar-main,
+    .chevron-spring,
+    .switch-thumb,
+    .drawer-tab-indicator {
+        transition-duration: 0ms !important;
+    }
+
+    .category-header:hover .category-icon-hover,
+    .group:hover .icon-hover-lift,
+    .group:hover .app-icon-hover {
         transform: none !important;
     }
 

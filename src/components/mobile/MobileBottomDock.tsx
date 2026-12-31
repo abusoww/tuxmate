@@ -50,8 +50,11 @@ export function MobileBottomDock({
                     aria-label={`Review ${selectedCount} selected apps and script`}
                 >
                     <div className="flex items-center gap-1.5">
-                        <span key={selectedCount} className="text-[13.5px] font-bold text-[var(--text-primary)] leading-tight truncate">
-                            {selectedCount === 1 ? '1 app selected' : `${selectedCount} apps selected`}
+                        <span className="text-[13.5px] font-bold text-[var(--text-primary)] leading-tight truncate">
+                            <span key={selectedCount} className="inline-block tabular-nums badge-pop">
+                                {selectedCount}
+                            </span>{' '}
+                            {selectedCount === 1 ? 'app selected' : 'apps selected'}
                         </span>
                         {hasRepoOptions && (
                             <span

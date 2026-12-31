@@ -96,8 +96,9 @@ export default function Home() {
     const [copied, setCopied] = useState(false);
     const [linkCopied, setLinkCopied] = useState(false);
     const [activeShortcut, setActiveShortcut] = useState<string | null>(null);
-    const [toast, setToast] = useState<{ text: string; tone: 'ok' | 'err' } | null>(null);
-    const toastTimerRef = useRef<NodeJS.Timeout | null>(null);
+    const [toast, setToast] = useState<{ text: string; tone: 'ok' | 'err'; closing?: boolean } | null>(null);
+    const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const toastExitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const linkCopyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const shortcutTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -122,6 +123,7 @@ export default function Home() {
     useEffect(() => {
         return () => {
             if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+            if (toastExitTimerRef.current) clearTimeout(toastExitTimerRef.current);
             if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
             if (linkCopyTimerRef.current) clearTimeout(linkCopyTimerRef.current);
             if (shortcutTimerRef.current) clearTimeout(shortcutTimerRef.current);
@@ -130,8 +132,16 @@ export default function Home() {
 
     const showToast = useCallback((text: string, tone: 'ok' | 'err' = 'ok') => {
         if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-        setToast({ text, tone });
-        toastTimerRef.current = setTimeout(() => setToast(null), 2800);
+        if (toastExitTimerRef.current) clearTimeout(toastExitTimerRef.current);
+        setToast({ text, tone, closing: false });
+        toastTimerRef.current = setTimeout(() => {
+            toastTimerRef.current = null;
+            setToast(prev => (prev ? { ...prev, closing: true } : null));
+            toastExitTimerRef.current = setTimeout(() => {
+                toastExitTimerRef.current = null;
+                setToast(null);
+            }, 160);
+        }, 2640);
     }, []);
 
     // The toast is portaled into the dialog open when it appeared, so one shown before a dialog opens or closes
@@ -140,6 +150,10 @@ export default function Home() {
         if (toastTimerRef.current) {
             clearTimeout(toastTimerRef.current);
             toastTimerRef.current = null;
+        }
+        if (toastExitTimerRef.current) {
+            clearTimeout(toastExitTimerRef.current);
+            toastExitTimerRef.current = null;
         }
         setToast(null);
     }, []);
@@ -303,7 +317,7 @@ export default function Home() {
                 if (isMobileViewport) return;
                 e.preventDefault();
                 const targetInput =
-                    sidebarSearchRef.current && sidebarSearchRef.current.offsetParent !== null
+                    !sidebarCollapsed && sidebarSearchRef.current && sidebarSearchRef.current.offsetParent !== null
                         ? sidebarSearchRef.current
                         : headerSearchRef.current;
                 targetInput?.focus();
@@ -373,7 +387,7 @@ export default function Home() {
 
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [selectedCount, clearAll, handleCopy, handleDownload, handleOpenShareModal, hasAurPackages, setSelectedHelper, toggleTheme, theme, pulseShortcut, setPreviewOpen]);
+    }, [selectedCount, clearAll, handleCopy, handleDownload, handleOpenShareModal, hasAurPackages, setSelectedHelper, toggleTheme, theme, pulseShortcut, setPreviewOpen, sidebarCollapsed]);
 
     const unfilteredCategoriesWithApps = useMemo(
         () => categories.map(cat => ({ category: cat, apps: getAppsByCategory(cat) })),
@@ -485,7 +499,9 @@ export default function Home() {
             {toast && typeof document !== 'undefined' && createPortal(
                 <div
                     role="status"
-                    className={`fixed top-[106px] left-3.5 right-3.5 md:top-4 md:right-4 md:left-auto z-[10000] px-4 py-2.5 rounded-xl border text-xs font-medium shadow-xl dropdown-spring text-center md:text-left ${
+                    className={`fixed top-[106px] left-3.5 right-3.5 md:top-4 md:right-4 md:left-auto z-[10000] px-4 py-2.5 rounded-xl border text-xs font-medium shadow-xl text-center md:text-left ${
+                        toast.closing ? 'animate-toast-exit' : 'animate-toast-enter'
+                    } ${
                         toast.tone === 'err'
                             ? 'bg-[var(--danger-bg)] border-[var(--danger-border)] text-[var(--danger-text)]'
                             : 'bg-[var(--bg-secondary)] border-[var(--border-secondary)] text-[var(--text-primary)]'
@@ -599,10 +615,10 @@ export default function Home() {
                 getVerificationSource={getVerificationSource}
             />
 
-            <div className={`hidden md:flex flex-1 flex-col min-w-0 transition-[padding] duration-300 ${sidebarCollapsed ? '' : 'lg:pl-[344px] xl:pl-[356px]'}`}>
+            <div className={`hidden md:flex flex-1 flex-col min-w-0 sidebar-main ${sidebarCollapsed ? '' : 'lg:pl-[344px] xl:pl-[356px]'}`}>
                 <header
                     className={`sticky top-0 z-20 border-b border-[var(--border-primary)] bg-[var(--bg-primary)]/95 backdrop-blur-md px-4 sm:px-6 py-3 ${
-                        sidebarCollapsed ? 'block' : 'lg:hidden'
+                        sidebarCollapsed ? 'block animate-item-reveal' : 'lg:hidden'
                     }`}
                 >
                     <div className="max-w-[1680px] mx-auto flex flex-wrap lg:flex-nowrap items-center justify-between gap-x-3 gap-y-2.5">
@@ -611,7 +627,7 @@ export default function Home() {
                                 <button
                                     type="button"
                                     onClick={() => setSidebarCollapsed(false)}
-                                    className="hidden lg:inline-flex items-center justify-center h-8 w-8 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors"
+                                    className="hidden lg:inline-flex items-center justify-center h-8 w-8 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] pressable cursor-pointer"
                                     title="Expand sidebar ([)"
                                     aria-label="Expand sidebar"
                                 >

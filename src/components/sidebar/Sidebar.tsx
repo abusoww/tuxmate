@@ -225,7 +225,11 @@ export function Sidebar({
         };
     }, [distroOpen, resolverOpen, collapsed]);
 
-    if (collapsed) return null;
+    const showFlatpakFallbackRow = supportsFlatpakFallback(selectedDistro) && flatpakFallbackUnlockCount > 0;
+    const showRepoOptions =
+        (selectedDistro === 'arch' && hasAurPackages) ||
+        (selectedDistro === 'fedora' && hasRpmFusionPackages) ||
+        selectedDistro === 'nix';
 
     const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
         if (e.key === 'Escape' || e.key === 'Enter') {
@@ -243,7 +247,15 @@ export function Sidebar({
         : command;
 
     return (
-        <aside className="hidden lg:flex w-[344px] xl:w-[356px] shrink-0 fixed left-0 top-0 bottom-0 z-20 flex-col bg-[var(--bg-primary)] border-r border-[var(--border-primary)]">
+        <aside
+            aria-hidden={collapsed}
+            inert={collapsed}
+            className={`hidden lg:flex w-[344px] xl:w-[356px] shrink-0 fixed left-0 top-0 bottom-0 z-20 flex-col bg-[var(--bg-primary)] border-r border-[var(--border-primary)] sidebar-panel ${
+                collapsed
+                    ? '-translate-x-full opacity-0 pointer-events-none invisible'
+                    : 'translate-x-0 opacity-100 visible'
+            }`}
+        >
             <div
                 className="px-5 pt-5 pb-4 flex items-start justify-between gap-2 intro-sidebar-item"
                 style={{ '--intro-delay': '0ms' } as React.CSSProperties}
@@ -430,74 +442,90 @@ export function Sidebar({
                         document.body
                     )}
 
-                    {supportsFlatpakFallback(selectedDistro) && flatpakFallbackUnlockCount > 0 && (
-                        <button
-                            type="button"
-                            role="switch"
-                            aria-checked={useFlatpakFallback}
-                            onClick={() => setUseFlatpakFallback(!useFlatpakFallback)}
-                            className="mt-2 w-full flex items-center justify-between gap-2.5 px-1 py-2 text-left cursor-pointer group pressable-row"
-                            title={
-                                hasFlatpakFallbackPackages && flatpakFallbackAppNames.length > 0
-                                    ? `Flatpak fallback (${flatpakFallbackAppNames.length}): ${flatpakFallbackAppNames.join(', ')}`
-                                    : 'Allow installing apps missing from native repos via Flathub'
-                            }
-                        >
-                            <div className="flex items-center gap-2 min-w-0">
-                                <DistroIcon url="/icons/distros/flatpak.svg" name="Flatpak" size={16} />
-                                <span className="text-[13.5px] font-medium text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] transition-colors truncate">
-                                    Flatpak fallback
-                                </span>
+                    <div
+                        className={`grid transition-[grid-template-rows,opacity] duration-[240ms] ease-[var(--ease-drawer)] ${
+                            showFlatpakFallbackRow ? 'grid-rows-[1fr] opacity-100 visible' : 'grid-rows-[0fr] opacity-0 invisible'
+                        }`}
+                    >
+                        <div className="overflow-hidden" inert={!showFlatpakFallbackRow}>
+                            <button
+                                type="button"
+                                role="switch"
+                                aria-checked={useFlatpakFallback}
+                                onClick={() => setUseFlatpakFallback(!useFlatpakFallback)}
+                                className="mt-2 w-full flex items-center justify-between gap-2.5 px-1 py-2 text-left cursor-pointer group pressable-row"
+                                title={
+                                    hasFlatpakFallbackPackages && flatpakFallbackAppNames.length > 0
+                                        ? `Flatpak fallback (${flatpakFallbackAppNames.length}): ${flatpakFallbackAppNames.join(', ')}`
+                                        : 'Allow installing apps missing from native repos via Flathub'
+                                }
+                            >
+                                <div className="flex items-center gap-2 min-w-0">
+                                    <DistroIcon url="/icons/distros/flatpak.svg" name="Flatpak" size={16} />
+                                    <span className="text-[13.5px] font-medium text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] transition-colors truncate">
+                                        Flatpak fallback
+                                    </span>
+                                    <span
+                                        className={`text-[12px] font-mono shrink-0 transition-colors ${
+                                            useFlatpakFallback
+                                                ? 'text-[var(--flatpak-text)] font-semibold'
+                                                : 'text-[var(--text-muted)]'
+                                        }`}
+                                    >
+                                        {useFlatpakFallback && hasFlatpakFallbackPackages
+                                            ? `${flatpakFallbackAppNames.length} active`
+                                            : `+${flatpakFallbackUnlockCount}`}
+                                    </span>
+                                </div>
+
                                 <span
-                                    className={`text-[12px] font-mono shrink-0 transition-colors ${
+                                    className={`relative inline-flex h-[19px] w-[34px] shrink-0 items-center rounded-full transition-colors duration-200 ${
                                         useFlatpakFallback
-                                            ? 'text-[var(--flatpak-text)] font-semibold'
-                                            : 'text-[var(--text-muted)]'
+                                            ? 'bg-[#4A90D9]'
+                                            : 'bg-[var(--bg-tertiary)] border border-[var(--border-secondary)]'
                                     }`}
                                 >
-                                    {useFlatpakFallback && hasFlatpakFallbackPackages
-                                        ? `${flatpakFallbackAppNames.length} active`
-                                        : `+${flatpakFallbackUnlockCount}`}
+                                    <span
+                                        className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow-xs switch-thumb ${
+                                            useFlatpakFallback ? 'translate-x-[17px]' : 'translate-x-[2px]'
+                                        }`}
+                                    />
                                 </span>
-                            </div>
+                            </button>
+                        </div>
+                    </div>
 
-                            <span
-                                className={`relative inline-flex h-[19px] w-[34px] shrink-0 items-center rounded-full transition-colors duration-200 ${
-                                    useFlatpakFallback
-                                        ? 'bg-[#4A90D9]'
-                                        : 'bg-[var(--bg-tertiary)] border border-[var(--border-secondary)]'
-                                }`}
-                            >
-                                <span
-                                    className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow-xs switch-thumb ${
-                                        useFlatpakFallback ? 'translate-x-[17px]' : 'translate-x-[2px]'
-                                    }`}
+                    <div
+                        className={`grid transition-[grid-template-rows,opacity] duration-[240ms] ease-[var(--ease-drawer)] ${
+                            showRepoOptions ? 'grid-rows-[1fr] opacity-100 visible' : 'grid-rows-[0fr] opacity-0 invisible'
+                        }`}
+                    >
+                        <div className="overflow-hidden" inert={!showRepoOptions}>
+                            <div className="pt-4">
+                                <DistroRepoOptions
+                                    distroId={selectedDistro}
+                                    hasAurPackages={hasAurPackages}
+                                    aurAppNames={aurAppNames}
+                                    selectedHelper={selectedHelper}
+                                    setSelectedHelper={setSelectedHelper}
+                                    hasYayInstalled={hasYayInstalled}
+                                    setHasYayInstalled={setHasYayInstalled}
+                                    hasRpmFusionPackages={hasRpmFusionPackages}
+                                    rpmFusionAppNames={rpmFusionAppNames}
+                                    hasRpmFusionInstalled={hasRpmFusionInstalled}
+                                    setHasRpmFusionInstalled={setHasRpmFusionInstalled}
+                                    hasUnfreePackages={hasUnfreePackages}
+                                    unfreeAppNames={unfreeAppNames}
+                                    nixMode={nixMode}
+                                    setNixMode={setNixMode}
+                                    hasFlatpakFallbackPackages={hasFlatpakFallbackPackages}
+                                    flatpakFallbackAppNames={flatpakFallbackAppNames}
+                                    compact
                                 />
-                            </span>
-                        </button>
-                    )}
+                            </div>
+                        </div>
+                    </div>
                 </div>
-
-                <DistroRepoOptions
-                    distroId={selectedDistro}
-                    hasAurPackages={hasAurPackages}
-                    aurAppNames={aurAppNames}
-                    selectedHelper={selectedHelper}
-                    setSelectedHelper={setSelectedHelper}
-                    hasYayInstalled={hasYayInstalled}
-                    setHasYayInstalled={setHasYayInstalled}
-                    hasRpmFusionPackages={hasRpmFusionPackages}
-                    rpmFusionAppNames={rpmFusionAppNames}
-                    hasRpmFusionInstalled={hasRpmFusionInstalled}
-                    setHasRpmFusionInstalled={setHasRpmFusionInstalled}
-                    hasUnfreePackages={hasUnfreePackages}
-                    unfreeAppNames={unfreeAppNames}
-                    nixMode={nixMode}
-                    setNixMode={setNixMode}
-                    hasFlatpakFallbackPackages={hasFlatpakFallbackPackages}
-                    flatpakFallbackAppNames={flatpakFallbackAppNames}
-                    compact
-                />
 
                 <div
                     className="border-t border-[var(--border-primary)] pt-3.5 intro-sidebar-item"

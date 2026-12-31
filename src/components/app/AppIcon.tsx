@@ -24,7 +24,7 @@ export function AppIcon({ url, name }: { url: string; name: string }) {
             height={21}
             loading="lazy"
             decoding="async"
-            className="w-[21px] h-[21px] object-contain opacity-90 shrink-0 transition-transform duration-200 group-hover:scale-105"
+            className="w-[21px] h-[21px] object-contain opacity-90 shrink-0 app-icon-hover"
             onError={() => setFailedUrl(url)}
         />
     );

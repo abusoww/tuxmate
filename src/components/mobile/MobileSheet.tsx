@@ -68,6 +68,9 @@ function MobileSheetDialog({
     const dragStartRef = useRef<{
         x: number;
         y: number;
+        lastY: number;
+        lastTime: number;
+        recentVelocity: number;
         time: number;
         active: boolean;
         lockedAxis: 'x' | 'y' | null;
@@ -129,10 +132,14 @@ function MobileSheetDialog({
         }
         const inHorizontalScroll = onHandle ? false : hasHorizontalScrollableAncestor(target, sheetRef.current);
 
+        const now = Date.now();
         dragStartRef.current = {
             x: touch.clientX,
             y: touch.clientY,
-            time: Date.now(),
+            lastY: touch.clientY,
+            lastTime: now,
+            recentVelocity: 0,
+            time: now,
             active: false,
             lockedAxis: null,
             onHandle,
@@ -181,10 +188,20 @@ function MobileSheetDialog({
             }
         }
 
+        const now = Date.now();
+        const dt = now - drag.lastTime;
+        if (dt > 0) {
+            drag.recentVelocity = (e.touches[0].clientY - drag.lastY) / dt;
+            drag.lastY = e.touches[0].clientY;
+            drag.lastTime = now;
+        }
+
         if (deltaY >= 0) {
             setDragY(deltaY);
         } else if (drag.onHandle) {
-            setDragY(-Math.pow(-deltaY, 0.62));
+            // Progressive rubber-band resistance when pulling upward past the sheet's resting top.
+            const overshoot = -deltaY;
+            setDragY(-(overshoot * 220 * 0.45) / (220 + 0.45 * overshoot));
         } else {
             setDragY(0);
         }
@@ -195,11 +212,14 @@ function MobileSheetDialog({
         dragStartRef.current = null;
         if (!drag || !drag.active) return;
 
-        const elapsed = Math.max(1, Date.now() - drag.time);
-        const velocity = dragY / elapsed;
+        const now = Date.now();
+        const elapsed = Math.max(1, now - drag.time);
+        const avgVelocity = dragY / elapsed;
+        const freshRecentVelocity = now - drag.lastTime < 100 ? drag.recentVelocity : 0;
+        const velocity = Math.max(avgVelocity, freshRecentVelocity);
 
         setIsDragging(false);
-        if (dragY > 92 || (dragY > 36 && velocity > 0.45)) {
+        if (dragY > 92 || (dragY > 32 && velocity > 0.42)) {
             setIsSwipeDismissing(true);
             requestClose();
         } else {
@@ -211,7 +231,7 @@ function MobileSheetDialog({
     const sheetTransformStyle: React.CSSProperties | undefined = isSwipeDismissing
         ? {
             transform: 'translateY(100%)',
-            transition: 'transform 0.22s cubic-bezier(0.4, 0, 1, 1)',
+            transition: 'transform 200ms var(--ease-out)',
         }
         : isClosing
             ? undefined
@@ -223,7 +243,7 @@ function MobileSheetDialog({
                 : hasDragged
                     ? {
                         transform: 'translateY(0)',
-                        transition: 'transform 0.34s cubic-bezier(0.22, 1, 0.36, 1)',
+                        transition: 'transform 300ms var(--ease-drawer)',
                     }
                     : undefined;
 
@@ -247,12 +267,20 @@ function MobileSheetDialog({
                 <div className="fixed inset-0 z-50 flex items-end justify-center">
                     <div
                         className={`fixed inset-0 bg-black/50 backdrop-blur-[2px] ${
-                            isClosing ? 'animate-fade-out' : 'animate-fade-in'
+                            isClosing && !isSwipeDismissing
+                                ? 'animate-fade-out'
+                                : !hasDragged && !isClosing
+                                    ? 'animate-fade-in'
+                                    : ''
                         }`}
                         style={
-                            isDragging
-                                ? { opacity: backdropFactor, transition: 'none' }
-                                : undefined
+                            isSwipeDismissing
+                                ? { opacity: 0, transition: 'opacity 190ms var(--ease-out)' }
+                                : isDragging
+                                    ? { opacity: backdropFactor, transition: 'none' }
+                                    : hasDragged && !isClosing
+                                        ? { opacity: 1, transition: 'opacity 240ms var(--ease-out)' }
+                                        : undefined
                         }
                         onClick={requestClose}
                         aria-hidden="true"

@@ -159,7 +159,7 @@ export function MobileAppList({
     return (
         <div
             key={viewKey}
-            className="px-4 pt-4 pb-[calc(6.75rem+env(safe-area-inset-bottom))] space-y-8"
+            className="px-4 pt-4 pb-[calc(6.75rem+env(safe-area-inset-bottom))] space-y-8 animate-view-fade"
         >
             {distroSuggestion && suggestedDistro && onSwitchDistro && (
                 <div className="p-3.5 rounded-[10px] border border-[var(--border-secondary)] bg-[var(--bg-secondary)] flex items-center justify-between gap-3 animate-item-reveal">

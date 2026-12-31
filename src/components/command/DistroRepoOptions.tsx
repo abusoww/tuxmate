@@ -80,7 +80,7 @@ export function DistroRepoOptions({
                         <div role="group" aria-label="AUR helper" className="relative grid grid-cols-2 p-[3px] rounded-[8px] bg-[var(--bg-well)] border border-[var(--border-primary)] w-[138px] shrink-0">
                             <span
                                 aria-hidden="true"
-                                className="pointer-events-none absolute top-[3px] bottom-[3px] left-[3px] w-[calc(50%-3px)] rounded-[5px] bg-[var(--bg-tertiary)] border border-[var(--border-secondary)]/50 shadow-xs"
+                                className="pointer-events-none absolute top-[3px] bottom-[3px] left-[3px] w-[calc(50%-3px)] rounded-[5px] bg-[var(--bg-tertiary)] border border-[var(--border-secondary)]/50 shadow-xs drawer-tab-indicator"
                                 style={{
                                     transform: `translateX(${currentAurIndex * 100}%)`,
                                     transition: 'transform 220ms var(--ease-out)',
@@ -134,7 +134,7 @@ export function DistroRepoOptions({
                     <div role="group" aria-label="Nix output mode" className="relative grid grid-cols-3 p-[3px] rounded-[8px] bg-[var(--bg-well)] border border-[var(--border-primary)]">
                         <span
                             aria-hidden="true"
-                            className="pointer-events-none absolute top-[3px] bottom-[3px] left-[3px] w-[calc((100%-6px)/3)] rounded-[5px] bg-[var(--bg-tertiary)] border border-[var(--border-secondary)]/50 shadow-xs"
+                            className="pointer-events-none absolute top-[3px] bottom-[3px] left-[3px] w-[calc((100%-6px)/3)] rounded-[5px] bg-[var(--bg-tertiary)] border border-[var(--border-secondary)]/50 shadow-xs drawer-tab-indicator"
                             style={{
                                 transform: `translateX(${currentNixIndex * 100}%)`,
                                 transition: 'transform 240ms var(--ease-out)',
