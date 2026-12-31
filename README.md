@@ -33,13 +33,12 @@
 
 ## Features
 
-- **11 ecosystems, 276 verified applications:** Generates commands for `apt` (Ubuntu/Debian), `pacman -Syu` + auto-detected `yay`/`paru` (`-bin`) (Arch/AUR), `dnf` + RPM Fusion (Fedora), `zypper` (openSUSE), `xbps-install` (Void), `doas apk add` + auto `chimera-repo-user` (Chimera), declarative `configuration.nix` snippets with critical NixOS module options (NixOS), Flatpak (`--user`), Snap, and Homebrew across 17 categories (including dedicated Ricing and AI Tools categories).
-- **Cross-distro Flatpak fallback:** Optional toggle on Ubuntu, Debian, Arch, Fedora, openSUSE, Void, and Chimera unlocks Flathub targets for apps missing in official distro repositories and configures Flathub automatically.
-- **Hardened, inspectable shell scripts:** Switch between a copyable one-liner and a full Bash script (`set -euo pipefail`, `umask 022`, atomic `mktemp` logs, noninteractive `sudo env DEBIAN_FRONTEND`, lock/PID checks, retries with backoff, cleanup traps, summary logs, and optional post-install service setup hints).
-- **Live upstream verification:** Automated index verifier (`npm run verify:pkgs`) checks Arch `.db` + AUR RPC, Ubuntu/Debian `Packages.gz`, Fedora + RPM Fusion `primary.xml`, openSUSE `primary.xml`, Void `x86_64-repodata`, Chimera `APKINDEX.tar.gz`, Nixpkgs `packages.json.br`, Flathub, Snapcraft (`amd64`, default track, confinement, verified publishers), and Homebrew APIs.
-- **Source & license badges:** Clear pills for `AUR`, Fedora `RPMF`, Nix `UNFREE`, `FLATPAK` fallbacks, and live-verified Flathub/Snap publishers, paired with distro-specific unavailability tooltips.
-- **Portable setups:** Share selections via URL query parameters or export and import validated JSON profiles.
-- **Responsive, keyboard-driven & offline-ready:** Dedicated mobile UI with bottom sheets, desktop Vim (`hjkl`)/arrow navigation, `/` search, `[` sidebar toggle, `p` script preview, locally bundled icons, and an offline-first service worker.
+- **11 package ecosystems, 276 apps:** Generates native install commands for Ubuntu, Debian, Arch (+ AUR), Fedora (+ RPM Fusion), openSUSE, Void, Chimera, Nix (`configuration.nix`, Home Manager, `nix shell`), Flatpak, Snap, and Homebrew.
+- **Official repositories only:** No PPAs, COPRs, Packman, OBS home repos, or vendor `curl | bash` repo scripts. Every package mapping is checked against live upstream indexes (`npm run verify:pkgs`).
+- **Optional Flatpak fallback:** One switch on Linux distros unlocks Flathub targets for apps missing from official repos and handles Flathub setup automatically.
+- **One-liner or full `.sh` script:** Copy a single command or download an inspectable script with `set -euo pipefail`, retries with backoff, skip-if-installed checks, private `0600` logs, and cleanup traps.
+- **Built for fresh installs & daily setups:** Derivative distro finder (Mint, CachyOS, Bazzite, Pop!_OS, Nobara), hover cards showing exact package names, keyboard navigation (`hjkl`, `/`, `p`, `[`), and a dedicated mobile layout.
+- **Shareable & offline-ready:** Share setups via URL with an optional note, export or import validated JSON profiles, and run offline as a PWA with locally bundled icons.
 
 ## Screenshots
 
@@ -135,17 +134,29 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
 ## 🎯 Roadmap
 
 ### Completed
-- [x] 11 package ecosystems (Ubuntu, Debian, Arch/AUR, Fedora/RPM Fusion, openSUSE, Void, Chimera, NixOS, Flatpak, Snap, Homebrew)
-- [x] Cross-distro Flatpak fallback on Linux distributions
+- [x] 11 package ecosystems (Ubuntu, Debian, Arch/AUR, Fedora/RPM Fusion, openSUSE, Void, Chimera, Nix, Flatpak, Snap, Homebrew)
 - [x] 276 verified applications across 17 categories (including Ricing and AI Tools) with locally bundled icons
-- [x] Dedicated mobile interface with real-time scroll-spy pills, collapsible sections, and bottom sheets
-- [x] Live upstream repository verifier (`npm run verify:pkgs`) across all 11 ecosystems
-- [x] Declarative NixOS module options (`programs.*`, `services.*`, `virtualisation.*`) ([#36](https://github.com/abusoww/tuxmate/issues/36))
-- [x] Tabbed one-liner and full `.sh` / `configuration.nix` script inspector
-- [x] AUR helper (`yay`/`paru`), Fedora RPM Fusion, Chimera `user` repo, and Nix unfree package handling
-- [x] Shareable setup URLs with optional note (`?note=...`) and JSON profile import/export
-- [x] Keyboard navigation (`hjkl`, arrows, `/`, `Space`, `p`, `[`, `s`)
-- [x] Dark and light themes with offline PWA support
+- [x] Automated live upstream index verifier (`npm run verify:pkgs`) across all 11 ecosystems
+- [x] Cross-distro Flatpak fallback with automatic Flathub setup on Linux distributions
+- [x] Hardened `.sh` generator (`set -euo pipefail`, retries, skip-if-installed checks, `0600` logs, cleanup traps, and post-install hints)
+- [x] NixOS modules (`programs.*`, `services.*`, `virtualisation.*`), Home Manager (`home.packages`), and `nix shell` output ([#36](https://github.com/abusoww/tuxmate/issues/36))
+- [x] Derivative distro finder (Linux Mint, CachyOS, Bazzite, Pop!_OS, Nobara, and more)
+- [x] Package-name hover cards with click-to-copy targets and distro-specific unavailability reasons
+- [x] AUR helper (`yay`/`paru`), Fedora RPM Fusion, Chimera `user` repo, and Nix `unfree` handling
+- [x] Shareable setup URLs with optional note (`?note=...`) and validated JSON profile import/export
+- [x] Dedicated mobile interface with real-time scroll-spy category tabs, collapsible sections, and swipeable sheets
+- [x] Keyboard navigation (`hjkl`, arrows, `/`, `Space`, `p`, `[`, `s`, `t`), dark/light themes, and offline PWA support
+
+### Planned
+- [ ] **Community preset library:** Curated starter stacks (Developer, Gaming, Creator, Wayland Rice, Minimal) and PR-reviewed community setups.
+- [ ] **Terminal CLI companion (`tuxmate`):** Pull and execute a TuxMate share URL or JSON profile directly from a fresh TTY install without a browser.
+- [ ] **Custom packages & overrides:** Add extra package names outside the built-in catalog directly into your generated command, `.sh` script, or shareable profile.
+- [ ] **Real distro container tests in CI:** Execute generated `.sh` scripts inside disposable Ubuntu, Debian, Arch, Fedora, openSUSE, Void, and Chimera containers in GitHub Actions beyond `bash -n` and `shellcheck`.
+- [ ] **Immutable distro & Nix Flakes workflows:** Flake `devShells` / `nix profile` output and native `rpm-ostree` / `ujust` flows for Fedora Atomic, Silverblue, and Bazzite.
+- [ ] **ARM64 (`aarch64`) index verification:** Expand live repository verification beyond `amd64` for Raspberry Pi, Asahi Linux, and ARM workstations.
+- [ ] **Optional post-install setup hooks:** Opt-in blocks inside downloaded `.sh` scripts for user groups (`docker`, `libvirt`), default shell switching, and systemd service enablement.
+
+Have a feature or app request? Open an [issue](https://github.com/abusoww/tuxmate/issues).
 
 <details>
 <summary><h4>Related Projects</h4></summary>
