@@ -33,7 +33,7 @@
 
 ## Features
 
-- **11 package ecosystems, 276 apps:** Generates native install commands for Ubuntu, Debian, Arch (+ AUR), Fedora (+ RPM Fusion), openSUSE, Void, Chimera, Nix (`configuration.nix`, Home Manager, `nix shell`), Flatpak, Snap, and Homebrew.
+- **11 package ecosystems, 287 apps:** Generates native install commands for Ubuntu, Debian, Arch (+ AUR), Fedora (+ RPM Fusion), openSUSE, Void, Chimera, Nix (`configuration.nix`, Home Manager, `nix shell`), Flatpak, Snap, and Homebrew.
 - **Official repositories only:** No PPAs, COPRs, Packman, OBS home repos, or vendor `curl | bash` repo scripts. Every package mapping is checked against live upstream indexes (`npm run verify:pkgs`).
 - **Optional Flatpak fallback:** One switch on Linux distros unlocks Flathub targets for apps missing from official repos and handles Flathub setup automatically.
 - **One-liner or full `.sh` script:** Copy a single command or download an inspectable script with `set -euo pipefail`, retries with backoff, skip-if-installed checks, private `0600` logs, and cleanup traps.
@@ -135,7 +135,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
 
 ### Completed
 - [x] 11 package ecosystems (Ubuntu, Debian, Arch/AUR, Fedora/RPM Fusion, openSUSE, Void, Chimera, Nix, Flatpak, Snap, Homebrew)
-- [x] 276 verified applications across 17 categories (including Ricing and AI Tools) with locally bundled icons
+- [x] 287 verified applications across 17 categories (including Ricing and AI Tools) with locally bundled icons
 - [x] Automated live upstream index verifier (`npm run verify:pkgs`) across all 11 ecosystems
 - [x] Cross-distro Flatpak fallback with automatic Flathub setup on Linux distributions
 - [x] Hardened `.sh` generator (`set -euo pipefail`, retries, skip-if-installed checks, `0600` logs, cleanup traps, and post-install hints)

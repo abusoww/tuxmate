@@ -279,5 +279,24 @@
       "name": "shield-search",
       "color": "#F97316"
     }
+  },
+  {
+    "id": "rustdesk",
+    "name": "RustDesk",
+    "description": "Open-source, self-hostable remote desktop client and server",
+    "category": "VPN & Network",
+    "targets": {
+      "arch": "rustdesk",
+      "nix": "rustdesk-flutter",
+      "flatpak": "com.rustdesk.RustDesk",
+      "homebrew": "--cask rustdesk"
+    },
+    "unavailableReason": "Download official packages from [github.com/rustdesk/rustdesk](https://github.com/rustdesk/rustdesk/releases).",
+    "icon": {
+      "type": "iconify",
+      "set": "simple-icons",
+      "name": "rustdesk",
+      "color": "#2C8CFF"
+    }
   }
 ]

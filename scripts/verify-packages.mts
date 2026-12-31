@@ -1162,6 +1162,7 @@ async function verifyHomebrew(apps: AppEntry[], findings: Finding[]): Promise<vo
             disabled?: boolean;
             disable_reason?: string;
             requirements?: Array<{ name?: string }>;
+            depends_on?: { linux?: unknown };
         };
 
         if (meta.disabled) {
@@ -1174,7 +1175,10 @@ async function verifyHomebrew(apps: AppEntry[], findings: Finding[]): Promise<vo
                 target: raw,
                 reason: `Homebrew ${kind} is disabled (${meta.disable_reason || 'unsupported'})`,
             });
-        } else if (!isCask && Array.isArray(meta.requirements) && meta.requirements.some((r) => r?.name === 'linux')) {
+        } else if (
+            (!isCask && Array.isArray(meta.requirements) && meta.requirements.some((r) => r?.name === 'linux')) ||
+            (isCask && Boolean(meta.depends_on?.linux))
+        ) {
             findings.push({
                 severity: 'error',
                 distro: 'homebrew',
@@ -1182,7 +1186,7 @@ async function verifyHomebrew(apps: AppEntry[], findings: Finding[]): Promise<vo
                 appName: app.name,
                 file: app.file,
                 target: raw,
-                reason: 'Homebrew formula is Linux-only (fails unconditionally on macOS)',
+                reason: `Homebrew ${kind} is Linux-only (fails unconditionally on macOS)`,
             });
         } else if (meta.deprecated) {
             findings.push({

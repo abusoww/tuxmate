@@ -504,5 +504,75 @@
       "name": "distrobox",
       "color": "#DF4A16"
     }
+  },
+  {
+    "id": "mise",
+    "name": "mise",
+    "description": "Polyglot dev tool version manager, env loader, and task runner",
+    "category": "Dev: Tools",
+    "targets": {
+      "arch": "mise",
+      "chimera": "mise",
+      "nix": "mise",
+      "snap": "mise --classic",
+      "homebrew": "mise"
+    },
+    "unavailableReason": "Install via official instructions at [mise.jdx.dev](https://mise.jdx.dev/installing-mise.html).",
+    "icon": {
+      "type": "iconify",
+      "set": "mdi",
+      "name": "application-cog",
+      "color": "#A855F7"
+    }
+  },
+  {
+    "id": "just",
+    "name": "just",
+    "description": "Modern command runner for saving and running project-specific recipes",
+    "category": "Dev: Tools",
+    "targets": {
+      "ubuntu": "just",
+      "debian": "just",
+      "arch": "just",
+      "fedora": "just",
+      "opensuse": "just",
+      "void": "just",
+      "chimera": "just",
+      "nix": "just",
+      "snap": "just --classic",
+      "homebrew": "just"
+    },
+    "unavailableReason": "Download prebuilt binaries from [github.com/casey/just](https://github.com/casey/just/releases).",
+    "icon": {
+      "type": "iconify",
+      "set": "simple-icons",
+      "name": "just",
+      "color": "#38BDF8"
+    }
+  },
+  {
+    "id": "direnv",
+    "name": "direnv",
+    "description": "Shell extension that loads and unloads environment variables per directory",
+    "category": "Dev: Tools",
+    "targets": {
+      "ubuntu": "direnv",
+      "debian": "direnv",
+      "arch": "direnv",
+      "fedora": "direnv",
+      "opensuse": "direnv",
+      "void": "direnv",
+      "chimera": "direnv",
+      "nix": "direnv",
+      "snap": "direnv",
+      "homebrew": "direnv"
+    },
+    "unavailableReason": "Download prebuilt binaries from [direnv.net](https://direnv.net/docs/installation.html).",
+    "icon": {
+      "type": "iconify",
+      "set": "simple-icons",
+      "name": "dotenv",
+      "color": "#ECD53F"
+    }
   }
 ]
