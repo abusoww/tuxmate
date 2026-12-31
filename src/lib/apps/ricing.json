@@ -120,8 +120,7 @@
       "opensuse": "awww",
       "void": "awww",
       "chimera": "awww",
-      "nix": "awww",
-      "homebrew": "awww"
+      "nix": "awww"
     },
     "unavailableReason": "Not in most official repos. Build from source at [codeberg.org/LGFae/awww](https://codeberg.org/LGFae/awww).",
     "icon": {

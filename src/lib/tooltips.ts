@@ -2,7 +2,7 @@ import { distros, getIconUrl, getUniversalTarget, supportsFlatpakFallback, type 
 import { isAurPackage } from './aur';
 import { isRpmFusionPackage } from './rpmFusion';
 import { isUnfreePackage } from './nixUnfree';
-import { getNixModuleOptions } from './nixModules';
+import { getNixModuleOptions, getNixCompanionModuleOptions, requiresNixOsModule } from './nixModules';
 import { isChimeraUserPackage } from './chimeraUser';
 
 const UNIVERSAL_ECOSYSTEMS: DistroId[] = ['flatpak', 'snap', 'homebrew', 'nix'];
@@ -24,7 +24,7 @@ const DISTRO_PATTERNS: Record<DistroId, RegExp> = {
 const PACKAGE_HOST_RE = /(flathub\.org|snapcraft\.io|aur\.archlinux\.org|rpmfusion\.org|copr\.fedorainfracloud\.org|wiki\.archlinux\.org|wiki\.debian\.org)/i;
 const MARKDOWN_LINK_RE = /\[([^\]]+)\]\((https?:\/\/(?:[^()\s]|\([^()\s]*\))+)\)/g;
 const REPO_WORDING_RE = /\b(?:(?:official|most)(?:\s+(?:linux|distro|official))*\s+repos?(?:itories)?|distribution'?s\s+native\s+package\s+manager|distribution-specific\s+packages?|other\s+distros?)\b/i;
-const NON_REPO_ECOSYSTEMS = new Set<DistroId>(['flatpak', 'snap', 'homebrew']);
+const NON_REPO_ECOSYSTEMS = new Set<DistroId>(['flatpak', 'snap', 'homebrew', 'nix']);
 
 const CLI_OR_SYSTEM_CATEGORIES = new Set<AppData['category']>([
     'CLI Tools',
@@ -109,6 +109,7 @@ function formatAlternatives(app: AppData, selectedDistro: DistroId): string | nu
                 const target = app.targets[id];
                 if (!target) return false;
                 if (id === 'homebrew' && target.trim().startsWith('--cask ')) return false;
+                if (id === 'nix' && requiresNixOsModule(target)) return false;
                 return true;
             })
             .map(id => getDistroName(id));
@@ -278,10 +279,16 @@ export function buildAppHoverCardData(
             repoTone = 'aur';
         } else if (selectedDistro === 'nix') {
             const modOptions = getNixModuleOptions(nativeTarget);
+            const companionOptions = getNixCompanionModuleOptions(nativeTarget);
             const unfree = isUnfreePackage(nativeTarget);
             if (modOptions && modOptions.length > 0) {
                 packageLabel = 'NixOS module';
-                packageValue = modOptions[0];
+                packageValue = modOptions.join('\n');
+                repoLabel = unfree ? 'Module · Unfree' : 'NixOS module';
+                repoTone = unfree ? 'warn' : 'ok';
+            } else if (companionOptions && companionOptions.length > 0) {
+                packageLabel = 'Pkg + module';
+                packageValue = `${nativeTarget}\n${companionOptions.join('\n')}`;
                 repoLabel = unfree ? 'Module · Unfree' : 'NixOS module';
                 repoTone = unfree ? 'warn' : 'ok';
             } else if (unfree) {

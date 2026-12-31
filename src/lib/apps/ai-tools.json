@@ -159,7 +159,7 @@
       "nix": "llama-cpp",
       "homebrew": "llama.cpp"
     },
-    "unavailableReason": "Available via [brew or nix](https://github.com/ggml-org/llama.cpp/blob/master/docs/install.md), [Docker](https://github.com/ggml-org/llama.cpp/blob/master/docs/docker.md), pre-built [releases](https://github.com/ggml-org/llama.cpp/releases), or [build from source](https://github.com/ggml-org/llama.cpp/blob/master/docs/build.md).",
+    "unavailableReason": "Available via pre-built [releases](https://github.com/ggml-org/llama.cpp/releases), [install docs](https://github.com/ggml-org/llama.cpp/blob/master/docs/install.md), [Docker](https://github.com/ggml-org/llama.cpp/blob/master/docs/docker.md), or [build from source](https://github.com/ggml-org/llama.cpp/blob/master/docs/build.md).",
     "icon": {
       "type": "iconify",
       "set": "mdi",

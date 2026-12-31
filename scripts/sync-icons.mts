@@ -134,25 +134,37 @@ const UNSAFE_SVG_PATTERNS: Array<{ re: RegExp; label: string }> = [
     { re: /<(?:[a-z0-9_.-]+:)?script(?:[\s/>]|$)/i, label: '<script> tag' },
     { re: /<(?:[a-z0-9_.-]+:)?(?:foreignObject|iframe|embed|object)(?:[\s/>]|$)/i, label: 'embedded active content element' },
     { re: /<!ENTITY\b/i, label: 'XML ENTITY declaration' },
+    { re: /<\?xml-stylesheet\b/i, label: 'XML stylesheet processing instruction' },
     { re: /\bon[a-z]+\s*=/i, label: 'inline event handler attribute' },
+    { re: /<(?:[a-z0-9_.-]+:)?(?:set|animate)\b[^>]*\battributeName\s*=\s*["']\s*(?:xlink:)?href\b/i, label: 'SMIL href animation' },
     { re: /@import\b/i, label: 'CSS @import directive' },
-    { re: /url\(\s*["']?\s*(?:https?:|\/\/|javascript:|vbscript:|data:(?:text\/html|image\/svg\+xml))/i, label: 'external or active CSS url()' },
-    { re: /(?:href|xlink:href)\s*=\s*["']\s*(?:https?:|\/\/|javascript:|vbscript:|data:(?:text\/html|image\/svg\+xml))/i, label: 'external or active SVG href' },
+    { re: /url\(\s*["']?\s*(?:https?:|\/\/|javascript:|vbscript:|data:(?:text\/html|image\/svg\+xml|application\/(?:x?html|xml)))/i, label: 'external or active CSS url()' },
+    { re: /(?:href|xlink:href)\s*=\s*["']\s*(?:https?:|\/\/|javascript:|vbscript:|data:(?:text\/html|image\/svg\+xml|application\/(?:x?html|xml)))/i, label: 'external or active SVG href' },
 ];
+
+function safeFromCodePoint(cp: number): string {
+    if (!Number.isInteger(cp) || cp < 0 || cp > 0x10ffff) return '';
+    return String.fromCodePoint(cp);
+}
 
 function decodeHtmlEntities(input: string): string {
     return input
-        .replace(/&#x([0-9a-f]+);?/gi, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
-        .replace(/&#([0-9]+);?/g, (_, dec) => String.fromCodePoint(parseInt(dec, 10)))
+        .replace(/&#x([0-9a-f]+);?/gi, (_, hex) => safeFromCodePoint(parseInt(hex, 16)))
+        .replace(/&#([0-9]+);?/g, (_, dec) => safeFromCodePoint(parseInt(dec, 10)))
         .replace(/&colon;/gi, ':')
         .replace(/&tab;/gi, '\t')
         .replace(/&newline;/gi, '\n');
 }
 
+function decodeCssEscapes(input: string): string {
+    return input.replace(/\\([0-9a-f]{1,6})\s?/gi, (_, hex) => safeFromCodePoint(parseInt(hex, 16)));
+}
+
 function detectExtension(contentType: string, buf: Buffer): string | null {
     const ct = contentType.toLowerCase();
-    const head = buf.subarray(0, 512).toString('utf8').trimStart();
-    const headLower = head.toLowerCase();
+    const head = buf.subarray(0, 1024).toString('utf8').trimStart();
+    const headNoComments = head.replace(/^(?:<!--[\s\S]*?-->\s*)+/, '');
+    const headLower = headNoComments.toLowerCase();
 
     if (ct.includes('text/html') || headLower.startsWith('<!doctype html') || headLower.startsWith('<html')) {
         return null;
@@ -189,11 +201,12 @@ function detectExtension(contentType: string, buf: Buffer): string | null {
 
 function validateSvgSecurity(svgText: string, url: string): void {
     const decoded = decodeHtmlEntities(svgText);
-    const compactSchemes = decoded.replace(/[\u0000-\u0020]+/g, '');
-    if (/(?:javascript|vbscript):|data:(?:text\/html|image\/svg\+xml)/i.test(compactSchemes)) {
+    const cssDecoded = decodeCssEscapes(decoded);
+    const compactSchemes = cssDecoded.replace(/[\u0000-\u0020]+/g, '');
+    if (/(?:javascript|vbscript):|data:(?:text\/html|image\/svg\+xml|application\/(?:x?html|xml))/i.test(compactSchemes)) {
         throw new IconSecurityError(`Rejected SVG from ${url}: contains active script/data URI`);
     }
-    for (const candidate of [svgText, decoded]) {
+    for (const candidate of [svgText, decoded, cssDecoded]) {
         for (const { re, label } of UNSAFE_SVG_PATTERNS) {
             if (re.test(candidate)) {
                 throw new IconSecurityError(`Rejected SVG from ${url}: contains ${label}`);
@@ -293,6 +306,12 @@ async function main() {
             const sourceKey = `distro:${distroId}`;
             const urlUnchanged = prevUrlSources[sourceKey] === def.url;
             if (!forceDownload && urlUnchanged && fs.existsSync(targetFile) && fs.statSync(targetFile).size > 0) {
+                try {
+                    validateSvgSecurity(fs.readFileSync(targetFile, 'utf8'), def.url);
+                } catch (err) {
+                    failures.push(`distro:${distroId} (${err instanceof Error ? err.message : String(err)})`);
+                    continue;
+                }
                 manifest.distros[distroId] = `/icons/distros/${distroId}.svg`;
                 manifest.urlSources[sourceKey] = def.url;
                 continue;
@@ -342,6 +361,15 @@ async function main() {
                 if (!forceDownload && urlUnchanged) {
                     const existing = findExistingAppIcon(app.id);
                     if (existing) {
+                        if (existing.endsWith('.svg')) {
+                            const diskFile = path.join(APPS_ICONS_DIR, path.basename(existing));
+                            try {
+                                validateSvgSecurity(fs.readFileSync(diskFile, 'utf8'), def.url);
+                            } catch (err) {
+                                failures.push(`app:${app.id} (${err instanceof Error ? err.message : String(err)})`);
+                                return;
+                            }
+                        }
                         manifest.apps[app.id] = existing;
                         manifest.urlSources[app.id] = def.url;
                         return;
@@ -358,6 +386,12 @@ async function main() {
                 manifest.urlSources[app.id] = def.url;
             })
         );
+    }
+
+    if (failures.length > 0) {
+        console.error(`\nFailed to resolve ${failures.length} icon(s); aborting before pruning cached icons or updating manifest:`);
+        for (const f of failures) console.error(`  - ${f}`);
+        process.exit(1);
     }
 
     // 3. Prune orphaned files
@@ -385,12 +419,6 @@ async function main() {
     console.log(
         `Synced ${Object.keys(sortedManifest.distros).length} distro icons and ${Object.keys(sortedManifest.apps).length}/${allApps.length} app icons.`
     );
-
-    if (failures.length > 0) {
-        console.error(`\nFailed to resolve ${failures.length} icon(s):`);
-        for (const f of failures) console.error(`  - ${f}`);
-        process.exit(1);
-    }
 }
 
 main().catch((err) => {

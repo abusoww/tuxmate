@@ -175,29 +175,40 @@ export function Tooltip({
                                 </p>
                             )}
 
-                            {current.card.available && current.card.packageValue && (
-                                <div className="mt-2.5 pt-2.5 border-t border-[var(--border-primary)] flex items-baseline justify-between gap-x-3 gap-y-1 flex-wrap">
-                                    <span className="text-[11.5px] text-[var(--text-muted)] shrink-0">
-                                        {current.card.packageLabel || 'Package'}
-                                    </span>
-                                    <button
-                                        type="button"
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            void handleCopyPkg(current.card!.packageValue!);
-                                        }}
-                                        title="Click to copy package target"
-                                        className="group/pkg inline-flex items-center gap-1.5 font-mono text-[12px] font-medium text-[var(--text-primary)] hover:text-[var(--link-text)] break-all text-right cursor-pointer pressable"
-                                    >
-                                        <span>{current.card.packageValue}</span>
-                                        {copiedPkg === current.card.packageValue ? (
-                                            <Check className="w-3 h-3 text-[var(--success-text)] shrink-0" />
-                                        ) : (
-                                            <Copy className="w-3 h-3 text-[var(--text-subtle)] opacity-0 group-hover/pkg:opacity-100 shrink-0 transition-opacity" />
-                                        )}
-                                    </button>
-                                </div>
-                            )}
+                            {current.card.available && current.card.packageValue && (() => {
+                                const isMultiLine = current.card!.packageValue!.includes('\n');
+                                return (
+                                    <div className={`mt-2.5 pt-2.5 border-t border-[var(--border-primary)] ${
+                                        isMultiLine
+                                            ? 'space-y-1.5'
+                                            : 'flex items-baseline justify-between gap-x-3 gap-y-1 flex-wrap'
+                                    }`}>
+                                        <span className="block text-[11.5px] text-[var(--text-muted)] shrink-0">
+                                            {current.card!.packageLabel || 'Package'}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                void handleCopyPkg(current.card!.packageValue!);
+                                            }}
+                                            title="Click to copy package target"
+                                            className={`group/pkg inline-flex gap-1.5 font-mono text-[12px] font-medium text-[var(--text-primary)] hover:text-[var(--link-text)] cursor-pointer pressable ${
+                                                isMultiLine
+                                                    ? 'w-full items-start justify-between text-left whitespace-pre-wrap break-words'
+                                                    : 'items-center break-all text-right'
+                                            }`}
+                                        >
+                                            <span>{current.card!.packageValue}</span>
+                                            {copiedPkg === current.card!.packageValue ? (
+                                                <Check className="w-3 h-3 mt-0.5 text-[var(--success-text)] shrink-0" />
+                                            ) : (
+                                                <Copy className="w-3 h-3 mt-0.5 text-[var(--text-subtle)] opacity-0 group-hover/pkg:opacity-100 shrink-0 transition-opacity" />
+                                            )}
+                                        </button>
+                                    </div>
+                                );
+                            })()}
 
                             {!current.card.available && current.card.unavailableLines && current.card.unavailableLines.length > 0 && (
                                 <div className="mt-2.5 pt-2.5 border-t border-[var(--border-primary)] space-y-1.5">

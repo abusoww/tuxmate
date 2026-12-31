@@ -495,8 +495,7 @@
       "fedora": "distrobox",
       "opensuse": "distrobox",
       "chimera": "distrobox",
-      "nix": "distrobox",
-      "homebrew": "distrobox"
+      "nix": "distrobox"
     },
     "unavailableReason": "CLI container wrapper requiring host container runtime access; not available via Flatpak or Snap.",
     "icon": {

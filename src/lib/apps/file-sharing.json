@@ -181,7 +181,7 @@
     "description": "Feature-rich download manager with BitTorrent",
     "category": "File Sharing",
     "targets": {
-      "arch": "freedownloadmanager-bin",
+      "arch": "freedownloadmanager",
       "homebrew": "--cask free-download-manager",
       "flatpak": "org.freedownloadmanager.Manager"
     },
