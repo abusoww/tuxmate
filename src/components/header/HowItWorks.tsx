@@ -64,7 +64,7 @@ const TIPS_AND_WARNINGS: ReadonlyArray<{ tag: string; tone?: 'warn' | 'tip'; bod
         tone: 'tip',
         body: (
             <>
-                Fedora <code className={CODE}>RPMF</code> enables RPM Fusion and passes <code className={CODE}>--allowerasing</code> for <code className={CODE}>ffmpeg</code> to replace <code className={CODE}>ffmpeg-free</code>. NixOS emits native modules (Steam, Docker, Virt Manager, Tailscale, etc.) and flags <code className={CODE}>UNFREE</code> packages requiring <code className={CODE}>nixpkgs.config.allowUnfree = true;</code>.
+                Fedora <code className={CODE}>rpmf</code> enables RPM Fusion and passes <code className={CODE}>--allowerasing</code> for <code className={CODE}>ffmpeg</code> to replace <code className={CODE}>ffmpeg-free</code>. Nix supports <code className={CODE}>NixOS</code> modules, <code className={CODE}>Home Manager</code> (<code className={CODE}>home.packages</code>), and <code className={CODE}>nix shell</code>, flagging <code className={CODE}>unfree</code> packages automatically.
             </>
         ),
     },
@@ -73,7 +73,7 @@ const TIPS_AND_WARNINGS: ReadonlyArray<{ tag: string; tone?: 'warn' | 'tip'; bod
         tone: 'tip',
         body: (
             <>
-                Zero PPAs, COPRs, Packman, OBS home repos, or silent Debian <code className={CODE}>sources.list</code> edits, so future distro upgrades stay clean. Hover any dimmed app <code className={CODE}>(i)</code> to see why it is omitted.
+                Zero PPAs, COPRs, Packman, OBS home repos, or silent Debian <code className={CODE}>sources.list</code> edits, so future distro upgrades stay clean. Hover any app to inspect its exact package target or why it is omitted.
             </>
         ),
     },
@@ -96,7 +96,7 @@ const REPOS: ReadonlyArray<[string, string]> = [
     ['opensuse', 'Tumbleweed (oss, non-oss)'],
     ['void', 'Void Linux (current free repo)'],
     ['chimera', 'Chimera Linux (main + user via apk)'],
-    ['nix', 'nixos-unstable (configuration.nix + allowUnfree check)'],
+    ['nix', 'nixos-unstable (NixOS modules, Home Manager, nix shell)'],
     ['flatpak', 'Flathub official store (also optional Linux fallback)'],
     ['snap', 'Snap Store stable channel (--classic when required)'],
     ['homebrew', 'Active formulae & casks (skips deprecated / Gatekeeper-blocked)'],
@@ -280,29 +280,21 @@ export function HowItWorks({ onOpen }: { onOpen?: () => void }) {
                             <h4 className="font-mono text-[11px] font-semibold uppercase tracking-widest text-[var(--text-muted)] mb-2">
                                 Badges
                             </h4>
-                            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[12px] text-[var(--text-secondary)]">
-                                <span className="inline-flex items-center gap-1.5">
-                                    <span className="px-1.5 py-px text-[9.5px] font-mono font-bold uppercase rounded bg-[#1793d1]/15 text-[var(--aur-text)] border border-[#1793d1]/35">
-                                        AUR
-                                    </span>
+                            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[12px] text-[var(--text-secondary)]">
+                                <span className="inline-flex items-baseline gap-1.5">
+                                    <span className="font-mono text-[11px] font-medium text-[var(--aur-text)]">aur</span>
                                     <span>Arch community repo</span>
                                 </span>
-                                <span className="inline-flex items-center gap-1.5">
-                                    <span className="px-1.5 py-px text-[9.5px] font-mono font-bold uppercase rounded bg-[#51a2da]/15 text-[var(--rpmf-text)] border border-[#51a2da]/35">
-                                        RPMF
-                                    </span>
+                                <span className="inline-flex items-baseline gap-1.5">
+                                    <span className="font-mono text-[11px] font-medium text-[var(--rpmf-text)]">rpmf</span>
                                     <span>Fedora RPM Fusion</span>
                                 </span>
-                                <span className="inline-flex items-center gap-1.5">
-                                    <span className="px-1.5 py-px text-[9.5px] font-mono font-bold uppercase rounded bg-[#4A90D9]/15 text-[var(--flatpak-text)] border border-[#4A90D9]/35">
-                                        FLATPAK
-                                    </span>
+                                <span className="inline-flex items-baseline gap-1.5">
+                                    <span className="font-mono text-[11px] font-medium text-[var(--flatpak-text)]">flatpak</span>
                                     <span>Flathub fallback</span>
                                 </span>
-                                <span className="inline-flex items-center gap-1.5">
-                                    <span className="px-1.5 py-px text-[9.5px] font-mono font-bold uppercase rounded bg-amber-500/15 text-[var(--warn-text)] border border-amber-500/30">
-                                        UNFREE
-                                    </span>
+                                <span className="inline-flex items-baseline gap-1.5">
+                                    <span className="font-mono text-[11px] font-medium text-[var(--warn-text)]">unfree</span>
                                     <span>Nix non-free license</span>
                                 </span>
                                 <span className="inline-flex items-center gap-1.5">
@@ -329,18 +321,15 @@ export function HowItWorks({ onOpen }: { onOpen?: () => void }) {
                 type="button"
                 onClick={handleOpen}
                 aria-label="Help and shortcuts"
-                title="Help & Shortcuts (?)"
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] cursor-pointer ${
+                title="Help & shortcuts (?)"
+                className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-[13px] font-medium transition-colors duration-150 cursor-pointer ${
                     isOpen
-                        ? 'bg-[var(--bg-hover)] text-[var(--text-primary)]'
-                        : 'bg-[var(--bg-tertiary)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
+                        ? 'bg-[var(--bg-secondary)] text-[var(--text-primary)]'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
                 }`}
             >
                 <HelpCircle className="w-3.5 h-3.5" />
                 <span>Help</span>
-                <kbd className="hidden sm:inline px-1 py-px text-[10px] font-mono rounded bg-[var(--bg-secondary)] border border-[var(--border-primary)] text-[var(--text-muted)] leading-none">
-                    ?
-                </kbd>
             </button>
             {isOpen && mounted && typeof document !== 'undefined' && createPortal(modal, document.body)}
         </>

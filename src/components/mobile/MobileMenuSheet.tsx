@@ -47,7 +47,7 @@ const VERIFIED_REPOS: ReadonlyArray<[string, string]> = [
     ['opensuse', 'Tumbleweed (oss, non-oss)'],
     ['void', 'Void Linux (current free repo)'],
     ['chimera', 'Chimera Linux (main + user via apk)'],
-    ['nix', 'nixos-unstable (configuration.nix)'],
+    ['nix', 'nixos-unstable (NixOS, Home Mgr, nix shell)'],
     ['flatpak', 'Flathub official store'],
     ['snap', 'Snap Store stable channel'],
     ['homebrew', 'Active formulae & casks'],
@@ -66,7 +66,7 @@ function MobileMenuSheetContent({
         <>
             <div
                 data-sheet-handle
-                className="px-5 pt-1.5 pb-3.5 flex items-center justify-between gap-3 border-b border-[var(--border-primary)]/70 touch-none"
+                className="px-5 pt-1 pb-3 flex items-center justify-between gap-3 border-b border-[var(--border-primary)] touch-none"
             >
                 <div className="flex items-center gap-2 min-w-0">
                     {view === 'help' && (
@@ -77,18 +77,18 @@ function MobileMenuSheetContent({
                                 setView('menu');
                             }}
                             aria-label="Back to menu"
-                            className="inline-flex items-center justify-center w-8 h-8 -ml-1.5 rounded-lg text-[var(--text-secondary)] active:bg-[var(--bg-hover)] active:scale-90 transition-transform"
+                            className="inline-flex items-center justify-center w-8 h-8 -ml-1.5 rounded-lg text-[var(--text-secondary)] active:bg-[var(--bg-hover)] transition-colors"
                         >
                             <ArrowLeft className="w-4 h-4" />
                         </button>
                     )}
                     <div>
-                        <h2 id="mobile-menu-title" className="font-heading text-base font-bold text-[var(--text-primary)] leading-tight">
-                            {view === 'help' ? 'Field Notes' : 'Menu & Settings'}
+                        <h2 id="mobile-menu-title" className="text-[16px] font-bold tracking-tight text-[var(--text-primary)] leading-tight">
+                            {view === 'help' ? 'Field notes' : 'Menu'}
                         </h2>
                         {view === 'help' && (
                             <p className="font-mono text-[11px] text-[var(--text-muted)] mt-0.5">
-                                tuxmate(1) reference
+                                tuxmate(1)
                             </p>
                         )}
                     </div>
@@ -98,7 +98,7 @@ function MobileMenuSheetContent({
                     type="button"
                     onClick={requestClose}
                     aria-label="Close menu"
-                    className="inline-flex items-center justify-center w-9 h-9 rounded-xl text-[var(--text-muted)] active:bg-[var(--bg-hover)] active:text-[var(--text-primary)] active:scale-90 transition-transform"
+                    className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-[var(--text-muted)] active:text-[var(--text-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-secondary)] transition-colors"
                 >
                     <X className="w-5 h-5" />
                 </button>
@@ -107,19 +107,19 @@ function MobileMenuSheetContent({
             {view === 'menu' ? (
                 <div
                     key="view-menu"
-                    className={`overflow-y-auto px-4 pt-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] space-y-3.5 scrollbar-thin ${
+                    className={`overflow-y-auto px-5 pt-2 pb-[calc(1.25rem+env(safe-area-inset-bottom))] scrollbar-thin ${
                         hasNavigated ? 'animate-mobile-slide-left' : ''
                     }`}
                 >
-                    <div className="px-4 py-3 rounded-2xl border border-[var(--border-primary)] bg-[var(--bg-secondary)]/55 flex items-center justify-between gap-3">
-                        <div>
-                            <p className="text-[14px] font-semibold text-[var(--text-primary)]">Appearance</p>
-                            <p className="text-xs text-[var(--text-muted)] mt-0.5">Dark stone or warm cream</p>
+                    <div className="divide-y divide-[var(--border-primary)]/60">
+                        <div className="py-3.5 flex items-center justify-between gap-3">
+                            <div>
+                                <p className="text-[14.5px] font-semibold text-[var(--text-primary)]">Appearance</p>
+                                <p className="text-xs text-[var(--text-muted)] mt-0.5">Dark stone or warm cream</p>
+                            </div>
+                            <ThemeToggle />
                         </div>
-                        <ThemeToggle />
-                    </div>
 
-                    <div className="rounded-2xl border border-[var(--border-primary)] bg-[var(--bg-secondary)]/55 divide-y divide-[var(--border-primary)]/45 overflow-hidden">
                         <button
                             type="button"
                             onClick={() => {
@@ -127,20 +127,20 @@ function MobileMenuSheetContent({
                                 setHasNavigated(true);
                                 setView('help');
                             }}
-                            className="w-full min-h-[54px] px-4 py-3 flex items-center justify-between gap-3 text-left active:bg-[var(--bg-hover)]/50 active:scale-[0.99] transition-transform"
+                            className="w-full min-h-[54px] py-3 flex items-center justify-between gap-3 text-left active:opacity-75 transition-opacity"
                         >
                             <div className="flex items-center gap-3 min-w-0">
-                                <BookOpen className="w-4 h-4 text-[var(--text-secondary)] shrink-0" />
+                                <BookOpen className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
                                 <div className="min-w-0">
-                                    <p className="text-[14px] font-semibold text-[var(--text-primary)]">
-                                        Field Notes & Repos
+                                    <p className="text-[14.5px] font-medium text-[var(--text-primary)]">
+                                        Field notes & repos
                                     </p>
                                     <p className="text-xs text-[var(--text-muted)]">
-                                        Tips, badges & verified sources
+                                        Tips, labels & verified sources
                                     </p>
                                 </div>
                             </div>
-                            <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
+                            <ChevronRight className="w-4 h-4 text-[var(--text-subtle)] shrink-0" />
                         </button>
 
                         <button
@@ -149,15 +149,15 @@ function MobileMenuSheetContent({
                                 requestClose();
                                 onImportProfile();
                             }}
-                            className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-3 text-left active:bg-[var(--bg-hover)]/50 transition-colors"
+                            className="w-full min-h-[50px] py-3 flex items-center justify-between gap-3 text-left active:opacity-75 transition-opacity"
                         >
                             <div className="flex items-center gap-3 min-w-0">
-                                <Upload className="w-4 h-4 text-[var(--text-secondary)] shrink-0" />
-                                <span className="text-[14px] font-medium text-[var(--text-primary)]">
+                                <Upload className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
+                                <span className="text-[14.5px] font-medium text-[var(--text-primary)]">
                                     Import JSON profile
                                 </span>
                             </div>
-                            <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
+                            <ChevronRight className="w-4 h-4 text-[var(--text-subtle)] shrink-0" />
                         </button>
 
                         {selectedCount > 0 && (
@@ -167,28 +167,28 @@ function MobileMenuSheetContent({
                                     requestClose();
                                     onExportProfile();
                                 }}
-                                className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-3 text-left active:bg-[var(--bg-hover)]/50 transition-colors"
+                                className="w-full min-h-[50px] py-3 flex items-center justify-between gap-3 text-left active:opacity-75 transition-opacity"
                             >
                                 <div className="flex items-center gap-3 min-w-0">
-                                    <FileDown className="w-4 h-4 text-[var(--text-secondary)] shrink-0" />
-                                    <span className="text-[14px] font-medium text-[var(--text-primary)]">
+                                    <FileDown className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
+                                    <span className="text-[14.5px] font-medium text-[var(--text-primary)]">
                                         Export JSON profile
                                     </span>
                                 </div>
-                                <span className="font-mono text-xs text-[var(--text-muted)]">
+                                <span className="font-mono text-xs text-[var(--text-subtle)]">
                                     {selectedCount}
                                 </span>
                             </button>
                         )}
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2.5 pt-1">
+                    <div className="grid grid-cols-2 gap-2.5 pt-4 mt-2 border-t border-[var(--border-primary)]">
                         <a
                             href="https://github.com/abusoww/tuxmate"
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={() => analytics.githubClicked()}
-                            className="h-11 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)]/55 active:bg-[var(--bg-hover)] flex items-center justify-center gap-2 text-[13px] font-semibold text-[var(--text-secondary)] active:text-[var(--text-primary)] transition-all active:scale-[0.98]"
+                            className="h-10 rounded-[10px] border border-[var(--border-primary)] bg-[var(--bg-secondary)] active:bg-[var(--bg-hover)] flex items-center justify-center gap-2 text-[13px] font-medium text-[var(--text-secondary)] active:text-[var(--text-primary)] transition-colors"
                         >
                             <Github className="w-4 h-4" />
                             <span>GitHub</span>
@@ -199,7 +199,7 @@ function MobileMenuSheetContent({
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={() => analytics.contributeClicked()}
-                            className="h-11 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)]/55 active:bg-[var(--bg-hover)] flex items-center justify-center gap-2 text-[13px] font-semibold text-[var(--text-secondary)] active:text-[var(--npm-text)] transition-all active:scale-[0.98]"
+                            className="h-10 rounded-[10px] border border-[var(--border-primary)] bg-[var(--bg-secondary)] active:bg-[var(--bg-hover)] flex items-center justify-center gap-2 text-[13px] font-medium text-[var(--text-secondary)] active:text-[var(--npm-text)] transition-colors"
                         >
                             <Heart className="w-4 h-4" />
                             <span>Contribute</span>
@@ -211,17 +211,13 @@ function MobileMenuSheetContent({
                     key="view-help"
                     className="flex-1 overflow-y-auto px-5 pt-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] space-y-5 scrollbar-thin animate-mobile-slide-right"
                 >
-                    <section className="space-y-2.5">
-                        <h3 className="font-mono text-[11px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
-                            Tips & Warnings
+                    <section className="space-y-3">
+                        <h3 className="text-[13px] font-semibold text-[var(--text-primary)]">
+                            Good to know
                         </h3>
-                        <div className="space-y-2.5">
-                            {MOBILE_TIPS.map((tip, idx) => (
-                                <div
-                                    key={tip.tag}
-                                    className="p-3 rounded-xl bg-[var(--bg-secondary)]/60 border border-[var(--border-primary)]/80 animate-mobile-row"
-                                    style={{ animationDelay: `${idx * 28}ms` }}
-                                >
+                        <div className="divide-y divide-[var(--border-primary)]/60">
+                            {MOBILE_TIPS.map((tip) => (
+                                <div key={tip.tag} className="py-2.5 first:pt-0">
                                     <p
                                         className={`font-mono text-[11.5px] font-semibold ${
                                             tip.warn ? 'text-[var(--warn-text)]' : 'text-[var(--text-primary)]'
@@ -229,7 +225,7 @@ function MobileMenuSheetContent({
                                     >
                                         {tip.tag}
                                     </p>
-                                    <p className="text-[12.5px] text-[var(--text-secondary)] leading-relaxed mt-1">
+                                    <p className="text-[12.5px] text-[var(--text-secondary)] leading-relaxed mt-0.5">
                                         {tip.body}
                                     </p>
                                 </div>
@@ -237,45 +233,37 @@ function MobileMenuSheetContent({
                         </div>
                     </section>
 
-                    <section className="space-y-2.5">
-                        <h3 className="font-mono text-[11px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
-                            Badges
+                    <section className="pt-4 border-t border-[var(--border-primary)] space-y-2.5">
+                        <h3 className="text-[13px] font-semibold text-[var(--text-primary)]">
+                            Labels
                         </h3>
-                        <div className="flex flex-wrap gap-2 text-xs text-[var(--text-secondary)]">
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-primary)]">
-                                <span className="px-1.5 py-px text-[9.5px] font-mono font-bold rounded bg-[#1793d1]/15 text-[var(--aur-text)] border border-[#1793d1]/35">
-                                    AUR
-                                </span>
+                        <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs text-[var(--text-secondary)]">
+                            <div className="flex items-baseline gap-2">
+                                <span className="font-mono text-[11px] font-semibold text-[var(--aur-text)]">aur</span>
                                 <span>Arch community</span>
-                            </span>
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-primary)]">
-                                <span className="px-1.5 py-px text-[9.5px] font-mono font-bold rounded bg-[#51a2da]/15 text-[var(--rpmf-text)] border border-[#51a2da]/35">
-                                    RPMF
-                                </span>
+                            </div>
+                            <div className="flex items-baseline gap-2">
+                                <span className="font-mono text-[11px] font-semibold text-[var(--rpmf-text)]">rpmf</span>
                                 <span>RPM Fusion</span>
-                            </span>
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-primary)]">
-                                <span className="px-1.5 py-px text-[9.5px] font-mono font-bold rounded bg-[#4A90D9]/15 text-[var(--flatpak-text)] border border-[#4A90D9]/35">
-                                    FLATPAK
-                                </span>
+                            </div>
+                            <div className="flex items-baseline gap-2">
+                                <span className="font-mono text-[11px] font-semibold text-[var(--flatpak-text)]">flatpak</span>
                                 <span>Flathub fallback</span>
-                            </span>
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-primary)]">
-                                <span className="px-1.5 py-px text-[9.5px] font-mono font-bold rounded bg-amber-500/15 text-[var(--warn-text)] border border-amber-500/30">
-                                    UNFREE
-                                </span>
+                            </div>
+                            <div className="flex items-baseline gap-2">
+                                <span className="font-mono text-[11px] font-semibold text-[var(--warn-text)]">unfree</span>
                                 <span>Nix non-free</span>
-                            </span>
+                            </div>
                         </div>
                     </section>
 
-                    <section className="space-y-2">
-                        <h3 className="font-mono text-[11px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
-                            Verified Repositories
+                    <section className="pt-4 border-t border-[var(--border-primary)] space-y-2">
+                        <h3 className="text-[13px] font-semibold text-[var(--text-primary)]">
+                            Verified repositories
                         </h3>
-                        <dl className="rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)]/55 divide-y divide-[var(--border-primary)]/45 overflow-hidden text-xs">
+                        <dl className="divide-y divide-[var(--border-primary)]/50 text-xs">
                             {VERIFIED_REPOS.map(([id, scope]) => (
-                                <div key={id} className="px-3.5 py-2 grid grid-cols-[76px_1fr] gap-2 items-baseline">
+                                <div key={id} className="py-1.5 grid grid-cols-[76px_1fr] gap-2 items-baseline">
                                     <dt className="font-mono font-semibold text-[var(--text-primary)]">{id}</dt>
                                     <dd className="text-[var(--text-secondary)]">{scope}</dd>
                                 </div>

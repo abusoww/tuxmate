@@ -2,8 +2,10 @@
 
 import { useMemo } from 'react';
 import { ChevronDown, ExternalLink } from 'lucide-react';
-import { type AppData, type Category, type DistroId } from '@/lib/data';
+import { distros, type AppData, type Category, type DistroId } from '@/lib/data';
+import type { DistroAliasMatch } from '@/lib/distroAliases';
 import { buildAppRequestUrl } from '@/lib/utils';
+import { DistroIcon } from '@/components/distro/DistroIcon';
 import { MOBILE_CATEGORY_META } from './mobileMeta';
 import { MobileAppRow } from './MobileAppRow';
 
@@ -19,6 +21,8 @@ interface MobileAppListProps {
     onToggleCategory: (category: Category) => void;
     registerSectionRef?: (category: Category, el: HTMLElement | null) => void;
     searchQuery: string;
+    distroSuggestion?: DistroAliasMatch | null;
+    onSwitchDistro?: (id: DistroId) => void;
     selectedDistro: DistroId;
     selectedApps: Set<string>;
     isAppAvailable: (id: string) => boolean;
@@ -39,6 +43,8 @@ export function MobileAppList({
     onToggleCategory,
     registerSectionRef,
     searchQuery,
+    distroSuggestion,
+    onSwitchDistro,
     selectedDistro,
     selectedApps,
     isAppAvailable,
@@ -52,6 +58,9 @@ export function MobileAppList({
     onResetFilter,
 }: MobileAppListProps) {
     const isSearching = searchQuery.trim().length > 0;
+    const suggestedDistro = distroSuggestion
+        ? distros.find(d => d.id === distroSuggestion.target) ?? null
+        : null;
 
     const visibleGroups = useMemo(() => {
         return groups
@@ -68,47 +77,78 @@ export function MobileAppList({
 
     if (visibleGroups.length === 0) {
         return (
-            <div className="px-5 py-20 text-center space-y-3 animate-mobile-list">
-                {isSearching ? (
-                    <>
-                        <p className="text-[15px] text-[var(--text-secondary)]">
-                            No apps matched{' '}
-                            <code className="px-2 py-0.5 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-primary)] font-mono text-sm text-[var(--text-primary)]">
-                                {searchQuery}
-                            </code>
-                        </p>
-                        <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-                            <button
-                                type="button"
-                                onClick={onClearSearch}
-                                className="px-4 py-2.5 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] active:bg-[var(--bg-hover)] text-sm font-semibold text-[var(--text-primary)] transition-transform active:scale-95"
-                            >
-                                Clear search
-                            </button>
-                            <a
-                                href={buildAppRequestUrl(searchQuery)}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-tertiary)] active:bg-[var(--bg-hover)] text-sm font-semibold text-[var(--text-secondary)] transition-transform active:scale-95"
-                            >
-                                <span>Request on GitHub</span>
-                                <ExternalLink className="w-3.5 h-3.5" />
-                            </a>
+            <div className="px-4 pt-4 pb-24 space-y-4">
+                {distroSuggestion && suggestedDistro && onSwitchDistro && (
+                    <div className="p-3.5 rounded-[10px] border border-[var(--border-secondary)] bg-[var(--bg-secondary)] flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                            <DistroIcon url={suggestedDistro.iconUrl} name={suggestedDistro.name} size={22} />
+                            <div className="min-w-0">
+                                <p className="text-[13.5px] font-bold text-[var(--text-primary)] truncate">
+                                    {distroSuggestion.label} &rarr; {suggestedDistro.name}
+                                </p>
+                                <p className="text-[12px] text-[var(--text-muted)] truncate">
+                                    {distroSuggestion.reason}
+                                </p>
+                            </div>
                         </div>
-                    </>
-                ) : (
-                    <>
-                        <p className="text-[15px] text-[var(--text-secondary)]">
-                            No apps selected yet
-                        </p>
                         <button
                             type="button"
-                            onClick={onResetFilter}
-                            className="px-4 py-2.5 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] active:bg-[var(--bg-hover)] text-sm font-semibold text-[var(--text-primary)] transition-transform active:scale-95"
+                            onClick={() => {
+                                onSwitchDistro(suggestedDistro.id);
+                                onClearSearch();
+                            }}
+                            className="h-8 px-3 rounded-[7px] text-xs font-bold shrink-0"
+                            style={{ backgroundColor: suggestedDistro.color, color: suggestedDistro.onColor }}
                         >
-                            Browse all apps
+                            Switch
                         </button>
-                    </>
+                    </div>
+                )}
+
+                {!distroSuggestion && (
+                    <div className="py-16 text-center space-y-3">
+                        {isSearching ? (
+                            <>
+                                <p className="text-[15px] text-[var(--text-secondary)]">
+                                    No apps matched{' '}
+                                    <code className="px-2 py-0.5 rounded bg-[var(--bg-secondary)] font-mono text-sm text-[var(--text-primary)]">
+                                        {searchQuery}
+                                    </code>
+                                </p>
+                                <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                                    <button
+                                        type="button"
+                                        onClick={onClearSearch}
+                                        className="px-4 py-2 rounded-[7px] border border-[var(--border-primary)] bg-[var(--bg-secondary)] text-sm font-semibold text-[var(--text-primary)]"
+                                    >
+                                        Clear search
+                                    </button>
+                                    <a
+                                        href={buildAppRequestUrl(searchQuery)}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[7px] border border-[var(--border-primary)] bg-[var(--bg-tertiary)] text-sm font-semibold text-[var(--text-secondary)]"
+                                    >
+                                        <span>Request on GitHub</span>
+                                        <ExternalLink className="w-3.5 h-3.5" />
+                                    </a>
+                                </div>
+                            </>
+                        ) : (
+                            <>
+                                <p className="text-[15px] text-[var(--text-secondary)]">
+                                    No apps selected yet
+                                </p>
+                                <button
+                                    type="button"
+                                    onClick={onResetFilter}
+                                    className="px-4 py-2 rounded-[7px] border border-[var(--border-primary)] bg-[var(--bg-secondary)] text-sm font-semibold text-[var(--text-primary)]"
+                                >
+                                    Browse all apps
+                                </button>
+                            </>
+                        )}
+                    </div>
                 )}
             </div>
         );
@@ -119,12 +159,38 @@ export function MobileAppList({
     return (
         <div
             key={viewKey}
-            className="px-3.5 pt-3.5 pb-[calc(6.5rem+env(safe-area-inset-bottom))] space-y-4 animate-mobile-list"
+            className="px-4 pt-3 pb-[calc(6.5rem+env(safe-area-inset-bottom))] space-y-6"
         >
-            {visibleGroups.map(({ category, apps: categoryApps }, groupIdx) => {
+            {distroSuggestion && suggestedDistro && onSwitchDistro && (
+                <div className="p-3.5 rounded-[10px] border border-[var(--border-secondary)] bg-[var(--bg-secondary)] flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                        <DistroIcon url={suggestedDistro.iconUrl} name={suggestedDistro.name} size={22} />
+                        <div className="min-w-0">
+                            <p className="text-[13.5px] font-bold text-[var(--text-primary)] truncate">
+                                {distroSuggestion.label} &rarr; {suggestedDistro.name}
+                            </p>
+                            <p className="text-[12px] text-[var(--text-muted)] truncate">
+                                {distroSuggestion.reason}
+                            </p>
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            onSwitchDistro(suggestedDistro.id);
+                            onClearSearch();
+                        }}
+                        className="h-8 px-3 rounded-[7px] text-xs font-bold shrink-0"
+                        style={{ backgroundColor: suggestedDistro.color, color: suggestedDistro.onColor }}
+                    >
+                        Switch
+                    </button>
+                </div>
+            )}
+
+            {visibleGroups.map(({ category, apps: categoryApps }) => {
                 const meta = MOBILE_CATEGORY_META[category];
                 const Icon = meta.icon;
-                const availableInCat = categoryApps.filter(a => isAppAvailable(a.id)).length;
                 const selectedInCat = categoryApps.filter(a => selectedApps.has(a.id)).length;
                 const isExpanded = isSearching || !collapsedCategories.has(category);
 
@@ -134,60 +200,44 @@ export function MobileAppList({
                         ref={(el) => registerSectionRef?.(category, el)}
                         data-mobile-category={category}
                         aria-label={category}
-                        className="scroll-mt-[112px] rounded-2xl border border-[var(--border-primary)]/85 bg-[var(--bg-secondary)]/55 overflow-hidden shadow-[0_2px_10px_rgba(0,0,0,0.1)] animate-mobile-row"
-                        style={{ animationDelay: `${Math.min(groupIdx * 40, 160)}ms` }}
+                        className="scroll-mt-[104px]"
                     >
                         <button
                             type="button"
                             onClick={() => onToggleCategory(category)}
                             aria-expanded={isExpanded}
                             aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${category}`}
-                            className={`w-full px-3.5 py-2.5 flex items-center justify-between gap-2 border-l-[3.5px] text-left active:brightness-110 transition-colors ${
-                                isExpanded ? 'border-b border-b-[var(--border-primary)]/60' : ''
-                            }`}
+                            className="w-full pt-1 pb-2.5 mb-1 flex items-center gap-2.5 text-left border-b-[1.5px]"
                             style={{
-                                borderLeftColor: meta.color,
-                                backgroundColor: `color-mix(in srgb, ${meta.color}, transparent 90%)`,
+                                borderBottomColor: `color-mix(in srgb, ${meta.color} 42%, var(--border-primary))`,
                             }}
                         >
-                            <div className="flex items-center gap-2 min-w-0">
-                                <Icon className="w-4 h-4 shrink-0" style={{ color: meta.color }} />
-                                <h2 className="font-heading text-[14.5px] font-bold tracking-tight text-[var(--text-primary)] truncate">
-                                    {category}
-                                </h2>
-                            </div>
-
-                            <div className="flex items-center gap-1.5 shrink-0">
-                                {selectedInCat > 0 && (
-                                    <span
-                                        key={selectedInCat}
-                                        className="font-mono text-[11px] font-bold px-2 py-0.5 rounded-full animate-mobile-count"
-                                        style={{
-                                            color: meta.color,
-                                            backgroundColor: `color-mix(in srgb, ${meta.color}, transparent 82%)`,
-                                        }}
-                                    >
-                                        {selectedInCat} picked
-                                    </span>
-                                )}
-                                <span className="font-mono text-[11px] text-[var(--text-muted)]">
-                                    {availableInCat}
+                            <Icon className="w-[18px] h-[18px] shrink-0" style={{ color: meta.color }} strokeWidth={2.1} />
+                            <h2 className="flex-1 text-[17px] font-bold tracking-[-0.02em] text-[var(--text-primary)] truncate">
+                                {category}
+                            </h2>
+                            {selectedInCat > 0 && (
+                                <span
+                                    className="font-mono text-[12.5px] font-bold shrink-0"
+                                    style={{ color: meta.color }}
+                                >
+                                    {selectedInCat}
                                 </span>
-                                <ChevronDown
-                                    className={`w-4 h-4 text-[var(--text-muted)] chevron-spring ${
-                                        isExpanded ? 'rotate-0' : '-rotate-90'
-                                    }`}
-                                />
-                            </div>
+                            )}
+                            <ChevronDown
+                                className={`w-4 h-4 text-[var(--text-subtle)] chevron-spring shrink-0 ${
+                                    isExpanded ? 'rotate-0' : '-rotate-90'
+                                }`}
+                            />
                         </button>
 
                         <div
-                            className={`grid transition-[grid-template-rows,opacity] duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                            className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
                                 isExpanded ? 'grid-rows-[1fr] opacity-100 visible' : 'grid-rows-[0fr] opacity-0 invisible'
                             }`}
                         >
                             <div className="overflow-hidden" inert={!isExpanded}>
-                                <div className="divide-y divide-[var(--border-primary)]/45">
+                                <div className="divide-y divide-[var(--border-primary)]/60">
                                     {categoryApps.map((app) => {
                                         const available = isAppAvailable(app.id);
                                         const fallbackFlatpak = isFlatpakFallback(app.id);

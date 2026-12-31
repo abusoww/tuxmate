@@ -3,6 +3,7 @@
 import { memo } from 'react';
 import { type DistroId, type AppData, type Category } from '@/lib/data';
 import { analytics } from '@/lib/analytics';
+import type { TooltipPayload } from '@/hooks/useTooltip';
 import { CategoryHeader } from './CategoryHeader';
 import { AppItem } from './AppItem';
 
@@ -20,7 +21,7 @@ interface CategorySectionProps {
     focusedId: string | undefined;
     focusedType: 'category' | 'app' | undefined;
     tabStop: string | undefined;
-    onTooltipEnter: (t: string, e: React.SyntheticEvent<HTMLElement>) => void;
+    onTooltipEnter: (payload: TooltipPayload, e: React.SyntheticEvent<HTMLElement>, delayMs?: number) => void;
     onTooltipLeave: () => void;
     categoryIndex?: number;
     onCategoryFocus?: (fromKeyboard?: boolean) => void;
@@ -76,7 +77,7 @@ function CategorySectionComponent({
     const color = CATEGORY_COLORS[category] || 'gray';
 
     return (
-        <section className="mb-5 md:mb-6">
+        <section className="mb-7 md:mb-8">
             <CategoryHeader
                 category={category}
                 isExpanded={isExpanded}
@@ -100,10 +101,7 @@ function CategorySectionComponent({
                 }`}
             >
                 <div className="overflow-hidden" inert={!isExpanded}>
-                    <div
-                        className="pt-0.5 category-items-cascade"
-                        style={{ animationDelay: `${Math.min(categoryIndex * 35 + 45, 360)}ms` }}
-                    >
+                    <div className="pt-0.5 space-y-[1px]">
                         {categoryApps.map((app) => {
                             const fallbackFlatpak = isFlatpakFallback(app.id);
                             const verifyDistro: DistroId | null = fallbackFlatpak

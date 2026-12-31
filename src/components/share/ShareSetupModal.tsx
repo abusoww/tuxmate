@@ -133,30 +133,27 @@ function ShareSetupModalContent({
                 />
 
                 <div
-                    className={`relative z-10 w-full sm:max-w-lg flex flex-col bg-[var(--bg-primary)] border border-[var(--border-primary)] rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden ${
+                    className={`relative z-10 w-full sm:max-w-lg flex flex-col bg-[var(--bg-primary)] border border-[var(--border-secondary)] rounded-t-2xl sm:rounded-[12px] shadow-2xl overflow-hidden ${
                         isClosing ? 'animate-modal-exit' : 'animate-modal-enter'
                     }`}
                 >
                     <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-[var(--border-primary)]">
-                        <div className="flex items-center gap-3 min-w-0">
-                            <span className="w-1 h-5 rounded-full shrink-0" style={{ backgroundColor: distroColor }} />
-                            <div className="min-w-0">
-                                <h3 id="share-setup-title" className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)] truncate">
-                                    Share Setup
-                                </h3>
-                                <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                                    {selectedCount} app{selectedCount !== 1 ? 's' : ''} for {currentDistro?.name || distroId}
-                                </p>
-                            </div>
+                        <div className="min-w-0">
+                            <h3 id="share-setup-title" className="text-[16px] font-bold tracking-[-0.015em] text-[var(--text-primary)] truncate">
+                                Share setup
+                            </h3>
+                            <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                                {selectedCount} app{selectedCount !== 1 ? 's' : ''} for {currentDistro?.name || distroId}
+                            </p>
                         </div>
 
                         <button
                             type="button"
                             onClick={requestClose}
-                            className="p-1.5 rounded-lg hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+                            className="p-1.5 rounded-[7px] hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
                             aria-label="Close share dialog"
                         >
-                            <X className="w-5 h-5" />
+                            <X className="w-[18px] h-[18px]" />
                         </button>
                     </div>
 
@@ -183,7 +180,7 @@ function ShareSetupModalContent({
                                     }
                                 }}
                                 placeholder="e.g. My Arch rice deps, Fedora gaming setup..."
-                                className="w-full h-10 px-3.5 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)]/70 focus:border-[var(--accent)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]/55 outline-none transition-colors"
+                                className="w-full h-10 px-3.5 rounded-[7px] border border-[var(--border-primary)] bg-[var(--bg-well)] focus:border-[var(--border-secondary)] focus:bg-[var(--bg-secondary)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]/55 outline-none transition-colors"
                             />
                             <p className="text-[11.5px] text-[var(--text-muted)]">
                                 Shown at the top when someone opens your link.
@@ -195,17 +192,17 @@ function ShareSetupModalContent({
                                 <Link2 className="w-3.5 h-3.5 text-[var(--text-muted)]" />
                                 <span>Shareable link</span>
                             </div>
-                            <div className="px-3.5 py-2.5 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] font-mono text-xs text-[var(--text-secondary)] overflow-x-auto whitespace-nowrap select-all scrollbar-thin">
+                            <div className="px-3.5 py-2.5 rounded-[7px] border border-[var(--border-primary)] bg-[var(--bg-well)] font-mono text-xs text-[var(--text-secondary)] overflow-x-auto whitespace-nowrap select-all scrollbar-thin">
                                 {shareUrl}
                             </div>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-2 px-5 py-4 border-t border-[var(--border-primary)]/70 bg-[var(--bg-secondary)]/30">
+                    <div className="flex items-center gap-2 px-5 py-3.5 border-t border-[var(--border-primary)]">
                         <button
                             type="button"
                             onClick={() => void handleCopyLink()}
-                            className={`flex-1 h-10 px-4 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 shadow-xs hover:brightness-110 active:scale-[0.98] transition-all ${
+                            className={`flex-1 h-10 px-4 rounded-[7px] text-sm font-bold flex items-center justify-center gap-2 hover:brightness-108 active:scale-[0.985] transition-all cursor-pointer ${
                                 copied ? 'bg-emerald-600 text-white' : ''
                             }`}
                             style={copied ? undefined : { backgroundColor: distroColor, color: distroOnColor }}
@@ -218,7 +215,7 @@ function ShareSetupModalContent({
                             <button
                                 type="button"
                                 onClick={() => void handleNativeShare()}
-                                className="h-10 px-3.5 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] hover:bg-[var(--bg-hover)] text-sm font-medium text-[var(--text-primary)] inline-flex items-center gap-1.5 active:scale-[0.98] transition-all"
+                                className="h-10 px-3.5 rounded-[7px] border border-[var(--border-primary)] bg-[var(--bg-secondary)] hover:bg-[var(--bg-tertiary)] text-sm font-semibold text-[var(--text-primary)] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                             >
                                 <Share2 className="w-4 h-4" />
                                 <span>Share</span>

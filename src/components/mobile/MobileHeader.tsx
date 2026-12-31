@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { ArrowLeft, ChevronDown, Menu, Search, X, Check } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Menu, Search, X } from 'lucide-react';
 import { categories, distros, type Category, type DistroId } from '@/lib/data';
 import { DistroIcon } from '@/components/distro/DistroIcon';
 import { MOBILE_CATEGORY_META } from './mobileMeta';
@@ -43,11 +43,10 @@ export function MobileHeader({
 }: MobileHeaderProps) {
     const inputRef = useRef<HTMLInputElement>(null);
     const navRef = useRef<HTMLElement>(null);
-    const pillRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+    const tabRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
 
     const currentDistro = distros.find(d => d.id === selectedDistro);
     const distroColor = currentDistro?.color || 'var(--accent)';
-    const distroOnColor = currentDistro?.onColor || '#ffffff';
     const isSearchVisible = searchOpen || searchQuery.length > 0;
 
     useEffect(() => {
@@ -58,7 +57,7 @@ export function MobileHeader({
 
     useEffect(() => {
         const nav = navRef.current;
-        const el = pillRefs.current.get(activeFilter);
+        const el = tabRefs.current.get(activeFilter);
         if (nav && el && typeof nav.scrollTo === 'function') {
             const targetLeft = el.offsetLeft - (nav.clientWidth - el.offsetWidth) / 2;
             nav.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
@@ -70,26 +69,26 @@ export function MobileHeader({
         onSearchOpenChange(false);
     };
 
-    const setPillRef = (key: string) => (el: HTMLButtonElement | null) => {
-        if (el) pillRefs.current.set(key, el);
-        else pillRefs.current.delete(key);
+    const setTabRef = (key: string) => (el: HTMLButtonElement | null) => {
+        if (el) tabRefs.current.set(key, el);
+        else tabRefs.current.delete(key);
     };
 
     return (
-        <header className="sticky top-0 z-30 bg-[var(--bg-primary)]/92 backdrop-blur-md border-b border-[var(--border-primary)]/60">
-            <div className="px-3.5 h-[54px] flex items-center justify-between gap-2">
+        <header className="sticky top-0 z-30 bg-[var(--bg-primary)]/94 backdrop-blur-md border-b border-[var(--border-primary)]">
+            <div className="px-4 h-[54px] flex items-center justify-between gap-2">
                 {isSearchVisible ? (
-                    <div className="flex-1 flex items-center gap-2 animate-mobile-search">
+                    <div className="flex-1 flex items-center gap-1.5">
                         <button
                             type="button"
                             onClick={handleCloseSearch}
-                            className="inline-flex items-center justify-center w-9 h-9 rounded-xl text-[var(--text-secondary)] active:bg-[var(--bg-hover)] active:scale-95 transition-all shrink-0"
+                            className="inline-flex items-center justify-center w-9 h-9 -ml-1.5 rounded-[7px] text-[var(--text-secondary)] active:bg-[var(--bg-hover)] shrink-0"
                             aria-label="Close search"
                         >
                             <ArrowLeft className="w-[18px] h-[18px]" />
                         </button>
 
-                        <div className="flex-1 flex items-center gap-2 h-10 px-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-secondary)] focus-within:border-[var(--accent)] transition-colors">
+                        <div className="flex-1 flex items-center gap-2 h-9 px-3 rounded-[7px] bg-[var(--bg-well)] border border-[var(--border-secondary)] focus-within:bg-[var(--bg-secondary)] transition-colors">
                             <Search className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
                             <input
                                 ref={inputRef}
@@ -104,7 +103,7 @@ export function MobileHeader({
                                         e.currentTarget.blur();
                                     }
                                 }}
-                                placeholder="Search apps..."
+                                placeholder="Search apps, packages, or distro..."
                                 aria-label="Search applications"
                                 // 16px prevents iOS Safari from auto-zooming the viewport on focus.
                                 className="flex-1 min-w-0 bg-transparent text-[16px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)]/60 outline-none [&::-webkit-search-cancel-button]:hidden"
@@ -116,10 +115,10 @@ export function MobileHeader({
                                         onSearchChange('');
                                         inputRef.current?.focus();
                                     }}
-                                    className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[var(--bg-tertiary)] text-[var(--text-secondary)] active:scale-90 transition-transform shrink-0"
+                                    className="inline-flex items-center justify-center w-6 h-6 rounded-full text-[var(--text-muted)] active:text-[var(--text-primary)] shrink-0"
                                     aria-label="Clear search"
                                 >
-                                    <X className="w-3.5 h-3.5" />
+                                    <X className="w-4 h-4" />
                                 </button>
                             )}
                         </div>
@@ -131,20 +130,20 @@ export function MobileHeader({
                             <img
                                 src="/tuxmate.png"
                                 alt="TuxMate"
-                                className="w-8 h-8 object-contain shrink-0"
+                                className="w-[30px] h-[30px] object-contain shrink-0"
+                                style={{ imageRendering: 'pixelated' }}
                             />
-                            <h1 className="font-heading text-[18px] font-extrabold tracking-tight text-[var(--text-primary)] leading-none truncate">
+                            <h1 className="text-[19px] font-extrabold tracking-[-0.03em] text-[var(--text-primary)] leading-none truncate">
                                 TuxMate
                             </h1>
                         </div>
 
-                        <div className="flex items-center gap-1.5 shrink-0">
+                        <div className="flex items-center gap-1 shrink-0">
                             <button
                                 type="button"
                                 onClick={onOpenDistroSheet}
                                 aria-label={`Select distribution, current: ${currentDistro?.name}`}
-                                className="inline-flex items-center gap-1.5 h-9 pl-2.5 pr-2 rounded-xl border border-[var(--border-primary)] border-l-[3px] bg-[var(--bg-secondary)]/85 active:bg-[var(--bg-hover)] active:scale-[0.96] transition-transform duration-150"
-                                style={{ borderLeftColor: distroColor }}
+                                className="inline-flex items-center gap-1.5 h-[34px] px-2.5 rounded-[7px] border border-[var(--border-primary)] bg-[var(--bg-secondary)] active:bg-[var(--bg-tertiary)] transition-colors"
                             >
                                 <DistroIcon url={currentDistro?.iconUrl || ''} name={currentDistro?.name || ''} size={16} />
                                 <span className="text-[13px] font-semibold text-[var(--text-primary)] max-w-[84px] truncate">
@@ -163,18 +162,18 @@ export function MobileHeader({
                                 type="button"
                                 onClick={() => onSearchOpenChange(true)}
                                 aria-label="Search applications"
-                                className="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-[var(--border-primary)]/80 bg-[var(--bg-secondary)]/65 text-[var(--text-secondary)] active:bg-[var(--bg-hover)] active:scale-[0.94] transition-transform duration-150"
+                                className="inline-flex items-center justify-center w-9 h-9 rounded-[7px] text-[var(--text-secondary)] active:bg-[var(--bg-hover)]"
                             >
-                                <Search className="w-[17px] h-[17px]" />
+                                <Search className="w-[18px] h-[18px]" />
                             </button>
 
                             <button
                                 type="button"
                                 onClick={onOpenMenuSheet}
                                 aria-label="Open menu and settings"
-                                className="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-[var(--border-primary)]/80 bg-[var(--bg-secondary)]/65 text-[var(--text-secondary)] active:bg-[var(--bg-hover)] active:scale-[0.94] transition-transform duration-150"
+                                className="inline-flex items-center justify-center w-9 h-9 -mr-1 rounded-[7px] text-[var(--text-secondary)] active:bg-[var(--bg-hover)]"
                             >
-                                <Menu className="w-[17px] h-[17px]" />
+                                <Menu className="w-[18px] h-[18px]" />
                             </button>
                         </div>
                     </>
@@ -182,7 +181,7 @@ export function MobileHeader({
             </div>
 
             {searchQuery.trim() ? (
-                <div className="px-4 h-9 flex items-center justify-between text-xs text-[var(--text-muted)] border-t border-[var(--border-primary)]/40 bg-[var(--bg-secondary)]/30">
+                <div className="px-4 h-9 flex items-center justify-between text-xs text-[var(--text-muted)] border-t border-[var(--border-primary)]">
                     <span>
                         <strong className="font-semibold text-[var(--text-primary)]">{searchMatchCount}</strong>{' '}
                         {searchMatchCount === 1 ? 'app' : 'apps'} in {searchCategoryCount}{' '}
@@ -200,102 +199,82 @@ export function MobileHeader({
                 <nav
                     ref={navRef}
                     aria-label="Application categories"
-                    className="flex items-center gap-1.5 px-3.5 pt-1 pb-2.5 overflow-x-auto no-scrollbar"
+                    className="flex items-center gap-0.5 px-3 overflow-x-auto no-scrollbar"
                 >
                     <button
-                        ref={setPillRef('all')}
+                        ref={setTabRef('all')}
                         type="button"
                         onClick={() => onSelectFilter('all')}
                         aria-pressed={activeFilter === 'all'}
-                        className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[12.5px] font-semibold shrink-0 border transition-[transform,background-color,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.93] ${
+                        className={`relative inline-flex items-center h-[38px] px-2.5 text-[13px] font-semibold shrink-0 transition-colors ${
                             activeFilter === 'all'
-                                ? 'bg-[var(--text-primary)] text-[var(--bg-primary)] border-transparent shadow-xs'
-                                : 'bg-[var(--bg-secondary)]/75 text-[var(--text-secondary)] border-[var(--border-primary)]/80'
+                                ? 'text-[var(--text-primary)]'
+                                : 'text-[var(--text-muted)]'
                         }`}
                     >
-                        All
+                        <span>All</span>
+                        {activeFilter === 'all' && (
+                            <span
+                                className="absolute left-2.5 right-2.5 bottom-0 h-[2px] rounded-t"
+                                style={{ backgroundColor: distroColor }}
+                            />
+                        )}
                     </button>
 
                     {selectedCount > 0 && (
                         <button
-                            ref={setPillRef('selected')}
+                            ref={setTabRef('selected')}
                             type="button"
                             onClick={() => onSelectFilter('selected')}
                             aria-pressed={activeFilter === 'selected'}
-                            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[12.5px] font-semibold shrink-0 border transition-[transform,background-color,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.93] animate-mobile-pill"
-                            style={
+                            className={`relative inline-flex items-center gap-1.5 h-[38px] px-2.5 text-[13px] font-semibold shrink-0 transition-colors ${
                                 activeFilter === 'selected'
-                                    ? {
-                                        backgroundColor: distroColor,
-                                        borderColor: distroColor,
-                                        color: distroOnColor,
-                                    }
-                                    : {
-                                        backgroundColor: `color-mix(in srgb, ${distroColor}, transparent 86%)`,
-                                        borderColor: `color-mix(in srgb, ${distroColor}, transparent 60%)`,
-                                        color: 'var(--text-primary)',
-                                    }
-                            }
+                                    ? 'text-[var(--text-primary)]'
+                                    : 'text-[var(--text-muted)]'
+                            }`}
                         >
-                            <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={2.75} />
                             <span>Selected</span>
-                            <span
-                                key={selectedCount}
-                                className="font-mono text-[11px] font-bold px-1.5 py-px rounded-full animate-mobile-count"
-                                style={{
-                                    backgroundColor:
-                                        activeFilter === 'selected'
-                                            ? 'rgba(255,255,255,0.22)'
-                                            : `color-mix(in srgb, ${distroColor}, transparent 76%)`,
-                                }}
-                            >
+                            <span className="font-mono text-[11.5px] font-bold" style={{ color: distroColor }}>
                                 {selectedCount}
                             </span>
+                            {activeFilter === 'selected' && (
+                                <span
+                                    className="absolute left-2.5 right-2.5 bottom-0 h-[2px] rounded-t"
+                                    style={{ backgroundColor: distroColor }}
+                                />
+                            )}
                         </button>
                     )}
 
                     {categories.map((cat) => {
                         const meta = MOBILE_CATEGORY_META[cat];
-                        const Icon = meta.icon;
                         const active = activeFilter === cat;
                         const count = selectedCountByCategory[cat] || 0;
 
                         return (
                             <button
                                 key={cat}
-                                ref={setPillRef(cat)}
+                                ref={setTabRef(cat)}
                                 type="button"
                                 onClick={() => onSelectFilter(cat)}
                                 aria-pressed={active}
-                                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[12.5px] font-medium shrink-0 border transition-[transform,background-color,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.93]"
-                                style={
+                                className={`relative inline-flex items-center gap-1.5 h-[38px] px-2.5 text-[13px] font-semibold shrink-0 transition-colors ${
                                     active
-                                        ? {
-                                            backgroundColor: `color-mix(in srgb, ${meta.color}, transparent 82%)`,
-                                            borderColor: `color-mix(in srgb, ${meta.color}, transparent 35%)`,
-                                            color: 'var(--text-primary)',
-                                            fontWeight: 600,
-                                        }
-                                        : {
-                                            backgroundColor: 'color-mix(in srgb, var(--bg-secondary), transparent 20%)',
-                                            borderColor: 'color-mix(in srgb, var(--border-primary), transparent 20%)',
-                                            color: 'var(--text-secondary)',
-                                        }
-                                }
+                                        ? 'text-[var(--text-primary)]'
+                                        : 'text-[var(--text-muted)]'
+                                }`}
                             >
-                                <Icon className="w-3.5 h-3.5 shrink-0" style={{ color: meta.color }} />
                                 <span>{meta.shortLabel}</span>
                                 {count > 0 && (
-                                    <span
-                                        key={count}
-                                        className="font-mono text-[10.5px] font-bold px-1.5 py-px rounded-full animate-mobile-count"
-                                        style={{
-                                            backgroundColor: `color-mix(in srgb, ${meta.color}, transparent 80%)`,
-                                            color: meta.color,
-                                        }}
-                                    >
+                                    <span className="font-mono text-[11.5px] font-bold" style={{ color: meta.color }}>
                                         {count}
                                     </span>
+                                )}
+                                {active && (
+                                    <span
+                                        className="absolute left-2.5 right-2.5 bottom-0 h-[2px] rounded-t"
+                                        style={{ backgroundColor: meta.color }}
+                                    />
                                 )}
                             </button>
                         );
