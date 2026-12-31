@@ -15,6 +15,7 @@ import { isAurPackage } from '@/lib/aur';
 import { isUnfreePackage } from '@/lib/nixUnfree';
 import { isRpmFusionPackage } from '@/lib/rpmFusion';
 import { generateCommandline } from '@/lib/generateInstallScript';
+import type { NixOutputMode } from '@/lib/scripts';
 import {
     createProfile,
     serializeProfile,
@@ -56,6 +57,8 @@ export interface UseLinuxInitReturn {
     aurAppNames: string[];
     hasUnfreePackages: boolean;
     unfreeAppNames: string[];
+    nixMode: NixOutputMode;
+    setNixMode: (mode: NixOutputMode) => void;
     hasRpmFusionPackages: boolean;
     rpmFusionAppNames: string[];
     hasRpmFusionInstalled: boolean;
@@ -74,6 +77,11 @@ const STORAGE_KEY_YAY = 'tuxmate_aur_helper_installed';
 const STORAGE_KEY_HELPER = 'tuxmate_selected_helper';
 const STORAGE_KEY_RPMFUSION = 'tuxmate_rpmfusion_installed';
 const STORAGE_KEY_FLATPAK_FALLBACK = 'tuxmate_flatpak_fallback';
+const STORAGE_KEY_NIX_MODE = 'tuxmate_nix_mode';
+
+function isNixOutputMode(value: string | null): value is NixOutputMode {
+    return value === 'nixos' || value === 'home-manager' || value === 'shell';
+}
 
 const LEGACY_KEYS = {
     distro: 'linuxinit_distro',
@@ -91,6 +99,7 @@ export function useLinuxInit(): UseLinuxInitReturn {
     const [selectedHelper, setSelectedHelper] = useState<'yay' | 'paru'>('yay');
     const [hasRpmFusionInstalled, setHasRpmFusionInstalled] = useState(false);
     const [useFlatpakFallbackState, setUseFlatpakFallbackState] = useState(false);
+    const [nixMode, setNixMode] = useState<NixOutputMode>('nixos');
     const [sharedSetup, setSharedSetup] = useState<SharedSetupInfo | null>(null);
     const [hydrated, setHydrated] = useState(false);
     const restoredFromUrlRef = useRef(false);
@@ -130,6 +139,7 @@ export function useLinuxInit(): UseLinuxInitReturn {
             const savedHelper = (localStorage.getItem(STORAGE_KEY_HELPER) ?? localStorage.getItem(LEGACY_KEYS.helper)) as 'yay' | 'paru' | null;
             const savedRpmFusion = localStorage.getItem(STORAGE_KEY_RPMFUSION);
             const savedFlatpakFallback = localStorage.getItem(STORAGE_KEY_FLATPAK_FALLBACK);
+            const savedNixMode = localStorage.getItem(STORAGE_KEY_NIX_MODE);
 
             const resolvedDistro = savedDistro && distros.some(d => d.id === savedDistro) ? savedDistro : 'ubuntu';
             if (savedDistro && distros.some(d => d.id === savedDistro)) {
@@ -163,6 +173,7 @@ export function useLinuxInit(): UseLinuxInitReturn {
             if (savedYay === 'true') setHasYayInstalled(true);
             if (savedHelper === 'paru') setSelectedHelper('paru');
             if (savedRpmFusion === 'true') setHasRpmFusionInstalled(true);
+            if (isNixOutputMode(savedNixMode)) setNixMode(savedNixMode);
         } catch {
             // Ignore storage access errors in restricted contexts
         }
@@ -200,6 +211,7 @@ export function useLinuxInit(): UseLinuxInitReturn {
             localStorage.setItem(STORAGE_KEY_HELPER, selectedHelper);
             localStorage.setItem(STORAGE_KEY_RPMFUSION, hasRpmFusionInstalled.toString());
             localStorage.setItem(STORAGE_KEY_FLATPAK_FALLBACK, useFlatpakFallbackState.toString());
+            localStorage.setItem(STORAGE_KEY_NIX_MODE, nixMode);
         } catch {
             // Ignore storage quota/access errors
         }
@@ -210,6 +222,7 @@ export function useLinuxInit(): UseLinuxInitReturn {
         selectedHelper,
         hasRpmFusionInstalled,
         useFlatpakFallbackState,
+        nixMode,
         hydrated,
     ]);
 
@@ -469,8 +482,9 @@ export function useLinuxInit(): UseLinuxInitReturn {
             hasAurHelperInstalled: hasYayInstalled,
             hasRpmFusionInstalled,
             useFlatpakFallback,
+            nixMode,
         });
-    }, [selectedDistro, selectedApps, selectedHelper, hasYayInstalled, hasRpmFusionInstalled, useFlatpakFallback]);
+    }, [selectedDistro, selectedApps, selectedHelper, hasYayInstalled, hasRpmFusionInstalled, useFlatpakFallback, nixMode]);
 
     return {
         selectedDistro,
@@ -498,6 +512,8 @@ export function useLinuxInit(): UseLinuxInitReturn {
         aurAppNames: aurPackageInfo.appNames,
         hasUnfreePackages: unfreePackageInfo.hasUnfree,
         unfreeAppNames: unfreePackageInfo.appNames,
+        nixMode,
+        setNixMode,
         hasRpmFusionPackages: rpmFusionInfo.hasRpmFusion,
         rpmFusionAppNames: rpmFusionInfo.appNames,
         hasRpmFusionInstalled,

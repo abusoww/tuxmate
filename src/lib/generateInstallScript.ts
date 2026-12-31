@@ -22,6 +22,7 @@ import {
     generateChimeraScript,
     generateNixConfig,
     generateNixSnippet,
+    type NixOutputMode,
     generateFlatpakScript,
     generateSnapScript,
     generateHomebrewScript,
@@ -37,6 +38,7 @@ export interface GenerateOptions {
     hasAurHelperInstalled?: boolean;
     hasRpmFusionInstalled?: boolean;
     useFlatpakFallback?: boolean;
+    nixMode?: NixOutputMode;
 }
 
 export function generateInstallScript(options: GenerateOptions): string {
@@ -45,6 +47,7 @@ export function generateInstallScript(options: GenerateOptions): string {
         selectedAppIds,
         helper = 'yay',
         useFlatpakFallback = false,
+        nixMode = 'nixos',
     } = options;
     const distro = distros.find(d => d.id === distroId);
 
@@ -70,7 +73,7 @@ export function generateInstallScript(options: GenerateOptions): string {
     }
 
     if (distroId === 'nix') {
-        return generateNixConfig(packages);
+        return generateNixConfig(packages, nixMode);
     }
 
     const fpScript = generateFlatpakFallbackScript(flatpakFallbackPkgs, distroId, packages.length === 0);
@@ -127,6 +130,7 @@ export function generateCommandline(options: GenerateOptions): string {
         hasAurHelperInstalled = false,
         hasRpmFusionInstalled = false,
         useFlatpakFallback = false,
+        nixMode = 'nixos',
     } = options;
 
     if (selectedAppIds.size === 0) {
@@ -160,7 +164,7 @@ export function generateCommandline(options: GenerateOptions): string {
     }
 
     if (distroId === 'nix') {
-        return generateNixSnippet(packages, '  ');
+        return generateNixSnippet(packages, '  ', nixMode);
     }
 
     let baseCmd = '';
