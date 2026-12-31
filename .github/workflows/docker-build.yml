@@ -58,6 +58,18 @@ jobs:
           headers=$(curl -sSI http://127.0.0.1:8080/)
           echo "$headers" | grep -q "HTTP/1.1 200"
           echo "$headers" | grep -qi "^content-security-policy:"
+          echo "$headers" | grep -qi "^cache-control:.*no-cache"
+          sw_headers=$(curl -sSI http://127.0.0.1:8080/sw.js)
+          echo "$sw_headers" | grep -q "HTTP/1.1 200"
+          echo "$sw_headers" | grep -qi "^cache-control:.*no-store"
+          curl -fsS http://127.0.0.1:8080/manifest.json >/dev/null
+          curl -fsS http://127.0.0.1:8080/og-image.png >/dev/null
+          sw_assets=$(curl -fsS http://127.0.0.1:8080/sw-assets.json)
+          for asset in $(printf '%s' "$sw_assets" | grep -oE '/_next/static/[^"]+'); do
+            curl -fsSI "http://127.0.0.1:8080${asset}" | grep -q "HTTP/1.1 200"
+          done
+          status_headers=$(curl -sS -o /dev/null -w "%{http_code}" http://127.0.0.1:8080/_headers)
+          test "$status_headers" -eq 404
           status_404=$(curl -sS -o /dev/null -w "%{http_code}" http://127.0.0.1:8080/nonexistent-smoke-check)
           test "$status_404" -eq 404
 

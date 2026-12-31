@@ -387,5 +387,39 @@
       "type": "url",
       "url": "https://dl.flathub.org/media/com/github/tchx84.Flatseal/462bde383c024a52b3132ae3df79704a/icons/128x128/com.github.tchx84.Flatseal.png"
     }
+  },
+  {
+    "id": "gearlever",
+    "name": "Gear Lever",
+    "description": "Graphical AppImage manager with desktop integration and updates",
+    "category": "System",
+    "targets": {
+      "arch": "gearlever",
+      "opensuse": "gearlever",
+      "void": "gearlever",
+      "nix": "gearlever",
+      "flatpak": "it.mijorus.gearlever"
+    },
+    "unavailableReason": "Linux AppImage manager. See [gearlever.mijorus.it](https://gearlever.mijorus.it/).",
+    "icon": {
+      "type": "url",
+      "url": "https://dl.flathub.org/media/it/mijorus/gearlever/b62a60074be3bc956df4f9ab3e5bdadd/icons/128x128/it.mijorus.gearlever.png"
+    }
+  },
+  {
+    "id": "warehouse",
+    "name": "Warehouse",
+    "description": "Manage installed Flatpaks, user data, remotes, and snapshots",
+    "category": "System",
+    "targets": {
+      "arch": "warehouse",
+      "nix": "warehouse",
+      "flatpak": "io.github.flattool.Warehouse"
+    },
+    "unavailableReason": "Linux Flatpak manager. See [github.com/flattool/warehouse](https://github.com/flattool/warehouse).",
+    "icon": {
+      "type": "url",
+      "url": "https://dl.flathub.org/media/io/github/flattool.Warehouse.desktop/77cef7de9590712ed0a5bd2daf32610d/icons/128x128/io.github.flattool.Warehouse.desktop.png"
+    }
   }
 ]

@@ -14,7 +14,7 @@ function isOverlayVisible(el: Element): boolean {
 // Page-wide shortcuts must not take keys from text fields, from a focused control's own Space/Enter, or from an open dialog/listbox.
 export function shouldIgnoreShortcut(e: KeyboardEvent): boolean {
     if (e.ctrlKey || e.altKey || e.metaKey) return true;
-    const overlays = document.querySelectorAll('dialog[open], [role="listbox"]');
+    const overlays = document.querySelectorAll('dialog[open], [role="listbox"], [role="dialog"]');
     for (const overlay of overlays) {
         if (isOverlayVisible(overlay)) return true;
     }

@@ -1,18 +1,22 @@
 'use client';
 
 import { useState, useCallback, useRef, useEffect } from 'react';
+import type { AppHoverCardData } from '@/lib/tooltips';
 
 export interface TooltipState {
-    content: string;
+    card?: AppHoverCardData;
+    content?: string;
     x: number;
     top: number;
     bottom: number;
 }
 
+export type TooltipPayload = string | AppHoverCardData;
+
 export function useTooltip() {
     const [tooltip, setTooltip] = useState<TooltipState | null>(null);
-    const showTimeout = useRef<NodeJS.Timeout | null>(null);
-    const hideTimeout = useRef<NodeJS.Timeout | null>(null);
+    const showTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const hideTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
     const isOverTrigger = useRef(false);
     const isOverTooltip = useRef(false);
     const tooltipRef = useRef<HTMLDivElement | null>(null);
@@ -38,37 +42,37 @@ export function useTooltip() {
             if (!isOverTrigger.current && !isOverTooltip.current) {
                 setTooltip(null);
             }
-        }, 150);
+        }, 160);
     }, [cancel]);
 
-    const show = useCallback((content: string, e: React.SyntheticEvent<HTMLElement>) => {
-        if (!content) return;
+    const show = useCallback((payload: TooltipPayload, e: React.SyntheticEvent<HTMLElement>, delayOverride?: number) => {
+        if (typeof payload === 'string' && !payload) return;
         const target = e.currentTarget;
         isOverTrigger.current = true;
         cancel();
 
-        const rect = target.getBoundingClientRect();
-        const anchorX = rect.left + rect.width / 2;
+        const buildState = (): TooltipState | null => {
+            if (!target.isConnected || target.offsetParent === null) return null;
+            const rect = target.getBoundingClientRect();
+            const anchorX = rect.left + rect.width / 2;
+            return typeof payload === 'string'
+                ? { content: payload, x: anchorX, top: rect.top, bottom: rect.bottom }
+                : { card: payload, x: anchorX, top: rect.top, bottom: rect.bottom };
+        };
 
-        // Open immediately on click or keyboard focus, and after a short hover delay for pointer enter.
-        const delay = e.type === 'mouseenter' ? 160 : 0;
-        if (delay === 0) {
-            setTooltip({
-                content,
-                x: anchorX,
-                top: rect.top,
-                bottom: rect.bottom,
-            });
+        const defaultDelay = e.type === 'mouseenter' ? 620 : 0;
+        const delay = delayOverride !== undefined ? delayOverride : defaultDelay;
+        if (delay <= 0) {
+            const immediate = buildState();
+            if (immediate) setTooltip(immediate);
             return;
         }
 
+        // Clear any previously open card while waiting for deliberate hover intent on the new target.
+        setTooltip(null);
         showTimeout.current = setTimeout(() => {
-            setTooltip({
-                content,
-                x: anchorX,
-                top: rect.top,
-                bottom: rect.bottom,
-            });
+            const nextState = buildState();
+            if (nextState) setTooltip(nextState);
         }, delay);
     }, [cancel]);
 
@@ -76,6 +80,13 @@ export function useTooltip() {
         isOverTrigger.current = false;
         tryHide();
     }, [tryHide]);
+
+    const dismissNow = useCallback(() => {
+        cancel();
+        isOverTrigger.current = false;
+        isOverTooltip.current = false;
+        setTooltip(null);
+    }, [cancel]);
 
     const tooltipMouseEnter = useCallback(() => {
         isOverTooltip.current = true;
@@ -92,34 +103,28 @@ export function useTooltip() {
             if (tooltipRef.current && tooltipRef.current.contains(e.target as Node)) {
                 return;
             }
-            cancel();
-            isOverTrigger.current = false;
-            isOverTooltip.current = false;
-            setTooltip(null);
-        };
-
-        const dismissImmediate = () => {
-            cancel();
-            isOverTrigger.current = false;
-            isOverTooltip.current = false;
-            setTooltip(null);
+            dismissNow();
         };
 
         const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') dismissImmediate();
+            if (e.key === 'Escape') dismissNow();
         };
 
         window.addEventListener('mousedown', dismiss, true);
-        window.addEventListener('scroll', dismissImmediate, true);
+        window.addEventListener('scroll', dismissNow, true);
+        window.addEventListener('resize', dismissNow);
+        window.addEventListener('blur', dismissNow);
         window.addEventListener('keydown', handleKeyDown);
 
         return () => {
             cancel();
             window.removeEventListener('mousedown', dismiss, true);
-            window.removeEventListener('scroll', dismissImmediate, true);
+            window.removeEventListener('scroll', dismissNow, true);
+            window.removeEventListener('resize', dismissNow);
+            window.removeEventListener('blur', dismissNow);
             window.removeEventListener('keydown', handleKeyDown);
         };
-    }, [cancel]);
+    }, [cancel, dismissNow]);
 
-    return { tooltip, show, hide, tooltipMouseEnter, tooltipMouseLeave, setTooltipRef };
+    return { tooltip, show, hide, dismissNow, tooltipMouseEnter, tooltipMouseLeave, setTooltipRef };
 }

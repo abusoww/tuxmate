@@ -1,4 +1,9 @@
-import { distros, supportsFlatpakFallback, type AppData, type DistroId } from './data';
+import { distros, getIconUrl, getUniversalTarget, supportsFlatpakFallback, type AppData, type DistroId } from './data';
+import { isAurPackage } from './aur';
+import { isRpmFusionPackage } from './rpmFusion';
+import { isUnfreePackage } from './nixUnfree';
+import { getNixModuleOptions, getNixCompanionModuleOptions, requiresNixOsModule } from './nixModules';
+import { isChimeraUserPackage } from './chimeraUser';
 
 const UNIVERSAL_ECOSYSTEMS: DistroId[] = ['flatpak', 'snap', 'homebrew', 'nix'];
 
@@ -19,7 +24,7 @@ const DISTRO_PATTERNS: Record<DistroId, RegExp> = {
 const PACKAGE_HOST_RE = /(flathub\.org|snapcraft\.io|aur\.archlinux\.org|rpmfusion\.org|copr\.fedorainfracloud\.org|wiki\.archlinux\.org|wiki\.debian\.org)/i;
 const MARKDOWN_LINK_RE = /\[([^\]]+)\]\((https?:\/\/(?:[^()\s]|\([^()\s]*\))+)\)/g;
 const REPO_WORDING_RE = /\b(?:(?:official|most)(?:\s+(?:linux|distro|official))*\s+repos?(?:itories)?|distribution'?s\s+native\s+package\s+manager|distribution-specific\s+packages?|other\s+distros?)\b/i;
-const NON_REPO_ECOSYSTEMS = new Set<DistroId>(['flatpak', 'snap', 'homebrew']);
+const NON_REPO_ECOSYSTEMS = new Set<DistroId>(['flatpak', 'snap', 'homebrew', 'nix']);
 
 const CLI_OR_SYSTEM_CATEGORIES = new Set<AppData['category']>([
     'CLI Tools',
@@ -104,6 +109,7 @@ function formatAlternatives(app: AppData, selectedDistro: DistroId): string | nu
                 const target = app.targets[id];
                 if (!target) return false;
                 if (id === 'homebrew' && target.trim().startsWith('--cask ')) return false;
+                if (id === 'nix' && requiresNixOsModule(target)) return false;
                 return true;
             })
             .map(id => getDistroName(id));
@@ -180,4 +186,182 @@ export function buildUnavailableTooltip(
     }
 
     return lines.join('\n');
+}
+
+export interface AppHoverCardData {
+    appId: string;
+    name: string;
+    iconUrl: string;
+    description: string;
+    available: boolean;
+    repoLabel: string;
+    repoTone: 'ok' | 'aur' | 'flatpak' | 'warn' | 'off';
+    packageLabel?: string;
+    packageValue?: string;
+    note?: string;
+    unavailableLines?: string[];
+    canEnableFlatpakFallback?: boolean;
+    flatpakId?: string;
+}
+
+export function buildAppHoverCardData(
+    app: AppData,
+    selectedDistro: DistroId,
+    options: {
+        isAvailable: boolean;
+        isFlatpakFallback: boolean;
+        useFlatpakFallback: boolean;
+    }
+): AppHoverCardData {
+    const iconUrl = getIconUrl(app.icon, app.id);
+    const description = stripEmDashes(app.description);
+    const note = app.note ? stripEmDashes(app.note) : undefined;
+
+    if (!options.isAvailable) {
+        const canEnableFlatpakFallback = Boolean(
+            supportsFlatpakFallback(selectedDistro) &&
+            !options.useFlatpakFallback &&
+            app.targets.flatpak
+        );
+        const unavailableLines = buildUnavailableTooltip(app, selectedDistro, {
+            useFlatpakFallback: options.useFlatpakFallback,
+            isAvailable: false,
+        })
+            .split('\n')
+            .filter(Boolean)
+            .slice(1)
+            .filter(line => !(canEnableFlatpakFallback && line.startsWith('Tip: Enable **Flatpak fallback**')));
+
+        return {
+            appId: app.id,
+            name: app.name,
+            iconUrl,
+            description,
+            available: false,
+            repoLabel: 'Unavailable',
+            repoTone: 'off',
+            unavailableLines,
+            canEnableFlatpakFallback,
+            flatpakId: app.targets.flatpak,
+        };
+    }
+
+    if (options.isFlatpakFallback && app.targets.flatpak) {
+        return {
+            appId: app.id,
+            name: app.name,
+            iconUrl,
+            description,
+            available: true,
+            repoLabel: 'Flathub fallback',
+            repoTone: 'flatpak',
+            packageLabel: 'Flathub ID',
+            packageValue: app.targets.flatpak,
+            note,
+        };
+    }
+
+    const nativeTarget = app.targets[selectedDistro];
+    if (nativeTarget) {
+        let repoLabel = 'Official';
+        let repoTone: AppHoverCardData['repoTone'] = 'ok';
+        let packageLabel = 'Package';
+        let packageValue = nativeTarget;
+
+        if (selectedDistro === 'arch' && isAurPackage(nativeTarget)) {
+            repoLabel = 'AUR';
+            repoTone = 'aur';
+        } else if (selectedDistro === 'fedora' && isRpmFusionPackage(nativeTarget)) {
+            repoLabel = 'RPM Fusion';
+            repoTone = 'aur';
+        } else if (selectedDistro === 'chimera' && isChimeraUserPackage(nativeTarget)) {
+            repoLabel = 'User repo';
+            repoTone = 'aur';
+        } else if (selectedDistro === 'nix') {
+            const modOptions = getNixModuleOptions(nativeTarget);
+            const companionOptions = getNixCompanionModuleOptions(nativeTarget);
+            const unfree = isUnfreePackage(nativeTarget);
+            if (modOptions && modOptions.length > 0) {
+                packageLabel = 'NixOS module';
+                packageValue = modOptions.join('\n');
+                repoLabel = unfree ? 'Module · Unfree' : 'NixOS module';
+                repoTone = unfree ? 'warn' : 'ok';
+            } else if (companionOptions && companionOptions.length > 0) {
+                packageLabel = 'Pkg + module';
+                packageValue = `${nativeTarget}\n${companionOptions.join('\n')}`;
+                repoLabel = unfree ? 'Module · Unfree' : 'NixOS module';
+                repoTone = unfree ? 'warn' : 'ok';
+            } else if (unfree) {
+                repoLabel = 'Unfree';
+                repoTone = 'warn';
+            }
+        } else if (selectedDistro === 'flatpak') {
+            repoLabel = 'Flathub';
+            repoTone = 'flatpak';
+            packageLabel = 'Flathub ID';
+        } else if (selectedDistro === 'snap') {
+            repoLabel = 'Snap Store';
+            repoTone = 'ok';
+        } else if (selectedDistro === 'homebrew') {
+            const isCask = nativeTarget.startsWith('--cask ');
+            repoLabel = isCask ? 'Brew cask' : 'Brew formula';
+            repoTone = 'ok';
+            packageLabel = isCask ? 'Cask' : 'Formula';
+            packageValue = isCask ? nativeTarget.replace(/^--cask\s+/, '') : nativeTarget;
+        }
+
+        return {
+            appId: app.id,
+            name: app.name,
+            iconUrl,
+            description,
+            available: true,
+            repoLabel,
+            repoTone,
+            packageLabel,
+            packageValue,
+            note,
+        };
+    }
+
+    const universal = getUniversalTarget(app, selectedDistro);
+    if (universal === 'npm' && app.targets.npm) {
+        return {
+            appId: app.id,
+            name: app.name,
+            iconUrl,
+            description,
+            available: true,
+            repoLabel: 'npm global',
+            repoTone: 'warn',
+            packageLabel: 'Command',
+            packageValue: `npm install -g ${app.targets.npm}`,
+            note,
+        };
+    }
+    if (universal === 'script' && app.targets.script) {
+        return {
+            appId: app.id,
+            name: app.name,
+            iconUrl,
+            description,
+            available: true,
+            repoLabel: 'Upstream script',
+            repoTone: 'warn',
+            packageLabel: 'Script',
+            packageValue: app.targets.script,
+            note,
+        };
+    }
+
+    return {
+        appId: app.id,
+        name: app.name,
+        iconUrl,
+        description,
+        available: true,
+        repoLabel: 'Available',
+        repoTone: 'ok',
+        note,
+    };
 }

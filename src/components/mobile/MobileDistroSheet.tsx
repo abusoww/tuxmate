@@ -1,9 +1,10 @@
 'use client';
 
-import { Check, X } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowLeft, Check, ChevronRight, X } from 'lucide-react';
 import { distros, supportsFlatpakFallback, type DistroId } from '@/lib/data';
 import { analytics } from '@/lib/analytics';
-import { DistroIcon } from '@/components/distro/DistroIcon';
+import { DistroIcon, DistroResolverPanel } from '@/components/distro';
 import { MobileSheet, useMobileSheetClose } from './MobileSheet';
 import { MOBILE_DISTRO_COUNTS } from './mobileMeta';
 
@@ -33,151 +34,182 @@ function MobileDistroSheetContent({
     const requestClose = useMobileSheetClose();
     const currentDistro = distros.find(d => d.id === selectedDistro);
     const showFallback = supportsFlatpakFallback(selectedDistro) && flatpakFallbackUnlockCount > 0;
+    const [resolverOpen, setResolverOpen] = useState(false);
+    const [hasSwitchedView, setHasSwitchedView] = useState(false);
 
     return (
         <>
             <div
                 data-sheet-handle
-                className="px-5 pt-1.5 pb-3.5 flex items-center justify-between gap-3 border-b border-[var(--border-primary)]/70 touch-none"
+                className="px-5 pt-1 pb-3 flex items-center justify-between gap-3 border-b border-[var(--border-primary)] touch-none"
             >
-                <div>
-                    <h2 id="mobile-distro-title" className="font-heading text-base font-bold text-[var(--text-primary)] leading-tight">
-                        Distribution
-                    </h2>
-                    <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                        {availableCount} packages available on {currentDistro?.name}
-                    </p>
+                <div className="flex items-center gap-2 min-w-0">
+                    {resolverOpen && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setHasSwitchedView(true);
+                                setResolverOpen(false);
+                            }}
+                            aria-label="Back to distributions"
+                            className="inline-flex items-center justify-center w-8 h-8 -ml-1.5 rounded-lg text-[var(--text-secondary)] active:bg-[var(--bg-hover)] pressable shrink-0"
+                        >
+                            <ArrowLeft className="w-4 h-4" />
+                        </button>
+                    )}
+                    <div className="min-w-0">
+                        <h2 id="mobile-distro-title" className="text-[16px] font-bold tracking-tight text-[var(--text-primary)] leading-tight">
+                            {resolverOpen ? 'Find your distro' : 'Distribution'}
+                        </h2>
+                        <p className="text-[12px] text-[var(--text-muted)] mt-0.5">
+                            {resolverOpen
+                                ? 'Match Mint, CachyOS, Bazzite, Pop!_OS...'
+                                : `${availableCount} packages on ${currentDistro?.name}`}
+                        </p>
+                    </div>
                 </div>
 
                 <button
                     type="button"
                     onClick={requestClose}
                     aria-label="Close distribution picker"
-                    className="inline-flex items-center justify-center w-9 h-9 rounded-xl text-[var(--text-muted)] active:bg-[var(--bg-hover)] active:text-[var(--text-primary)] active:scale-90 transition-transform"
+                    className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-[var(--text-muted)] active:text-[var(--text-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-secondary)] pressable"
                 >
                     <X className="w-5 h-5" />
                 </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto px-4 pt-3.5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] space-y-3.5 scrollbar-thin">
-                <div
-                    role="listbox"
-                    aria-label="Distributions"
-                    className="rounded-2xl border border-[var(--border-primary)] bg-[var(--bg-secondary)]/55 divide-y divide-[var(--border-primary)]/45 overflow-hidden"
-                >
-                    {distros.map((distro, idx) => {
-                        const active = selectedDistro === distro.id;
-                        return (
-                            <button
-                                key={distro.id}
-                                type="button"
-                                role="option"
-                                aria-selected={active}
-                                onClick={() => {
-                                    onSelectDistro(distro.id);
-                                    analytics.distroSelected(distro.name);
-                                    requestClose();
-                                }}
-                                className="w-full min-h-[54px] px-3.5 py-2.5 flex items-center gap-3 text-left transition-transform duration-150 active:scale-[0.985] animate-mobile-row"
-                                style={{
-                                    animationDelay: `${idx * 18}ms`,
-                                    backgroundColor: active
-                                        ? `color-mix(in srgb, ${distro.color}, transparent 85%)`
-                                        : undefined,
-                                }}
-                            >
-                                <div
-                                    className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-                                    style={{
-                                        backgroundColor: `color-mix(in srgb, ${distro.color}, transparent 82%)`,
-                                    }}
-                                >
-                                    <DistroIcon url={distro.iconUrl} name={distro.name} size={20} />
-                                </div>
-
-                                <span
-                                    className={`flex-1 text-[15px] ${
-                                        active
-                                            ? 'font-semibold text-[var(--text-primary)]'
-                                            : 'font-medium text-[var(--text-secondary)]'
-                                    }`}
-                                >
-                                    {distro.name}
-                                </span>
-
-                                <span className="font-mono text-xs text-[var(--text-muted)]">
-                                    {MOBILE_DISTRO_COUNTS[distro.id]}
-                                </span>
-
-                                {active ? (
-                                    <span
-                                        className="w-6 h-6 rounded-full flex items-center justify-center shrink-0 check-draw"
-                                        style={{
-                                            backgroundColor: `color-mix(in srgb, ${distro.color}, transparent 80%)`,
-                                            color: distro.color,
+            <div className="flex-1 overflow-y-auto overflow-x-hidden px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] scrollbar-thin">
+                {resolverOpen ? (
+                    <DistroResolverPanel
+                        selectedDistro={selectedDistro}
+                        showHeader={false}
+                        onBack={() => {
+                            setHasSwitchedView(true);
+                            setResolverOpen(false);
+                        }}
+                        onPick={(match) => {
+                            onSelectDistro(match.target);
+                            analytics.distroSelected(match.targetName);
+                            requestClose();
+                        }}
+                        onPickFlatpakFallback={() => {
+                            onSelectDistro('flatpak');
+                            analytics.distroSelected('Flatpak');
+                            requestClose();
+                        }}
+                    />
+                ) : (
+                    <div className={hasSwitchedView ? 'animate-mobile-slide-left' : ''}>
+                        <div
+                            role="listbox"
+                            aria-label="Distributions"
+                            className="divide-y divide-[var(--border-primary)]/60"
+                        >
+                            {distros.map((distro) => {
+                                const active = selectedDistro === distro.id;
+                                return (
+                                    <button
+                                        key={distro.id}
+                                        type="button"
+                                        role="option"
+                                        aria-selected={active}
+                                        onClick={() => {
+                                            onSelectDistro(distro.id);
+                                            analytics.distroSelected(distro.name);
+                                            requestClose();
                                         }}
+                                        className="w-full min-h-[48px] py-2.5 flex items-center gap-3 text-left pressable-row"
                                     >
-                                        <Check className="w-3.5 h-3.5" strokeWidth={2.75} />
-                                    </span>
-                                ) : (
-                                    <span className="w-6 shrink-0" />
-                                )}
-                            </button>
-                        );
-                    })}
-                </div>
+                                        <DistroIcon url={distro.iconUrl} name={distro.name} size={20} />
 
-                {showFallback && (
-                    <button
-                        type="button"
-                        role="switch"
-                        aria-checked={useFlatpakFallback}
-                        onClick={() => setUseFlatpakFallback(!useFlatpakFallback)}
-                        className={`w-full p-3.5 rounded-2xl border flex items-center justify-between gap-3 text-left transition-all active:scale-[0.985] ${
-                            useFlatpakFallback
-                                ? 'bg-[#4A90D9]/12 border-[#4A90D9]/45'
-                                : 'bg-[var(--bg-secondary)]/55 border-[var(--border-primary)]'
-                        }`}
-                    >
-                        <div className="flex items-center gap-3 min-w-0">
-                            <div className="w-9 h-9 rounded-xl bg-[#4A90D9]/15 flex items-center justify-center shrink-0">
-                                <DistroIcon url="/icons/distros/flatpak.svg" name="Flatpak" size={20} />
-                            </div>
-                            <div className="min-w-0">
-                                <div className="flex items-center gap-2">
-                                    <span className="text-[14px] font-semibold text-[var(--text-primary)]">
-                                        Flatpak fallback
-                                    </span>
-                                    <span
-                                        className={`font-mono text-[10.5px] font-semibold px-1.5 py-px rounded ${
-                                            useFlatpakFallback
-                                                ? 'bg-[#4A90D9]/20 text-[var(--flatpak-text)]'
-                                                : 'bg-[var(--bg-tertiary)] text-[var(--text-muted)]'
-                                        }`}
-                                    >
-                                        {useFlatpakFallback && hasFlatpakFallbackPackages
-                                            ? `${flatpakFallbackAppNames.length} active`
-                                            : `+${flatpakFallbackUnlockCount}`}
-                                    </span>
-                                </div>
-                                <p className="text-xs text-[var(--text-muted)] mt-0.5 leading-snug">
-                                    Use Flathub for apps missing from native repos
-                                </p>
-                            </div>
+                                        <span
+                                            className={`flex-1 text-[15px] ${
+                                                active
+                                                    ? 'font-semibold text-[var(--text-primary)]'
+                                                    : 'font-medium text-[var(--text-secondary)]'
+                                            }`}
+                                        >
+                                            {distro.name}
+                                        </span>
+
+                                        <span className="font-mono text-xs text-[var(--text-subtle)] tabular-nums">
+                                            {MOBILE_DISTRO_COUNTS[distro.id]}
+                                        </span>
+
+                                        <span className="w-5 flex items-center justify-end shrink-0">
+                                            {active && (
+                                                <Check className="w-4 h-4 check-draw" style={{ color: `var(--distro-${distro.id})` }} strokeWidth={2.75} />
+                                            )}
+                                        </span>
+                                    </button>
+                                );
+                            })}
                         </div>
 
-                        <span
-                            className={`relative inline-flex h-[24px] w-[42px] shrink-0 items-center rounded-full transition-colors duration-200 ${
-                                useFlatpakFallback ? 'bg-[#4A90D9]' : 'bg-[var(--border-secondary)]'
-                            }`}
-                        >
-                            <span
-                                className={`inline-block h-[18px] w-[18px] rounded-full bg-white shadow-xs transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
-                                    useFlatpakFallback ? 'translate-x-[21px]' : 'translate-x-[3px]'
-                                }`}
-                            />
-                        </span>
-                    </button>
+                        {showFallback && (
+                            <div className="mt-3 pt-3.5 border-t border-[var(--border-primary)]">
+                                <button
+                                    type="button"
+                                    role="switch"
+                                    aria-checked={useFlatpakFallback}
+                                    onClick={() => setUseFlatpakFallback(!useFlatpakFallback)}
+                                    className="w-full py-1.5 flex items-center justify-between gap-3 text-left pressable-row"
+                                >
+                                    <div className="flex items-center gap-3 min-w-0">
+                                        <DistroIcon url="/icons/distros/flatpak.svg" name="Flatpak" size={20} />
+                                        <div className="min-w-0">
+                                            <div className="flex items-baseline gap-2">
+                                                <span className="text-[14.5px] font-semibold text-[var(--text-primary)]">
+                                                    Flatpak fallback
+                                                </span>
+                                                <span
+                                                    className={`font-mono text-[11px] font-semibold ${
+                                                        useFlatpakFallback
+                                                            ? 'text-[var(--flatpak-text)]'
+                                                            : 'text-[var(--text-subtle)]'
+                                                    }`}
+                                                >
+                                                    {useFlatpakFallback && hasFlatpakFallbackPackages
+                                                        ? `${flatpakFallbackAppNames.length} active`
+                                                        : `+${flatpakFallbackUnlockCount}`}
+                                                </span>
+                                            </div>
+                                            <p className="text-xs text-[var(--text-muted)] mt-0.5 leading-snug">
+                                                Use Flathub for apps missing from native repos
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <span
+                                        className={`relative inline-flex h-[22px] w-[38px] shrink-0 items-center rounded-full transition-colors duration-200 ${
+                                            useFlatpakFallback ? 'bg-[#4A90D9]' : 'bg-[var(--border-secondary)]'
+                                        }`}
+                                    >
+                                        <span
+                                            className={`inline-block h-[16px] w-[16px] rounded-full bg-white shadow-xs switch-thumb ${
+                                                useFlatpakFallback ? 'translate-x-[19px]' : 'translate-x-[3px]'
+                                            }`}
+                                        />
+                                    </span>
+                                </button>
+                            </div>
+                        )}
+
+                        <div className="mt-3 pt-3 border-t border-[var(--border-primary)]">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setHasSwitchedView(true);
+                                    setResolverOpen(true);
+                                }}
+                                className="w-full py-2.5 flex items-center justify-between gap-2 text-left text-[14px] font-medium text-[var(--text-secondary)] active:text-[var(--text-primary)] pressable-row"
+                            >
+                                <span>Don&apos;t see your distro?</span>
+                                <ChevronRight className="w-4 h-4 text-[var(--text-subtle)]" />
+                            </button>
+                        </div>
+                    </div>
                 )}
             </div>
         </>

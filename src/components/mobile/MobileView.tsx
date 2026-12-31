@@ -1,7 +1,10 @@
 'use client';
 
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
-import { categories, type AppData, type Category, type DistroId } from '@/lib/data';
+import { categories, distros, type AppData, type Category, type DistroId } from '@/lib/data';
+import type { DistroAliasMatch } from '@/lib/distroAliases';
+import type { NixOutputMode } from '@/lib/scripts';
+import { analytics } from '@/lib/analytics';
 import { MobileHeader, type MobileCategoryFilter } from './MobileHeader';
 import { MobileAppList } from './MobileAppList';
 import { MobileBottomDock } from './MobileBottomDock';
@@ -13,6 +16,7 @@ import { MobileMenuSheet } from './MobileMenuSheet';
 interface MobileViewProps {
     groups: Array<{ category: Category; apps: AppData[] }>;
     allGroups: Array<{ category: Category; apps: AppData[] }>;
+    distroSuggestion?: DistroAliasMatch | null;
     selectedDistro: DistroId;
     onDistroSelect: (id: DistroId) => void;
     selectedApps: Set<string>;
@@ -53,6 +57,8 @@ interface MobileViewProps {
     setHasRpmFusionInstalled: (value: boolean) => void;
     hasUnfreePackages: boolean;
     unfreeAppNames: string[];
+    nixMode: NixOutputMode;
+    setNixMode: (mode: NixOutputMode) => void;
     isVerified: (distro: DistroId, packageName: string) => boolean;
     getVerificationSource: (distro: DistroId, packageName: string) => 'flathub' | 'snap' | null;
 }
@@ -60,6 +66,7 @@ interface MobileViewProps {
 export function MobileView({
     groups,
     allGroups,
+    distroSuggestion,
     selectedDistro,
     onDistroSelect,
     selectedApps,
@@ -100,6 +107,8 @@ export function MobileView({
     setHasRpmFusionInstalled,
     hasUnfreePackages,
     unfreeAppNames,
+    nixMode,
+    setNixMode,
     isVerified,
     getVerificationSource,
 }: MobileViewProps) {
@@ -114,6 +123,7 @@ export function MobileView({
 
     const sectionRefs = useRef<Map<Category, HTMLElement>>(new Map());
     const scrollLockUntilRef = useRef(0);
+    const [pendingScrollCategory, setPendingScrollCategory] = useState<Category | null>(null);
 
     useEffect(() => {
         if (selectedCount === 0) {
@@ -139,7 +149,7 @@ export function MobileView({
 
     const effectiveFilterMode: 'all' | 'selected' =
         filterMode === 'selected' && selectedCount === 0 ? 'all' : filterMode;
-    const activePill: MobileCategoryFilter =
+    const activeTab: MobileCategoryFilter =
         effectiveFilterMode === 'selected' ? 'selected' : (activeCategory ?? 'all');
 
     const registerSectionRef = useCallback((category: Category, el: HTMLElement | null) => {
@@ -170,8 +180,18 @@ export function MobileView({
                 return;
             }
 
-            // Track whichever visible section has crossed just beneath the sticky mobile header (~110px).
-            const threshold = 132;
+            // When scrolled to the very bottom, highlight the final visible category.
+            const nearBottom =
+                window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 24;
+            if (nearBottom && groups.length > 0) {
+                const last = groups[groups.length - 1].category;
+                setActiveCategory(prev => (prev === last ? prev : last));
+                return;
+            }
+
+            // Track whichever visible section has crossed just beneath the sticky ~100px mobile header.
+            // Keep threshold comfortably past scroll-mt-[106px] so smooth-scroll landings stay on the chosen tab.
+            const threshold = 156;
             let current: Category | null = null;
             for (const group of groups) {
                 const el = sectionRefs.current.get(group.category);
@@ -220,9 +240,27 @@ export function MobileView({
         [groups]
     );
 
+    useEffect(() => {
+        if (!pendingScrollCategory || effectiveFilterMode !== 'all') return;
+        let frame1 = 0;
+        let frame2 = 0;
+        frame1 = requestAnimationFrame(() => {
+            frame2 = requestAnimationFrame(() => {
+                const target = sectionRefs.current.get(pendingScrollCategory);
+                target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                setPendingScrollCategory(null);
+            });
+        });
+        return () => {
+            cancelAnimationFrame(frame1);
+            cancelAnimationFrame(frame2);
+        };
+    }, [pendingScrollCategory, effectiveFilterMode]);
+
     const handleSelectFilter = useCallback((filter: MobileCategoryFilter) => {
         if (filter === 'all') {
-            scrollLockUntilRef.current = Date.now() + 650;
+            scrollLockUntilRef.current = Date.now() + 750;
+            setPendingScrollCategory(null);
             setFilterMode('all');
             setActiveCategory(null);
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -230,13 +268,14 @@ export function MobileView({
         }
 
         if (filter === 'selected') {
+            setPendingScrollCategory(null);
             setFilterMode('selected');
             setActiveCategory(null);
             window.scrollTo({ top: 0, behavior: 'smooth' });
             return;
         }
 
-        scrollLockUntilRef.current = Date.now() + 650;
+        scrollLockUntilRef.current = Date.now() + 900;
         setFilterMode('all');
         setActiveCategory(filter);
         setCollapsedCategories(prev => {
@@ -245,12 +284,16 @@ export function MobileView({
             next.delete(filter);
             return next;
         });
-
-        requestAnimationFrame(() => {
-            const target = sectionRefs.current.get(filter);
-            target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        });
+        setPendingScrollCategory(filter);
     }, []);
+
+    const handleSwitchDistroFromSearch = useCallback((id: DistroId) => {
+        onDistroSelect(id);
+        onSearchChange('');
+        setSearchOpen(false);
+        const name = distros.find(d => d.id === id)?.name;
+        if (name) analytics.distroSelected(name);
+    }, [onDistroSelect, onSearchChange]);
 
     const handleOpenDistroSheet = useCallback(() => {
         onSheetOpen();
@@ -278,7 +321,7 @@ export function MobileView({
         onNotify(`Enabled Flatpak fallback & selected ${app.name}`);
     }, [enableFlatpakFallbackAndSelect, onNotify]);
 
-    const hasRepoOptions = hasAurPackages || hasRpmFusionPackages || hasUnfreePackages;
+    const hasRepoOptions = hasAurPackages || hasRpmFusionPackages || hasUnfreePackages || selectedDistro === 'nix';
 
     return (
         <div className="md:hidden flex-1 flex flex-col min-w-0">
@@ -293,7 +336,7 @@ export function MobileView({
                 onSearchOpenChange={setSearchOpen}
                 searchMatchCount={searchMatchCount}
                 searchCategoryCount={groups.length}
-                activeFilter={activePill}
+                activeFilter={activeTab}
                 onSelectFilter={handleSelectFilter}
                 onOpenDistroSheet={handleOpenDistroSheet}
                 onOpenMenuSheet={handleOpenMenuSheet}
@@ -307,6 +350,8 @@ export function MobileView({
                     onToggleCategory={toggleCategoryCollapsed}
                     registerSectionRef={registerSectionRef}
                     searchQuery={searchQuery}
+                    distroSuggestion={distroSuggestion}
+                    onSwitchDistro={handleSwitchDistroFromSearch}
                     selectedDistro={selectedDistro}
                     selectedApps={selectedApps}
                     isAppAvailable={isAppAvailable}
@@ -330,6 +375,8 @@ export function MobileView({
             <MobileBottomDock
                 selectedCount={selectedCount}
                 selectedDistro={selectedDistro}
+                nixMode={nixMode}
+                command={command}
                 copied={copied}
                 hasRepoOptions={hasRepoOptions}
                 onCopy={onCopy}
@@ -376,6 +423,8 @@ export function MobileView({
                 setHasRpmFusionInstalled={setHasRpmFusionInstalled}
                 hasUnfreePackages={hasUnfreePackages}
                 unfreeAppNames={unfreeAppNames}
+                nixMode={nixMode}
+                setNixMode={setNixMode}
                 useFlatpakFallback={useFlatpakFallback}
                 hasFlatpakFallbackPackages={hasFlatpakFallbackPackages}
                 flatpakFallbackAppNames={flatpakFallbackAppNames}

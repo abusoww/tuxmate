@@ -17,7 +17,8 @@
       "virtualisation.podman.enable = true;"
     ],
     "incus": [
-      "virtualisation.incus.enable = true;"
+      "virtualisation.incus.enable = true;",
+      "networking.nftables.enable = true;"
     ],
     "virt-manager": [
       "programs.virt-manager.enable = true;",
@@ -55,11 +56,25 @@
     "openrgb": [
       "services.hardware.openrgb.enable = true;"
     ],
+    "hyprlock": [
+      "programs.hyprlock.enable = true;"
+    ],
+    "sunshine": [
+      "services.sunshine.enable = true;"
+    ],
     "zsh": [
       "programs.zsh.enable = true;"
     ],
     "fish": [
       "programs.fish.enable = true;"
+    ]
+  },
+  "companionModules": {
+    "swaylock": [
+      "security.pam.services.swaylock = {};"
+    ],
+    "ivpn-ui": [
+      "services.ivpn.enable = true;"
     ]
   }
 }

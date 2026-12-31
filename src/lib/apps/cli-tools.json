@@ -504,7 +504,7 @@
       "arch": "go-yq",
       "fedora": "yq",
       "opensuse": "yq",
-      "void": "yq",
+      "void": "yq-go",
       "chimera": "yq",
       "nix": "yq-go",
       "snap": "yq",

@@ -9,7 +9,8 @@ import { useTooltip } from '@/hooks/useTooltip';
 import { useKeyboardNavigation, type NavItem } from '@/hooks/useKeyboardNavigation';
 import { useVerification } from '@/hooks/useVerification';
 import { useTheme } from '@/hooks/useTheme';
-import { categories, distros, getAppsByCategory, supportsFlatpakFallback } from '@/lib/data';
+import { categories, distros, getAppsByCategory, getUniversalTarget, supportsFlatpakFallback, apps as allApps } from '@/lib/data';
+import { findDistroAlias } from '@/lib/distroAliases';
 import { generateInstallScript } from '@/lib/generateInstallScript';
 import { inspectProfileImport } from '@/lib/profiles';
 import { copyToClipboard } from '@/lib/clipboard';
@@ -37,7 +38,7 @@ function computeColumnsForWidth(width: number, sidebarCollapsed: boolean): numbe
 }
 
 export default function Home() {
-    const { tooltip, show: showTooltip, hide: hideTooltip, tooltipMouseEnter, tooltipMouseLeave, setTooltipRef } = useTooltip();
+    const { tooltip, show: showTooltip, hide: hideTooltip, dismissNow: dismissTooltip, tooltipMouseEnter, tooltipMouseLeave, setTooltipRef } = useTooltip();
     const { theme, toggle: toggleTheme } = useTheme();
     const { isVerified, getVerificationSource } = useVerification();
 
@@ -71,6 +72,8 @@ export default function Home() {
         setHasRpmFusionInstalled,
         hasUnfreePackages,
         unfreeAppNames,
+        nixMode,
+        setNixMode,
         applyProfile,
         buildShareUrl,
         exportProfileJson,
@@ -94,7 +97,6 @@ export default function Home() {
     const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const linkCopyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const shortcutTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-    const themeFlashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const activeDialog = useTopmostDialog();
     const [columnCount, setColumnCount] = useState(3);
 
@@ -104,10 +106,6 @@ export default function Home() {
             if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
             if (linkCopyTimerRef.current) clearTimeout(linkCopyTimerRef.current);
             if (shortcutTimerRef.current) clearTimeout(shortcutTimerRef.current);
-            if (themeFlashTimerRef.current) {
-                clearTimeout(themeFlashTimerRef.current);
-                document.body.classList.remove('theme-flash');
-            }
         };
     }, []);
 
@@ -136,6 +134,18 @@ export default function Home() {
         if (shortcutTimerRef.current) clearTimeout(shortcutTimerRef.current);
         shortcutTimerRef.current = setTimeout(() => setActiveShortcut(null), 160);
     }, []);
+
+    useEffect(() => {
+        if (selectedCount === 0) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
+            setDrawerOpen(prev => (prev ? false : prev));
+            setShareModalOpen(prev => (prev ? false : prev));
+        }
+    }, [selectedCount]);
+
+    useEffect(() => {
+        dismissTooltip();
+    }, [searchQuery, selectedDistro, drawerOpen, shareModalOpen, sidebarCollapsed, dismissTooltip]);
 
     useEffect(() => {
         const updateColumns = () => {
@@ -174,20 +184,33 @@ export default function Home() {
             hasAurHelperInstalled: hasYayInstalled,
             hasRpmFusionInstalled,
             useFlatpakFallback,
+            nixMode,
         });
-        const isNix = selectedDistro === 'nix';
-        const blob = new Blob([script], { type: isNix ? 'text/plain' : 'text/x-shellscript' });
+        const isNixFile = selectedDistro === 'nix' && nixMode !== 'shell';
+        const filename = selectedDistro === 'nix'
+            ? (nixMode === 'home-manager' ? 'home.nix' : nixMode === 'shell' ? 'tuxmate-nix.sh' : 'configuration.nix')
+            : `tuxmate-${selectedDistro}.sh`;
+        const blob = new Blob([script], { type: isNixFile ? 'text/plain' : 'text/x-shellscript' });
         const url = URL.createObjectURL(blob);
         const anchor = document.createElement('a');
         anchor.href = url;
-        anchor.download = isNix ? 'configuration.nix' : `tuxmate-${selectedDistro}.sh`;
+        anchor.download = filename;
         anchor.style.display = 'none';
         document.body.appendChild(anchor);
         anchor.click();
         anchor.remove();
         setTimeout(() => URL.revokeObjectURL(url), 60_000);
         analytics.scriptDownloaded(currentDistro?.name || selectedDistro, selectedCount);
-    }, [selectedCount, selectedDistro, selectedApps, selectedHelper, hasYayInstalled, hasRpmFusionInstalled, useFlatpakFallback, currentDistro]);
+    }, [selectedCount, selectedDistro, selectedApps, selectedHelper, hasYayInstalled, hasRpmFusionInstalled, useFlatpakFallback, nixMode, currentDistro]);
+
+    const handleEnableFlatpakFromTooltip = useCallback((appId: string) => {
+        enableFlatpakFallbackAndSelect(appId);
+        dismissTooltip();
+        const appName = allApps.find(a => a.id === appId)?.name;
+        if (appName) {
+            showToast(`Enabled Flatpak fallback & selected ${appName}`);
+        }
+    }, [enableFlatpakFallbackAndSelect, dismissTooltip, showToast]);
 
     const handleOpenShareModal = useCallback(() => {
         if (selectedCount === 0) return;
@@ -277,12 +300,6 @@ export default function Home() {
                 case 't':
                     e.preventDefault();
                     pulseShortcut('t');
-                    document.body.classList.add('theme-flash');
-                    if (themeFlashTimerRef.current) clearTimeout(themeFlashTimerRef.current);
-                    themeFlashTimerRef.current = setTimeout(() => {
-                        document.body.classList.remove('theme-flash');
-                        themeFlashTimerRef.current = null;
-                    }, 180);
                     toggleTheme();
                     analytics.themeChanged(theme === 'dark' ? 'light' : 'dark');
                     break;
@@ -346,21 +363,39 @@ export default function Home() {
 
     const isSearching = searchQuery.trim().length > 0;
 
+    const distroSuggestion = useMemo(
+        () => (isSearching ? findDistroAlias(searchQuery, selectedDistro) : null),
+        [isSearching, searchQuery, selectedDistro]
+    );
+    const suggestedDistroMeta = useMemo(
+        () => (distroSuggestion ? distros.find(d => d.id === distroSuggestion.target) : null),
+        [distroSuggestion]
+    );
+
     const allCategoriesWithApps = useMemo(() => {
         const query = searchQuery.toLowerCase().trim();
         return unfilteredCategoriesWithApps
             .map(({ category, apps: categoryApps }) => {
                 const filteredApps = query
-                    ? categoryApps.filter(app =>
-                        app.name.toLowerCase().includes(query) ||
-                        app.id.toLowerCase().includes(query) ||
-                        app.description.toLowerCase().includes(query)
-                    )
+                    ? categoryApps.filter(app => {
+                        const distroPkg = app.targets[selectedDistro]?.toLowerCase() ?? '';
+                        const flatpakPkg = useFlatpakFallback ? (app.targets.flatpak?.toLowerCase() ?? '') : '';
+                        const universalKind = getUniversalTarget(app, selectedDistro);
+                        const universalPkg = universalKind ? (app.targets[universalKind]?.toLowerCase() ?? '') : '';
+                        return (
+                            app.name.toLowerCase().includes(query) ||
+                            app.id.toLowerCase().includes(query) ||
+                            app.description.toLowerCase().includes(query) ||
+                            distroPkg.includes(query) ||
+                            flatpakPkg.includes(query) ||
+                            universalPkg.includes(query)
+                        );
+                    })
                     : categoryApps;
                 return { category, apps: filteredApps };
             })
             .filter(c => c.apps.length > 0);
-    }, [unfilteredCategoriesWithApps, searchQuery]);
+    }, [unfilteredCategoriesWithApps, searchQuery, selectedDistro, useFlatpakFallback]);
 
     const [expandedCategories, setExpandedCategories] = useState<Set<string>>(() => new Set(categories));
 
@@ -446,6 +481,8 @@ export default function Home() {
                 tooltip={tooltip}
                 onMouseEnter={tooltipMouseEnter}
                 onMouseLeave={tooltipMouseLeave}
+                onEnableFlatpakFallback={handleEnableFlatpakFromTooltip}
+                onDismiss={dismissTooltip}
                 setRef={setTooltipRef}
             />
 
@@ -483,6 +520,8 @@ export default function Home() {
                 setHasRpmFusionInstalled={setHasRpmFusionInstalled}
                 hasUnfreePackages={hasUnfreePackages}
                 unfreeAppNames={unfreeAppNames}
+                nixMode={nixMode}
+                setNixMode={setNixMode}
                 useFlatpakFallback={useFlatpakFallback}
                 setUseFlatpakFallback={setUseFlatpakFallback}
                 flatpakFallbackUnlockCount={flatpakFallbackUnlockCount}
@@ -493,6 +532,7 @@ export default function Home() {
             <MobileView
                 groups={allCategoriesWithApps}
                 allGroups={unfilteredCategoriesWithApps}
+                distroSuggestion={distroSuggestion}
                 selectedDistro={selectedDistro}
                 onDistroSelect={setSelectedDistro}
                 selectedApps={selectedApps}
@@ -533,13 +573,15 @@ export default function Home() {
                 setHasRpmFusionInstalled={setHasRpmFusionInstalled}
                 hasUnfreePackages={hasUnfreePackages}
                 unfreeAppNames={unfreeAppNames}
+                nixMode={nixMode}
+                setNixMode={setNixMode}
                 isVerified={isVerified}
                 getVerificationSource={getVerificationSource}
             />
 
-            <div className={`hidden md:flex flex-1 flex-col min-w-0 transition-[padding] duration-300 ${sidebarCollapsed ? '' : 'lg:pl-[340px] xl:pl-[364px]'}`}>
+            <div className={`hidden md:flex flex-1 flex-col min-w-0 transition-[padding] duration-300 ${sidebarCollapsed ? '' : 'lg:pl-[344px] xl:pl-[356px]'}`}>
                 <header
-                    className={`sticky top-0 z-20 border-b border-[var(--border-primary)]/60 bg-[var(--bg-primary)]/90 backdrop-blur-md px-4 sm:px-6 py-3 ${
+                    className={`sticky top-0 z-20 border-b border-[var(--border-primary)] bg-[var(--bg-primary)]/95 backdrop-blur-md px-4 sm:px-6 py-3 ${
                         sidebarCollapsed ? 'block' : 'lg:hidden'
                     }`}
                 >
@@ -549,7 +591,7 @@ export default function Home() {
                                 <button
                                     type="button"
                                     onClick={() => setSidebarCollapsed(false)}
-                                    className="hidden lg:inline-flex items-center justify-center h-9 w-9 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-all active:scale-95"
+                                    className="hidden lg:inline-flex items-center justify-center h-8 w-8 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors"
                                     title="Expand sidebar ([)"
                                     aria-label="Expand sidebar"
                                 >
@@ -560,20 +602,21 @@ export default function Home() {
                             <img
                                 src="/tuxmate.png"
                                 alt="TuxMate"
-                                className="w-9 h-9 xl:w-10 xl:h-10 object-contain shrink-0"
+                                className="w-9 h-9 object-contain shrink-0"
+                                style={{ imageRendering: 'pixelated' }}
                             />
                             <div>
-                                <h1 className="text-lg font-extrabold tracking-tight text-[var(--text-primary)] block leading-none">
+                                <h1 className="text-[19px] font-extrabold tracking-tight text-[var(--text-primary)] block leading-none">
                                     TuxMate
                                 </h1>
-                                <span className="hidden xl:block text-[10px] text-[var(--text-muted)] tracking-[0.12em] uppercase mt-1 leading-none">
-                                    Linux Bulk App Installer
+                                <span className="hidden xl:block text-[11.5px] text-[var(--text-muted)] mt-0.5 leading-none">
+                                    Bulk Linux app installer
                                 </span>
                             </div>
                         </div>
 
                         <div className="order-last lg:order-none w-full lg:w-auto lg:flex-1 lg:max-w-md min-w-0">
-                            <div className="flex items-center gap-2.5 px-3.5 h-9 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)]/70 focus-within:border-[var(--accent)] transition-colors">
+                            <div className="flex items-center gap-2 px-3 h-9 rounded-lg border border-[var(--border-primary)] bg-[var(--bg-secondary)]/85 focus-within:border-[var(--border-secondary)] transition-colors">
                                 <Search className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
                                 <input
                                     ref={headerSearchRef}
@@ -586,11 +629,11 @@ export default function Home() {
                                             e.currentTarget.blur();
                                         }
                                     }}
-                                    placeholder="Search apps..."
+                                    placeholder="Search apps, packages, or distro..."
                                     aria-label="Search applications"
-                                    className="flex-1 min-w-0 bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]/55 outline-none"
+                                    className="flex-1 min-w-0 bg-transparent text-[13.5px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)]/60 outline-none"
                                 />
-                                {searchQuery ? (
+                                {searchQuery && (
                                     <button
                                         type="button"
                                         onClick={() => setSearchQuery('')}
@@ -599,10 +642,6 @@ export default function Home() {
                                     >
                                         <X className="w-3.5 h-3.5" />
                                     </button>
-                                ) : (
-                                    <kbd className="inline text-[10px] text-[var(--text-muted)]/60 border border-[var(--border-primary)] rounded px-1.5 py-px font-mono">
-                                        /
-                                    </kbd>
                                 )}
                             </div>
                         </div>
@@ -614,10 +653,10 @@ export default function Home() {
                                     role="switch"
                                     aria-checked={useFlatpakFallback}
                                     onClick={() => setUseFlatpakFallback(!useFlatpakFallback)}
-                                    className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border text-xs font-medium transition-all active:scale-95 ${
+                                    className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border text-xs font-medium transition-colors ${
                                         useFlatpakFallback
-                                            ? 'bg-[#4A90D9]/15 border-[#4A90D9]/45 text-[var(--flatpak-text)]'
-                                            : 'bg-[var(--bg-secondary)] border-[var(--border-primary)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
+                                            ? 'bg-[#4A90D9]/15 border-[#4A90D9]/40 text-[var(--flatpak-text)]'
+                                            : 'bg-transparent border-[var(--border-primary)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
                                     }`}
                                     title="Allow Flathub fallback for apps missing in native repos"
                                 >
@@ -643,27 +682,60 @@ export default function Home() {
                     </div>
                 </header>
 
-                <main className="flex-1 px-4 sm:px-7 lg:px-10 pt-6 lg:pt-8 pb-32">
+                <main className="flex-1 px-5 sm:px-7 lg:px-10 pt-6 lg:pt-8 pb-32">
                     <div className="max-w-[1640px] mx-auto">
+                        {distroSuggestion && suggestedDistroMeta && (
+                            <div className="mb-6 flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-xl border border-[var(--border-secondary)] bg-[var(--bg-secondary)]/85 animate-item-reveal">
+                                <div className="flex items-center gap-3 min-w-0">
+                                    <DistroIcon url={suggestedDistroMeta.iconUrl} name={suggestedDistroMeta.name} size={20} />
+                                    <div className="min-w-0">
+                                        <p className="text-[13.5px] font-semibold text-[var(--text-primary)]">
+                                            Running {distroSuggestion.label}? Use {suggestedDistroMeta.name}.
+                                        </p>
+                                        <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                                            {distroSuggestion.reason}
+                                        </p>
+                                    </div>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setSelectedDistro(distroSuggestion.target);
+                                        setSearchQuery('');
+                                        analytics.distroSelected(suggestedDistroMeta.name);
+                                    }}
+                                    className="px-3.5 h-8 rounded-lg text-xs font-semibold shrink-0 hover:brightness-108 pressable cursor-pointer"
+                                    style={{
+                                        backgroundColor: suggestedDistroMeta.color,
+                                        color: suggestedDistroMeta.onColor,
+                                    }}
+                                >
+                                    Switch to {suggestedDistroMeta.name}
+                                </button>
+                            </div>
+                        )}
+
                         {allCategoriesWithApps.length === 0 ? (
-                            <div className="py-24 text-center space-y-4 animate-fade-in">
-                                <p className="text-base text-[var(--text-secondary)]">
-                                    No applications matched <code className="px-2 py-0.5 rounded-md bg-[var(--bg-secondary)] font-mono text-sm">{searchQuery}</code>
+                            <div className="py-20 text-center space-y-4">
+                                <p className="text-[15px] text-[var(--text-secondary)]">
+                                    {distroSuggestion
+                                        ? <>No apps named <code className="px-2 py-0.5 rounded bg-[var(--bg-secondary)] font-mono text-sm">{searchQuery}</code>. Switch distribution above or clear search.</>
+                                        : <>No applications matched <code className="px-2 py-0.5 rounded bg-[var(--bg-secondary)] font-mono text-sm">{searchQuery}</code></>}
                                 </p>
                                 <div className="flex flex-wrap items-center justify-center gap-2.5">
                                     <button
                                         type="button"
                                         onClick={() => setSearchQuery('')}
-                                        className="px-4 py-2 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] hover:bg-[var(--bg-hover)] text-sm font-medium text-[var(--text-primary)] transition-all active:scale-95"
+                                        className="px-4 py-2 rounded-lg border border-[var(--border-primary)] bg-[var(--bg-secondary)] hover:bg-[var(--bg-hover)] text-sm font-medium text-[var(--text-primary)] transition-colors"
                                     >
                                         Clear search
                                     </button>
-                                    {searchQuery.trim() && (
+                                    {searchQuery.trim() && !distroSuggestion && (
                                         <a
                                             href={buildAppRequestUrl(searchQuery)}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-tertiary)] hover:bg-[var(--bg-hover)] text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all active:scale-95"
+                                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[var(--border-primary)] bg-[var(--bg-tertiary)] hover:bg-[var(--bg-hover)] text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
                                         >
                                             <span>Request on GitHub</span>
                                             <ExternalLink className="w-3.5 h-3.5" />
@@ -673,7 +745,7 @@ export default function Home() {
                             </div>
                         ) : (
                             <div
-                                className="grid gap-x-6 lg:gap-x-8 items-start"
+                                className="grid gap-x-7 lg:gap-x-10 items-start"
                                 style={{ gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))` }}
                             >
                                 {columns.map((columnCategories, colIdx) => {
@@ -723,6 +795,7 @@ export default function Home() {
                     command={generatedCommand}
                     selectedCount={selectedCount}
                     selectedDistro={selectedDistro}
+                    nixMode={nixMode}
                     copied={copied}
                     onCopy={handleCopy}
                     onDownload={handleDownload}
@@ -745,6 +818,8 @@ export default function Home() {
                 onShareLink={handleOpenShareModal}
                 onExportProfile={handleExportProfile}
                 onImportProfile={handleTriggerImport}
+                onToggleApp={toggleApp}
+                getPackageName={getPackageName}
                 distroColor={distroColor}
                 distroId={selectedDistro}
                 hasAurPackages={hasAurPackages}
@@ -759,6 +834,8 @@ export default function Home() {
                 setHasRpmFusionInstalled={setHasRpmFusionInstalled}
                 hasUnfreePackages={hasUnfreePackages}
                 unfreeAppNames={unfreeAppNames}
+                nixMode={nixMode}
+                setNixMode={setNixMode}
                 useFlatpakFallback={useFlatpakFallback}
                 hasFlatpakFallbackPackages={hasFlatpakFallbackPackages}
                 flatpakFallbackAppNames={flatpakFallbackAppNames}
@@ -799,6 +876,8 @@ export default function Home() {
                 setHasRpmFusionInstalled={setHasRpmFusionInstalled}
                 hasUnfreePackages={hasUnfreePackages}
                 unfreeAppNames={unfreeAppNames}
+                nixMode={nixMode}
+                setNixMode={setNixMode}
                 hasFlatpakFallbackPackages={hasFlatpakFallbackPackages}
                 flatpakFallbackAppNames={flatpakFallbackAppNames}
                 onNotify={showToast}

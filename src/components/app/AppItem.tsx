@@ -1,12 +1,14 @@
 'use client';
 
 import { memo } from 'react';
-import { Check } from 'lucide-react';
+import { Check, Info } from 'lucide-react';
 import { getIconUrl, getUniversalTarget, type DistroId, type AppData } from '@/lib/data';
 import { isAurPackage } from '@/lib/aur';
 import { isRpmFusionPackage } from '@/lib/rpmFusion';
 import { isUnfreePackage } from '@/lib/nixUnfree';
-import { buildAppDescriptionTooltip, buildUnavailableTooltip } from '@/lib/tooltips';
+import { isChimeraUserPackage } from '@/lib/chimeraUser';
+import { buildAppHoverCardData } from '@/lib/tooltips';
+import type { TooltipPayload } from '@/hooks/useTooltip';
 import { AppIcon } from './AppIcon';
 import { CATEGORY_COLOR_MAP } from './CategoryHeader';
 
@@ -20,7 +22,7 @@ interface AppItemProps {
     isTabStop: boolean;
     selectedDistro: DistroId;
     onToggle: () => void;
-    onTooltipEnter: (t: string, e: React.SyntheticEvent<HTMLElement>) => void;
+    onTooltipEnter: (payload: TooltipPayload, e: React.SyntheticEvent<HTMLElement>, delayMs?: number) => void;
     onTooltipLeave: () => void;
     onFocus?: (fromKeyboard?: boolean) => void;
     color?: string;
@@ -49,52 +51,50 @@ export const AppItem = memo(function AppItem({
     const isAur = selectedDistro === 'arch' && !!nativeTarget && isAurPackage(nativeTarget);
     const isRpmFusion = selectedDistro === 'fedora' && !!nativeTarget && isRpmFusionPackage(nativeTarget);
     const isNixUnfree = selectedDistro === 'nix' && !!nativeTarget && isUnfreePackage(nativeTarget);
+    const isChimeraUser = selectedDistro === 'chimera' && !!nativeTarget && isChimeraUserPackage(nativeTarget);
 
     const universalTarget = !isFlatpakFallback ? getUniversalTarget(app, selectedDistro) : null;
 
-    const showUniversalTooltip = (e: React.SyntheticEvent<HTMLElement>) => {
-        e.stopPropagation();
-        if (!universalTarget) return;
-        const cmd = universalTarget === 'npm' ? `npm install -g ${app.targets.npm}` : app.targets.script;
-        onTooltipEnter(
-            cmd
-                ? `Installed via **${universalTarget}** fallback: \`${cmd}\``
-                : `Installed via **${universalTarget}** fallback.`,
-            e
-        );
-    };
-
-    const showInfoTooltip = (e: React.SyntheticEvent<HTMLElement>) => {
-        e.stopPropagation();
-        const text = buildUnavailableTooltip(app, selectedDistro, {
-            useFlatpakFallback,
-            isAvailable,
-        });
-        if (text) onTooltipEnter(text, e);
-    };
-
     const hexColor = CATEGORY_COLOR_MAP[color] || CATEGORY_COLOR_MAP.gray;
     const checkboxColor = isAur
-        ? '#1793d1'
+        ? 'var(--aur-text)'
         : isRpmFusion
-            ? '#51a2da'
+            ? 'var(--rpmf-text)'
             : isFlatpakFallback
-                ? '#4A90D9'
+                ? 'var(--flatpak-text)'
                 : hexColor;
+
+    const openHoverCard = (e: React.SyntheticEvent<HTMLElement>, delayMs?: number) => {
+        const card = buildAppHoverCardData(app, selectedDistro, {
+            isAvailable,
+            isFlatpakFallback,
+            useFlatpakFallback,
+        });
+        onTooltipEnter(card, e, delayMs);
+    };
+
+    let sourceTag: { label: string; className: string } | null = null;
+    if (isAur) sourceTag = { label: 'aur', className: 'text-[var(--aur-text)]' };
+    else if (isRpmFusion) sourceTag = { label: 'rpmf', className: 'text-[var(--rpmf-text)]' };
+    else if (isFlatpakFallback) sourceTag = { label: 'flatpak', className: 'text-[var(--flatpak-text)]' };
+    else if (isNixUnfree) sourceTag = { label: 'unfree', className: 'text-[var(--warn-text)]' };
+    else if (isChimeraUser) sourceTag = { label: 'user', className: 'text-[var(--chimera-text)]' };
+    else if (universalTarget === 'npm') sourceTag = { label: 'npm', className: 'text-[var(--npm-text)]' };
+    else if (universalTarget === 'script') sourceTag = { label: 'script', className: 'text-[var(--warn-text)]' };
 
     return (
         <div
-            className={`group w-full flex items-center gap-2 py-[7px] px-3 rounded-md transition-all duration-150 select-none ${
-                !isAvailable
-                    ? 'opacity-40 grayscale-[25%] cursor-default'
-                    : 'hover:bg-[color-mix(in_srgb,var(--item-color),transparent_90%)]'
+            className={`group w-full flex items-center gap-2 py-[6px] px-1.5 rounded-[6px] select-none hover:bg-[var(--bg-hover)] ${
+                isAvailable ? 'pressable-row' : 'transition-colors duration-120'
             }`}
             style={{
                 backgroundColor: isFocused
-                    ? `color-mix(in srgb, ${checkboxColor}, transparent 85%)`
+                    ? `color-mix(in srgb, ${checkboxColor}, transparent 86%)`
                     : undefined,
                 '--item-color': checkboxColor,
             } as React.CSSProperties}
+            onMouseEnter={(e) => openHoverCard(e, isAvailable ? 650 : 420)}
+            onMouseLeave={onTooltipLeave}
         >
             <div
                 data-nav-id={`app:${app.id}`}
@@ -104,82 +104,65 @@ export const AppItem = memo(function AppItem({
                 aria-disabled={!isAvailable}
                 tabIndex={isTabStop ? 0 : -1}
                 onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) onFocus?.(true); }}
-                className={`flex-1 flex items-center gap-3 min-w-0 rounded-sm outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--item-color)] ${
-                    !isAvailable ? 'cursor-default' : 'cursor-pointer active:scale-[0.99]'
+                className={`flex-1 flex items-center gap-2.5 min-w-0 rounded-sm outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--item-color)] ${
+                    !isAvailable ? 'cursor-default' : 'cursor-pointer'
                 }`}
                 onClick={(e) => {
                     e.stopPropagation();
                     onFocus?.();
                     if (isAvailable) onToggle();
+                    else openHoverCard(e, 0);
+                }}
+                onKeyDown={(e) => {
+                    if (!isAvailable && (e.key === 'Enter' || e.key === ' ')) {
+                        e.preventDefault();
+                        openHoverCard(e, 0);
+                    }
                 }}
             >
                 <div
-                    className={`w-[19px] h-[19px] rounded-[5px] border-2 flex items-center justify-center shrink-0 transition-all duration-150 ${
-                        !isAvailable ? 'border-dashed' : 'group-hover:border-[var(--text-muted)]'
-                    } ${isSelected ? 'checkbox-pop' : ''}`}
-                    style={{
-                        borderColor: isSelected || isAur || isRpmFusion || isFlatpakFallback ? checkboxColor : 'var(--border-secondary)',
-                        backgroundColor: isSelected ? checkboxColor : 'transparent',
-                    }}
+                    className={`w-[18px] h-[18px] rounded-[4.5px] border-[1.7px] flex items-center justify-center shrink-0 transition-all duration-120 ${
+                        !isAvailable
+                            ? 'border-dashed border-[var(--text-subtle)]/55'
+                            : isSelected
+                                ? 'checkbox-pop'
+                                : 'border-[var(--border-secondary)] group-hover:border-[var(--text-muted)]'
+                    }`}
+                    style={
+                        isSelected
+                            ? { borderColor: checkboxColor, backgroundColor: checkboxColor }
+                            : undefined
+                    }
                 >
-                    {isSelected && <Check className="w-3.5 h-3.5 text-white check-draw" strokeWidth={3} />}
+                    {isSelected && <Check className="w-3 h-3 text-[var(--check-fg)] check-draw" strokeWidth={3.2} />}
                 </div>
 
-                <AppIcon url={getIconUrl(app.icon, app.id)} name={app.name} />
+                <div className={!isAvailable ? 'grayscale opacity-35' : ''}>
+                    <AppIcon url={getIconUrl(app.icon, app.id)} name={app.name} />
+                </div>
 
-                <div className="flex-1 flex items-center gap-1.5 min-w-0 overflow-hidden">
+                <div className="flex-1 flex items-baseline gap-1.5 min-w-0 overflow-hidden">
                     <span
-                        className={`truncate text-[16.5px] font-medium leading-snug transition-all duration-150 ${
+                        className={`truncate text-[15px] leading-snug transition-colors duration-120 ${
                             !isAvailable
-                                ? 'text-[var(--text-muted)]'
+                                ? 'text-[var(--text-subtle)] group-hover:text-[var(--text-muted)] font-normal'
                                 : isSelected
-                                    ? 'text-[var(--text-primary)]'
-                                    : 'text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] group-hover:translate-x-[1.5px]'
+                                    ? 'text-[var(--text-primary)] font-semibold'
+                                    : 'text-[var(--text-secondary)] font-medium group-hover:text-[var(--text-primary)]'
                         }`}
-                        title={buildAppDescriptionTooltip(app)}
                     >
                         {app.name}
                     </span>
 
-                    {isAur && (
-                        <span
-                            className="ml-1 px-1.5 py-px text-[9.5px] font-mono font-bold uppercase rounded bg-[#1793d1]/15 text-[var(--aur-text)] border border-[#1793d1]/35 shrink-0"
-                            title="Arch User Repository (AUR)"
-                        >
-                            AUR
-                        </span>
-                    )}
-
-                    {isRpmFusion && (
-                        <span
-                            className="ml-1 px-1.5 py-px text-[9.5px] font-mono font-bold uppercase rounded bg-[#51a2da]/15 text-[var(--rpmf-text)] border border-[#51a2da]/35 shrink-0"
-                            title="Fedora RPM Fusion package"
-                        >
-                            RPMF
-                        </span>
-                    )}
-
-                    {isFlatpakFallback && (
-                        <span
-                            className="ml-1 px-1.5 py-px text-[9.5px] font-mono font-bold uppercase rounded bg-[#4A90D9]/15 text-[var(--flatpak-text)] border border-[#4A90D9]/35 shrink-0"
-                            title={`Installed via Flathub (${app.targets.flatpak})`}
-                        >
-                            FLATPAK
-                        </span>
-                    )}
-
-                    {isNixUnfree && (
-                        <span
-                            className="ml-1 px-1.5 py-px text-[9.5px] font-mono font-bold uppercase rounded bg-amber-500/15 text-[var(--warn-text)] border border-amber-500/30 shrink-0"
-                            title="Unfree package (requires allowUnfree = true)"
-                        >
-                            UNFREE
+                    {sourceTag && (
+                        <span className={`font-mono text-[11px] font-medium shrink-0 opacity-90 ${sourceTag.className}`}>
+                            {sourceTag.label}
                         </span>
                     )}
 
                     {isVerified && verificationSource && (
                         <svg
-                            className="ml-0.5 w-3.5 h-3.5 shrink-0 opacity-90"
+                            className="w-3.5 h-3.5 shrink-0 self-center opacity-85"
                             viewBox="0 0 24 24"
                             fill={verificationSource === 'flathub' ? '#4A90D9' : '#82BEA0'}
                             aria-label={verificationSource === 'flathub' ? 'Verified on Flathub' : 'Verified publisher on Snap Store'}
@@ -191,51 +174,24 @@ export const AppItem = memo(function AppItem({
                 </div>
             </div>
 
-            {universalTarget && (
+            {!isAvailable && (
                 <button
                     type="button"
-                    tabIndex={-1}
-                    className="px-1.5 py-px text-[10px] font-bold uppercase rounded-sm border opacity-85 shrink-0 cursor-help focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-                    style={{ color: hexColor, borderColor: hexColor }}
-                    aria-label={`${app.name} ${universalTarget} install details`}
-                    onClick={showUniversalTooltip}
-                    onFocus={showUniversalTooltip}
-                    onBlur={onTooltipLeave}
-                    onMouseEnter={showUniversalTooltip}
-                    onMouseLeave={(e) => {
-                        e.stopPropagation();
-                        onTooltipLeave();
-                    }}
-                >
-                    {universalTarget}
-                </button>
-            )}
-
-            {(!isAvailable || universalTarget) && (
-                <button
-                    type="button"
-                    tabIndex={-1}
+                    tabIndex={isTabStop ? 0 : -1}
                     aria-label={`${app.name} availability details`}
-                    className="relative shrink-0 cursor-help rounded-full focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-                    onClick={showInfoTooltip}
-                    onFocus={showInfoTooltip}
-                    onBlur={onTooltipLeave}
-                    onMouseEnter={showInfoTooltip}
-                    onMouseLeave={(e) => {
+                    className="inline-flex items-center justify-center w-5 h-5 rounded-full text-[var(--text-subtle)] group-hover:text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-help shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                    onClick={(e) => {
                         e.stopPropagation();
-                        onTooltipLeave();
+                        openHoverCard(e, 0);
+                    }}
+                    onFocus={(e) => openHoverCard(e, 0)}
+                    onBlur={onTooltipLeave}
+                    onMouseEnter={(e) => {
+                        e.stopPropagation();
+                        openHoverCard(e, 140);
                     }}
                 >
-                    <svg
-                        className={`w-[17px] h-[17px] transition-all duration-300 hover:rotate-[360deg] hover:scale-110 ${
-                            universalTarget ? 'text-[var(--warn-text)]/75 hover:text-[var(--warn-text)]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                        }`}
-                        style={{ color: isFocused ? checkboxColor : undefined }}
-                        viewBox="0 0 24 24"
-                        fill="currentColor"
-                    >
-                        <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm0 22c-5.518 0-10-4.482-10-10s4.482-10 10-10 10 4.482 10 10-4.482 10-10 10zm-1-16h2v6h-2zm0 8h2v2h-2z" />
-                    </svg>
+                    <Info className="w-[15px] h-[15px]" />
                 </button>
             )}
         </div>

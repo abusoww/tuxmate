@@ -32,9 +32,10 @@ install_pkg() {
         return 0
     fi
 
-    local start=$(date +%s)
+    local start
+    start=$(date +%s)
 
-    with_retry sudo snap install $pkg &
+    with_retry sudo snap install $pkg </dev/null &
     local pid=$!
 
     if animate_progress "$name" $pid; then

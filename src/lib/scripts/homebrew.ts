@@ -39,12 +39,13 @@ install_pkg() {
         return 0
     fi
 
-    local start=$(date +%s)
+    local start
+    start=$(date +%s)
 
     local cmd="brew install"
     [ "$type" = "--cask" ] && cmd="brew install --cask"
 
-    with_retry $cmd "$pkg" &
+    with_retry $cmd "$pkg" </dev/null &
     local pid=$!
 
     if animate_progress "$name" $pid; then
@@ -80,7 +81,7 @@ else
 fi
 
 info "Updating Homebrew..."
-with_retry brew update &
+with_retry brew update </dev/null &
 if animate_progress "Updating..." $!; then
     printf "\\r\\033[K" >&3
     success "Updated"

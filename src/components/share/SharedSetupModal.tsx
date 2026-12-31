@@ -1,10 +1,14 @@
 'use client';
 
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
-import { Check, Copy, Download, FileCode2, SlidersHorizontal, Terminal, X } from 'lucide-react';
+import { Check, Copy, Download, SlidersHorizontal, X } from 'lucide-react';
 import { apps, distros, getIconUrl, getUniversalTarget, type AppData, type DistroId } from '@/lib/data';
 import { isAurPackage } from '@/lib/aur';
+import { isRpmFusionPackage } from '@/lib/rpmFusion';
+import { isUnfreePackage } from '@/lib/nixUnfree';
+import { isChimeraUserPackage } from '@/lib/chimeraUser';
 import { generateInstallScript } from '@/lib/generateInstallScript';
+import type { NixOutputMode } from '@/lib/scripts';
 import { copyToClipboard } from '@/lib/clipboard';
 import { modalDialogRef, markDialogClosing, useBodyScrollLock, MODAL_DIALOG_CLASS } from '@/lib/dialog';
 import { DistroIcon } from '@/components/distro/DistroIcon';
@@ -36,6 +40,8 @@ interface SharedSetupModalProps {
     setHasRpmFusionInstalled: (value: boolean) => void;
     hasUnfreePackages: boolean;
     unfreeAppNames: string[];
+    nixMode?: NixOutputMode;
+    setNixMode?: (mode: NixOutputMode) => void;
     hasFlatpakFallbackPackages: boolean;
     flatpakFallbackAppNames: string[];
     onNotify?: (message: string, tone?: 'ok' | 'err') => void;
@@ -67,11 +73,15 @@ function SharedSetupModalContent({
     setHasRpmFusionInstalled,
     hasUnfreePackages,
     unfreeAppNames,
+    nixMode = 'nixos',
+    setNixMode,
     hasFlatpakFallbackPackages,
     flatpakFallbackAppNames,
     onNotify,
 }: Omit<SharedSetupModalProps, 'sharedSetup'> & { sharedSetup: SharedSetupInfo }) {
     const isNix = distroId === 'nix';
+    const isNixConfig = isNix && nixMode !== 'shell';
+    const nixFileName = nixMode === 'home-manager' ? 'home.nix' : 'configuration.nix';
     const [activeTab, setActiveTab] = useState<'command' | 'script'>('command');
     const [scriptCopied, setScriptCopied] = useState(false);
     const [isClosing, setIsClosing] = useState(false);
@@ -108,8 +118,9 @@ function SharedSetupModalContent({
             hasAurHelperInstalled: hasYayInstalled,
             hasRpmFusionInstalled,
             useFlatpakFallback,
+            nixMode,
         });
-    }, [distroId, selectedApps, selectedHelper, hasYayInstalled, hasRpmFusionInstalled, useFlatpakFallback]);
+    }, [distroId, selectedApps, selectedHelper, hasYayInstalled, hasRpmFusionInstalled, useFlatpakFallback, nixMode]);
 
     const cancelCloseTimer = useCallback(() => {
         if (closeTimerRef.current) {
@@ -182,37 +193,26 @@ function SharedSetupModalContent({
                 />
 
                 <div
-                    className={`relative z-10 w-full md:max-w-3xl max-h-[90dvh] md:max-h-[86vh] flex flex-col bg-[var(--bg-primary)] border border-[var(--border-primary)] rounded-t-2xl md:rounded-2xl shadow-2xl overflow-hidden ${
+                    className={`relative z-10 w-full md:max-w-3xl max-h-[90dvh] md:max-h-[86vh] flex flex-col bg-[var(--bg-primary)] border border-[var(--border-secondary)] rounded-t-2xl md:rounded-[12px] shadow-2xl overflow-hidden ${
                         isClosing ? 'animate-modal-exit' : 'animate-modal-enter'
                     }`}
                 >
                     <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-[var(--border-primary)]">
                         <div className="flex items-start gap-3 min-w-0">
-                            <div
-                                className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5"
-                                style={{ backgroundColor: `color-mix(in srgb, ${distroColor}, transparent 82%)` }}
-                            >
-                                <DistroIcon url={currentDistro?.iconUrl || ''} name={currentDistro?.name || distroId} size={20} />
+                            <div className="mt-0.5 shrink-0">
+                                <DistroIcon url={currentDistro?.iconUrl || ''} name={currentDistro?.name || distroId} size={22} />
                             </div>
                             <div className="min-w-0">
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <span className="text-[10.5px] font-mono uppercase tracking-[0.14em] text-[var(--text-muted)] font-semibold">
-                                        Shared Setup
-                                    </span>
-                                    <span
-                                        className="text-[11px] font-medium px-2 py-px rounded-full"
-                                        style={{
-                                            backgroundColor: `color-mix(in srgb, ${distroColor}, transparent 84%)`,
-                                            color: `color-mix(in srgb, ${distroColor} 65%, var(--text-primary))`,
-                                        }}
-                                    >
+                                <p className="text-xs font-medium text-[var(--text-muted)]">
+                                    Shared setup &middot;{' '}
+                                    <span className="text-[var(--text-secondary)]">
                                         {currentDistro?.name || distroId}
                                         {hasFlatpakFallbackPackages ? ' + Flatpak' : ''}
                                     </span>
-                                </div>
+                                </p>
                                 <h2
                                     id="shared-setup-title"
-                                    className="font-heading text-base sm:text-lg font-bold text-[var(--text-primary)] leading-snug mt-0.5 break-words"
+                                    className="text-base sm:text-lg font-bold tracking-[-0.015em] text-[var(--text-primary)] leading-snug mt-0.5 break-words"
                                 >
                                     {sharedSetup.note
                                         ? sharedSetup.note
@@ -220,7 +220,7 @@ function SharedSetupModalContent({
                                 </h2>
                                 {sharedSetup.note && (
                                     <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                                        {includedApps.length} app{includedApps.length !== 1 ? 's' : ''} pre-selected · review before running
+                                        {includedApps.length} app{includedApps.length !== 1 ? 's' : ''} pre-selected &middot; review before running
                                     </p>
                                 )}
                             </div>
@@ -229,53 +229,43 @@ function SharedSetupModalContent({
                         <button
                             type="button"
                             onClick={requestClose}
-                            className="p-1.5 rounded-lg hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors shrink-0"
+                            className="p-1.5 rounded-[7px] hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors shrink-0 cursor-pointer"
                             aria-label="Close shared setup summary"
                         >
-                            <X className="w-5 h-5" />
+                            <X className="w-[18px] h-[18px]" />
                         </button>
                     </div>
 
                     <div className="flex-1 overflow-y-auto p-5 space-y-4 scrollbar-thin">
                         <div>
-                            <p className="text-[10.5px] uppercase tracking-[0.14em] text-[var(--text-muted)] font-semibold mb-2">
+                            <p className="text-xs font-semibold text-[var(--text-muted)] mb-2">
                                 Included apps ({includedApps.length})
                             </p>
-                            <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto pr-1 scrollbar-thin">
+                            <div className="flex flex-wrap gap-x-3.5 gap-y-2 max-h-36 overflow-y-auto pr-1 scrollbar-thin">
                                 {includedApps.map(app => {
                                     const pkg = getPackageName(app.id);
                                     const isFp = isFlatpakFallback(app.id);
                                     const isAur = distroId === 'arch' && Boolean(app.targets.arch && isAurPackage(app.targets.arch));
+                                    const isRpmf = distroId === 'fedora' && Boolean(app.targets.fedora && isRpmFusionPackage(app.targets.fedora));
+                                    const isUnfree = distroId === 'nix' && Boolean(app.targets.nix && isUnfreePackage(app.targets.nix));
+                                    const isChimeraUser = distroId === 'chimera' && Boolean(app.targets.chimera && isChimeraUserPackage(app.targets.chimera));
                                     const universal = getUniversalTarget(app, distroId);
 
                                     return (
                                         <span
                                             key={app.id}
                                             title={pkg ? `${app.name}: ${pkg}` : app.name}
-                                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[var(--border-primary)] bg-[var(--bg-secondary)]/70 text-xs text-[var(--text-primary)]"
+                                            className="inline-flex items-center gap-1.5 text-[13px] text-[var(--text-primary)]"
                                         >
                                             <AppIcon url={getIconUrl(app.icon, app.id)} name={app.name} />
                                             <span className="font-medium">{app.name}</span>
-                                            {isFp && (
-                                                <span className="text-[9.5px] font-mono uppercase px-1 rounded bg-[#4A90D9]/15 text-[var(--flatpak-text)]">
-                                                    FP
-                                                </span>
-                                            )}
-                                            {isAur && (
-                                                <span className="text-[9.5px] font-mono uppercase px-1 rounded bg-[#1793D1]/15 text-[var(--aur-text)]">
-                                                    AUR
-                                                </span>
-                                            )}
-                                            {universal === 'script' && (
-                                                <span className="text-[9.5px] font-mono uppercase px-1 rounded bg-amber-500/15 text-[var(--warn-text)]">
-                                                    SH
-                                                </span>
-                                            )}
-                                            {universal === 'npm' && (
-                                                <span className="text-[9.5px] font-mono uppercase px-1 rounded bg-rose-500/15 text-[var(--npm-text)]">
-                                                    NPM
-                                                </span>
-                                            )}
+                                            {isFp && <span className="text-[10.5px] font-mono text-[var(--flatpak-text)]">flatpak</span>}
+                                            {isAur && <span className="text-[10.5px] font-mono text-[var(--aur-text)]">aur</span>}
+                                            {isRpmf && <span className="text-[10.5px] font-mono text-[var(--rpmf-text)]">rpmf</span>}
+                                            {isUnfree && <span className="text-[10.5px] font-mono text-[var(--warn-text)]">unfree</span>}
+                                            {isChimeraUser && <span className="text-[10.5px] font-mono text-[var(--chimera-text)]">user</span>}
+                                            {universal === 'script' && <span className="text-[10.5px] font-mono text-[var(--warn-text)]">script</span>}
+                                            {universal === 'npm' && <span className="text-[10.5px] font-mono text-[var(--npm-text)]">npm</span>}
                                         </span>
                                     );
                                 })}
@@ -296,49 +286,53 @@ function SharedSetupModalContent({
                             setHasRpmFusionInstalled={setHasRpmFusionInstalled}
                             hasUnfreePackages={hasUnfreePackages}
                             unfreeAppNames={unfreeAppNames}
+                            nixMode={nixMode}
+                            setNixMode={setNixMode}
                             hasFlatpakFallbackPackages={hasFlatpakFallbackPackages}
                             flatpakFallbackAppNames={flatpakFallbackAppNames}
                         />
 
-                        <div className="rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] overflow-hidden">
-                            <div className="flex items-center justify-between gap-2 px-3.5 py-2 border-b border-[var(--border-primary)] bg-[var(--bg-tertiary)]/45">
-                                <div role="tablist" aria-label="Output format" className="flex items-center gap-1.5">
-                                    <button
-                                        type="button"
-                                        role="tab"
-                                        aria-selected={activeTab === 'command'}
-                                        onClick={() => setActiveTab('command')}
-                                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-150 ${
-                                            activeTab === 'command'
-                                                ? 'bg-[var(--bg-primary)] text-[var(--text-primary)] shadow-xs border border-[var(--border-secondary)]'
-                                                : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                                        }`}
-                                    >
-                                        <Terminal className="w-3.5 h-3.5" />
-                                        <span>{isNix ? 'Snippet' : 'One-Liner'}</span>
-                                    </button>
-                                    <button
-                                        type="button"
-                                        role="tab"
-                                        aria-selected={activeTab === 'script'}
-                                        onClick={() => setActiveTab('script')}
-                                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-150 ${
-                                            activeTab === 'script'
-                                                ? 'bg-[var(--bg-primary)] text-[var(--text-primary)] shadow-xs border border-[var(--border-secondary)]'
-                                                : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                                        }`}
-                                    >
-                                        <FileCode2 className="w-3.5 h-3.5" />
-                                        <span>{isNix ? 'configuration.nix' : 'Full Script (.sh)'}</span>
-                                    </button>
-                                </div>
+                        <div>
+                            <div role="tablist" aria-label="Output format" className="flex items-center gap-5 border-b border-[var(--border-primary)] mb-3">
+                                <button
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={activeTab === 'command'}
+                                    onClick={() => setActiveTab('command')}
+                                    className={`relative h-9 text-xs font-semibold transition-colors cursor-pointer ${
+                                        activeTab === 'command'
+                                            ? 'text-[var(--text-primary)]'
+                                            : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
+                                    }`}
+                                >
+                                    <span>{isNixConfig ? 'Snippet' : 'One-Liner'}</span>
+                                    {activeTab === 'command' && (
+                                        <span className="absolute left-0 right-0 bottom-0 h-[2px] rounded-t" style={{ backgroundColor: distroColor }} />
+                                    )}
+                                </button>
+                                <button
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={activeTab === 'script'}
+                                    onClick={() => setActiveTab('script')}
+                                    className={`relative h-9 text-xs font-semibold transition-colors cursor-pointer ${
+                                        activeTab === 'script'
+                                            ? 'text-[var(--text-primary)]'
+                                            : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
+                                    }`}
+                                >
+                                    <span>{isNixConfig ? nixFileName : 'Full Script (.sh)'}</span>
+                                    {activeTab === 'script' && (
+                                        <span className="absolute left-0 right-0 bottom-0 h-[2px] rounded-t" style={{ backgroundColor: distroColor }} />
+                                    )}
+                                </button>
                             </div>
 
                             {activeTab === 'command' ? (
-                                <div className="p-4 font-mono text-xs sm:text-sm leading-relaxed overflow-x-auto max-h-44 scrollbar-thin">
+                                <div key="shared-cmd" className="rounded-[9px] border border-[var(--border-primary)] bg-[var(--bg-well)] p-4 font-mono text-xs sm:text-[13px] leading-relaxed overflow-x-auto max-h-44 scrollbar-thin animate-mobile-tab">
                                     <div className="flex items-start gap-2.5">
-                                        {!isNix && (
-                                            <span className="select-none shrink-0 font-bold" style={{ color: distroColor }}>
+                                        {!isNixConfig && (
+                                            <span className="select-none shrink-0 font-bold" style={{ color: `var(--distro-${distroId})` }}>
                                                 $
                                             </span>
                                         )}
@@ -348,19 +342,19 @@ function SharedSetupModalContent({
                                     </div>
                                 </div>
                             ) : (
-                                <pre className="p-4 font-mono text-xs leading-[1.6] text-[var(--text-primary)] overflow-x-auto max-h-56 scrollbar-thin select-text">
+                                <pre key="shared-script" className="rounded-[9px] border border-[var(--border-primary)] bg-[var(--bg-well)] p-4 font-mono text-xs leading-[1.6] text-[var(--text-primary)] overflow-x-auto max-h-56 scrollbar-thin select-text animate-mobile-tab">
                                     <code>{fullScript}</code>
                                 </pre>
                             )}
                         </div>
                     </div>
 
-                    <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2 px-5 py-3.5 pb-[calc(0.9rem+env(safe-area-inset-bottom))] sm:pb-3.5 border-t border-[var(--border-primary)]/70 bg-[var(--bg-secondary)]/30">
+                    <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2 px-5 py-3.5 pb-[calc(0.9rem+env(safe-area-inset-bottom))] sm:pb-3.5 border-t border-[var(--border-primary)]">
                         <div className="grid grid-cols-2 sm:flex sm:items-center gap-2">
                             <button
                                 type="button"
                                 onClick={requestClose}
-                                className="inline-flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] hover:bg-[var(--bg-hover)] text-xs sm:text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] active:scale-[0.98] transition-all"
+                                className="inline-flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-[7px] border border-[var(--border-primary)] bg-[var(--bg-secondary)] hover:bg-[var(--bg-tertiary)] text-xs sm:text-sm font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] pressable cursor-pointer"
                             >
                                 <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
                                 <span>Customize apps</span>
@@ -369,17 +363,17 @@ function SharedSetupModalContent({
                             <button
                                 type="button"
                                 onClick={onDownload}
-                                className="inline-flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-primary)] hover:bg-[var(--bg-hover)] text-xs sm:text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] active:scale-[0.98] transition-all"
+                                className="inline-flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-[7px] border border-[var(--border-primary)] bg-[var(--bg-secondary)] hover:bg-[var(--bg-tertiary)] text-xs sm:text-sm font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] pressable cursor-pointer"
                             >
                                 <Download className="w-4 h-4 shrink-0" />
-                                <span>{isNix ? 'Download .nix' : 'Download .sh'}</span>
+                                <span>{isNixConfig ? `Download ${nixFileName}` : 'Download .sh'}</span>
                             </button>
                         </div>
 
                         <button
                             type="button"
                             onClick={() => void handleCopyActive()}
-                            className={`w-full sm:w-auto inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold shadow-xs hover:brightness-110 active:scale-[0.98] transition-all ${
+                            className={`w-full sm:w-auto inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-[7px] text-xs sm:text-sm font-bold hover:brightness-108 pressable cursor-pointer ${
                                 isCurrentCopied ? 'bg-emerald-600 text-white' : ''
                             }`}
                             style={isCurrentCopied ? undefined : { backgroundColor: distroColor, color: distroOnColor }}
@@ -389,8 +383,8 @@ function SharedSetupModalContent({
                                 {isCurrentCopied
                                     ? 'Copied!'
                                     : activeTab === 'script'
-                                        ? `Copy ${isNix ? '.nix' : 'Script'}`
-                                        : `Copy ${isNix ? 'Snippet' : 'Command'}`}
+                                        ? `Copy ${isNixConfig ? nixFileName : 'Script'}`
+                                        : `Copy ${isNixConfig ? 'Snippet' : 'Command'}`}
                             </span>
                         </button>
                     </div>

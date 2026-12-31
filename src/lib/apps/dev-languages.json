@@ -313,5 +313,27 @@
       "name": "flutter",
       "color": "#02569B"
     }
+  },
+  {
+    "id": "zig",
+    "name": "Zig",
+    "description": "General-purpose systems programming language and C/C++ toolchain",
+    "category": "Dev: Languages",
+    "targets": {
+      "ubuntu": "zig",
+      "arch": "zig",
+      "fedora": "zig",
+      "opensuse": "zig",
+      "void": "zig",
+      "nix": "zig",
+      "homebrew": "zig"
+    },
+    "unavailableReason": "Download official tarballs from [ziglang.org/download](https://ziglang.org/download/).",
+    "icon": {
+      "type": "iconify",
+      "set": "simple-icons",
+      "name": "zig",
+      "color": "#F7A41D"
+    }
   }
 ]

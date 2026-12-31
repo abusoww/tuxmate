@@ -39,7 +39,7 @@ describe('useKeyboardNavigation focus', () => {
         act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'j' })); });
 
         const search = document.getElementById('q')!;
-        search.focus();
+        act(() => { search.focus(); });
         rerender({ items: [[app('b')]] });
         expect(document.activeElement).toBe(search);
     });

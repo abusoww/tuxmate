@@ -28,6 +28,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         if (!hydrated) return
         themeRef.current = theme
         document.documentElement.classList.toggle('light', theme === 'light')
+        const meta = document.querySelector('meta[name="theme-color"]')
+        if (meta) {
+            meta.setAttribute('content', theme === 'light' ? '#fbf7f0' : '#262522')
+        }
     }, [theme, hydrated])
 
     const toggle = useCallback(() => {

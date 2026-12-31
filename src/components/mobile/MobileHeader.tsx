@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
-import { ArrowLeft, ChevronDown, Menu, Search, X, Check } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
+import { ArrowLeft, ChevronDown, Layers, Menu, Search, CheckCircle2, X } from 'lucide-react';
 import { categories, distros, type Category, type DistroId } from '@/lib/data';
 import { DistroIcon } from '@/components/distro/DistroIcon';
 import { MOBILE_CATEGORY_META } from './mobileMeta';
@@ -43,12 +43,50 @@ export function MobileHeader({
 }: MobileHeaderProps) {
     const inputRef = useRef<HTMLInputElement>(null);
     const navRef = useRef<HTMLElement>(null);
-    const pillRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+    const tabRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+    const [indicator, setIndicator] = useState<{ left: number; width: number; ready: boolean }>({
+        left: 0,
+        width: 0,
+        ready: false,
+    });
+    const [scrollFades, setScrollFades] = useState<{ left: boolean; right: boolean }>({
+        left: false,
+        right: true,
+    });
 
     const currentDistro = distros.find(d => d.id === selectedDistro);
-    const distroColor = currentDistro?.color || 'var(--accent)';
-    const distroOnColor = currentDistro?.onColor || '#ffffff';
+    const distroTextColor = `var(--distro-${selectedDistro})`;
     const isSearchVisible = searchOpen || searchQuery.length > 0;
+
+    const activeAccentColor =
+        activeFilter === 'all' || activeFilter === 'selected'
+            ? distroTextColor
+            : MOBILE_CATEGORY_META[activeFilter]?.color || distroTextColor;
+
+    const syncIndicator = useCallback(() => {
+        const el = tabRefs.current.get(activeFilter);
+        if (!el) return;
+        const inset = 10;
+        const width = Math.max(16, el.offsetWidth - inset * 2);
+        const left = el.offsetLeft + inset;
+        setIndicator(prev =>
+            prev.left === left && prev.width === width && prev.ready
+                ? prev
+                : { left, width, ready: true }
+        );
+    }, [activeFilter]);
+
+    const syncScrollFades = useCallback(() => {
+        const nav = navRef.current;
+        if (!nav) return;
+        const canLeft = nav.scrollLeft > 8;
+        const canRight = nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 8;
+        setScrollFades(prev =>
+            prev.left === canLeft && prev.right === canRight
+                ? prev
+                : { left: canLeft, right: canRight }
+        );
+    }, []);
 
     useEffect(() => {
         if (searchOpen) {
@@ -56,40 +94,56 @@ export function MobileHeader({
         }
     }, [searchOpen]);
 
+    useLayoutEffect(() => {
+        if (searchQuery.trim()) return;
+        syncIndicator();
+        syncScrollFades();
+    }, [activeFilter, selectedCount, searchQuery, syncIndicator, syncScrollFades]);
+
     useEffect(() => {
+        if (searchQuery.trim()) return;
         const nav = navRef.current;
-        const el = pillRefs.current.get(activeFilter);
+        const el = tabRefs.current.get(activeFilter);
         if (nav && el && typeof nav.scrollTo === 'function') {
             const targetLeft = el.offsetLeft - (nav.clientWidth - el.offsetWidth) / 2;
             nav.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
         }
-    }, [activeFilter]);
+    }, [activeFilter, searchQuery]);
+
+    useEffect(() => {
+        const onResize = () => {
+            syncIndicator();
+            syncScrollFades();
+        };
+        window.addEventListener('resize', onResize);
+        return () => window.removeEventListener('resize', onResize);
+    }, [syncIndicator, syncScrollFades]);
 
     const handleCloseSearch = () => {
         onSearchChange('');
         onSearchOpenChange(false);
     };
 
-    const setPillRef = (key: string) => (el: HTMLButtonElement | null) => {
-        if (el) pillRefs.current.set(key, el);
-        else pillRefs.current.delete(key);
+    const setTabRef = (key: string) => (el: HTMLButtonElement | null) => {
+        if (el) tabRefs.current.set(key, el);
+        else tabRefs.current.delete(key);
     };
 
     return (
-        <header className="sticky top-0 z-30 bg-[var(--bg-primary)]/92 backdrop-blur-md border-b border-[var(--border-primary)]/60">
-            <div className="px-3.5 h-[54px] flex items-center justify-between gap-2">
+        <header className="sticky top-0 z-30 bg-[var(--bg-primary)]/95 backdrop-blur-md border-b border-[var(--border-secondary)]/80">
+            <div className="px-3 min-[360px]:px-4 h-[54px] flex items-center justify-between gap-1.5 min-[360px]:gap-2">
                 {isSearchVisible ? (
-                    <div className="flex-1 flex items-center gap-2 animate-mobile-search">
+                    <div className="flex-1 flex items-center gap-1.5 animate-mobile-tab">
                         <button
                             type="button"
                             onClick={handleCloseSearch}
-                            className="inline-flex items-center justify-center w-9 h-9 rounded-xl text-[var(--text-secondary)] active:bg-[var(--bg-hover)] active:scale-95 transition-all shrink-0"
+                            className="inline-flex items-center justify-center w-9 h-9 -ml-1.5 rounded-[7px] text-[var(--text-secondary)] active:bg-[var(--bg-hover)] pressable shrink-0"
                             aria-label="Close search"
                         >
                             <ArrowLeft className="w-[18px] h-[18px]" />
                         </button>
 
-                        <div className="flex-1 flex items-center gap-2 h-10 px-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-secondary)] focus-within:border-[var(--accent)] transition-colors">
+                        <div className="flex-1 flex items-center gap-2 h-9 px-3 rounded-[8px] bg-[var(--bg-well)] border border-[var(--border-secondary)] focus-within:bg-[var(--bg-secondary)] transition-colors">
                             <Search className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
                             <input
                                 ref={inputRef}
@@ -104,7 +158,7 @@ export function MobileHeader({
                                         e.currentTarget.blur();
                                     }
                                 }}
-                                placeholder="Search apps..."
+                                placeholder="Search apps, packages, or distro..."
                                 aria-label="Search applications"
                                 // 16px prevents iOS Safari from auto-zooming the viewport on focus.
                                 className="flex-1 min-w-0 bg-transparent text-[16px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)]/60 outline-none [&::-webkit-search-cancel-button]:hidden"
@@ -116,38 +170,38 @@ export function MobileHeader({
                                         onSearchChange('');
                                         inputRef.current?.focus();
                                     }}
-                                    className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[var(--bg-tertiary)] text-[var(--text-secondary)] active:scale-90 transition-transform shrink-0"
+                                    className="inline-flex items-center justify-center w-6 h-6 rounded-full text-[var(--text-muted)] active:text-[var(--text-primary)] pressable shrink-0"
                                     aria-label="Clear search"
                                 >
-                                    <X className="w-3.5 h-3.5" />
+                                    <X className="w-4 h-4" />
                                 </button>
                             )}
                         </div>
                     </div>
                 ) : (
                     <>
-                        <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="flex items-center gap-2 min-[360px]:gap-2.5 shrink-0">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
                                 src="/tuxmate.png"
                                 alt="TuxMate"
-                                className="w-8 h-8 object-contain shrink-0"
+                                className="w-[28px] h-[28px] min-[360px]:w-[30px] min-[360px]:h-[30px] object-contain shrink-0"
+                                style={{ imageRendering: 'pixelated' }}
                             />
-                            <h1 className="font-heading text-[18px] font-extrabold tracking-tight text-[var(--text-primary)] leading-none truncate">
+                            <h1 className="text-[17.5px] min-[360px]:text-[19px] font-extrabold tracking-[-0.03em] text-[var(--text-primary)] leading-none whitespace-nowrap">
                                 TuxMate
                             </h1>
                         </div>
 
-                        <div className="flex items-center gap-1.5 shrink-0">
+                        <div className="flex items-center gap-0.5 min-[360px]:gap-1 min-w-0">
                             <button
                                 type="button"
                                 onClick={onOpenDistroSheet}
                                 aria-label={`Select distribution, current: ${currentDistro?.name}`}
-                                className="inline-flex items-center gap-1.5 h-9 pl-2.5 pr-2 rounded-xl border border-[var(--border-primary)] border-l-[3px] bg-[var(--bg-secondary)]/85 active:bg-[var(--bg-hover)] active:scale-[0.96] transition-transform duration-150"
-                                style={{ borderLeftColor: distroColor }}
+                                className="inline-flex items-center gap-1.5 h-[34px] px-2 min-[360px]:px-2.5 rounded-[8px] border border-[var(--border-secondary)]/85 bg-[var(--bg-secondary)] active:bg-[var(--bg-tertiary)] pressable min-w-0"
                             >
                                 <DistroIcon url={currentDistro?.iconUrl || ''} name={currentDistro?.name || ''} size={16} />
-                                <span className="text-[13px] font-semibold text-[var(--text-primary)] max-w-[84px] truncate">
+                                <span className="text-[12.5px] min-[360px]:text-[13px] font-semibold text-[var(--text-primary)] max-w-[66px] min-[360px]:max-w-[92px] truncate">
                                     {currentDistro?.name}
                                 </span>
                                 {useFlatpakFallback && (
@@ -163,18 +217,18 @@ export function MobileHeader({
                                 type="button"
                                 onClick={() => onSearchOpenChange(true)}
                                 aria-label="Search applications"
-                                className="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-[var(--border-primary)]/80 bg-[var(--bg-secondary)]/65 text-[var(--text-secondary)] active:bg-[var(--bg-hover)] active:scale-[0.94] transition-transform duration-150"
+                                className="inline-flex items-center justify-center w-9 h-9 rounded-[8px] text-[var(--text-secondary)] active:bg-[var(--bg-hover)] pressable"
                             >
-                                <Search className="w-[17px] h-[17px]" />
+                                <Search className="w-[18px] h-[18px]" />
                             </button>
 
                             <button
                                 type="button"
                                 onClick={onOpenMenuSheet}
                                 aria-label="Open menu and settings"
-                                className="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-[var(--border-primary)]/80 bg-[var(--bg-secondary)]/65 text-[var(--text-secondary)] active:bg-[var(--bg-hover)] active:scale-[0.94] transition-transform duration-150"
+                                className="inline-flex items-center justify-center w-9 h-9 -mr-1 rounded-[8px] text-[var(--text-secondary)] active:bg-[var(--bg-hover)] pressable"
                             >
-                                <Menu className="w-[17px] h-[17px]" />
+                                <Menu className="w-[18px] h-[18px]" />
                             </button>
                         </div>
                     </>
@@ -182,7 +236,7 @@ export function MobileHeader({
             </div>
 
             {searchQuery.trim() ? (
-                <div className="px-4 h-9 flex items-center justify-between text-xs text-[var(--text-muted)] border-t border-[var(--border-primary)]/40 bg-[var(--bg-secondary)]/30">
+                <div className="px-4 h-10 flex items-center justify-between text-xs text-[var(--text-muted)] bg-[var(--bg-well)]/75 border-t border-[var(--border-primary)] animate-mobile-tab">
                     <span>
                         <strong className="font-semibold text-[var(--text-primary)]">{searchMatchCount}</strong>{' '}
                         {searchMatchCount === 1 ? 'app' : 'apps'} in {searchCategoryCount}{' '}
@@ -191,116 +245,135 @@ export function MobileHeader({
                     <button
                         type="button"
                         onClick={handleCloseSearch}
-                        className="font-medium text-[var(--text-secondary)] active:text-[var(--text-primary)]"
+                        className="font-semibold text-[var(--text-secondary)] active:text-[var(--text-primary)] pressable"
                     >
                         Reset
                     </button>
                 </div>
             ) : (
-                <nav
-                    ref={navRef}
-                    aria-label="Application categories"
-                    className="flex items-center gap-1.5 px-3.5 pt-1 pb-2.5 overflow-x-auto no-scrollbar"
-                >
-                    <button
-                        ref={setPillRef('all')}
-                        type="button"
-                        onClick={() => onSelectFilter('all')}
-                        aria-pressed={activeFilter === 'all'}
-                        className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[12.5px] font-semibold shrink-0 border transition-[transform,background-color,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.93] ${
-                            activeFilter === 'all'
-                                ? 'bg-[var(--text-primary)] text-[var(--bg-primary)] border-transparent shadow-xs'
-                                : 'bg-[var(--bg-secondary)]/75 text-[var(--text-secondary)] border-[var(--border-primary)]/80'
+                <div className="relative bg-[var(--bg-well)]/80 border-t border-[var(--border-primary)]">
+                    <div
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute left-0 top-0 bottom-0 w-7 z-10 bg-gradient-to-r from-[var(--bg-well)] to-transparent transition-opacity duration-200 ${
+                            scrollFades.left ? 'opacity-100' : 'opacity-0'
                         }`}
+                    />
+                    <div
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute right-0 top-0 bottom-0 w-9 z-10 bg-gradient-to-l from-[var(--bg-well)] to-transparent transition-opacity duration-200 ${
+                            scrollFades.right ? 'opacity-100' : 'opacity-0'
+                        }`}
+                    />
+
+                    <nav
+                        ref={navRef}
+                        onScroll={syncScrollFades}
+                        aria-label="Application categories"
+                        className="relative flex items-center gap-1 px-3 overflow-x-auto no-scrollbar"
                     >
-                        All
-                    </button>
-
-                    {selectedCount > 0 && (
-                        <button
-                            ref={setPillRef('selected')}
-                            type="button"
-                            onClick={() => onSelectFilter('selected')}
-                            aria-pressed={activeFilter === 'selected'}
-                            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[12.5px] font-semibold shrink-0 border transition-[transform,background-color,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.93] animate-mobile-pill"
-                            style={
-                                activeFilter === 'selected'
-                                    ? {
-                                        backgroundColor: distroColor,
-                                        borderColor: distroColor,
-                                        color: distroOnColor,
-                                    }
-                                    : {
-                                        backgroundColor: `color-mix(in srgb, ${distroColor}, transparent 86%)`,
-                                        borderColor: `color-mix(in srgb, ${distroColor}, transparent 60%)`,
-                                        color: 'var(--text-primary)',
-                                    }
-                            }
-                        >
-                            <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={2.75} />
-                            <span>Selected</span>
+                        {indicator.ready && (
                             <span
-                                key={selectedCount}
-                                className="font-mono text-[11px] font-bold px-1.5 py-px rounded-full animate-mobile-count"
+                                aria-hidden="true"
+                                className="pointer-events-none absolute bottom-0 left-0 h-[2.5px] rounded-t-full z-10"
                                 style={{
-                                    backgroundColor:
-                                        activeFilter === 'selected'
-                                            ? 'rgba(255,255,255,0.22)'
-                                            : `color-mix(in srgb, ${distroColor}, transparent 76%)`,
+                                    width: `${indicator.width}px`,
+                                    transform: `translateX(${indicator.left}px)`,
+                                    backgroundColor: activeAccentColor,
+                                    transition: 'transform 260ms var(--ease-out), width 260ms var(--ease-out), background-color 220ms ease',
                                 }}
-                            >
-                                {selectedCount}
-                            </span>
+                            />
+                        )}
+
+                        <button
+                            ref={setTabRef('all')}
+                            type="button"
+                            onClick={() => onSelectFilter('all')}
+                            aria-pressed={activeFilter === 'all'}
+                            className={`relative inline-flex items-center gap-1.5 h-[44px] px-2.5 text-[13.5px] shrink-0 pressable ${
+                                activeFilter === 'all'
+                                    ? 'font-bold text-[var(--text-primary)]'
+                                    : 'font-medium text-[var(--text-secondary)]/80 active:text-[var(--text-primary)]'
+                            }`}
+                        >
+                            <Layers
+                                className="w-[14px] h-[14px] shrink-0 transition-colors duration-200"
+                                style={{ color: activeFilter === 'all' ? distroTextColor : 'var(--text-muted)' }}
+                                strokeWidth={2.1}
+                            />
+                            <span>All</span>
                         </button>
-                    )}
 
-                    {categories.map((cat) => {
-                        const meta = MOBILE_CATEGORY_META[cat];
-                        const Icon = meta.icon;
-                        const active = activeFilter === cat;
-                        const count = selectedCountByCategory[cat] || 0;
-
-                        return (
+                        {selectedCount > 0 && (
                             <button
-                                key={cat}
-                                ref={setPillRef(cat)}
+                                ref={setTabRef('selected')}
                                 type="button"
-                                onClick={() => onSelectFilter(cat)}
-                                aria-pressed={active}
-                                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[12.5px] font-medium shrink-0 border transition-[transform,background-color,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.93]"
-                                style={
-                                    active
-                                        ? {
-                                            backgroundColor: `color-mix(in srgb, ${meta.color}, transparent 82%)`,
-                                            borderColor: `color-mix(in srgb, ${meta.color}, transparent 35%)`,
-                                            color: 'var(--text-primary)',
-                                            fontWeight: 600,
-                                        }
-                                        : {
-                                            backgroundColor: 'color-mix(in srgb, var(--bg-secondary), transparent 20%)',
-                                            borderColor: 'color-mix(in srgb, var(--border-primary), transparent 20%)',
-                                            color: 'var(--text-secondary)',
-                                        }
-                                }
+                                onClick={() => onSelectFilter('selected')}
+                                aria-pressed={activeFilter === 'selected'}
+                                className={`relative inline-flex items-center gap-1.5 h-[44px] px-2.5 text-[13.5px] shrink-0 pressable ${
+                                    activeFilter === 'selected'
+                                        ? 'font-bold text-[var(--text-primary)]'
+                                        : 'font-medium text-[var(--text-secondary)]/80 active:text-[var(--text-primary)]'
+                                }`}
                             >
-                                <Icon className="w-3.5 h-3.5 shrink-0" style={{ color: meta.color }} />
-                                <span>{meta.shortLabel}</span>
-                                {count > 0 && (
-                                    <span
-                                        key={count}
-                                        className="font-mono text-[10.5px] font-bold px-1.5 py-px rounded-full animate-mobile-count"
-                                        style={{
-                                            backgroundColor: `color-mix(in srgb, ${meta.color}, transparent 80%)`,
-                                            color: meta.color,
-                                        }}
-                                    >
-                                        {count}
-                                    </span>
-                                )}
+                                <CheckCircle2
+                                    className="w-[14px] h-[14px] shrink-0 transition-colors duration-200"
+                                    style={{ color: distroTextColor }}
+                                    strokeWidth={2.1}
+                                />
+                                <span>Selected</span>
+                                <span
+                                    key={selectedCount}
+                                    className="font-mono text-[12px] font-bold badge-pop inline-block"
+                                    style={{ color: distroTextColor }}
+                                >
+                                    {selectedCount}
+                                </span>
                             </button>
-                        );
-                    })}
-                </nav>
+                        )}
+
+                        {categories.map((cat) => {
+                            const meta = MOBILE_CATEGORY_META[cat];
+                            const Icon = meta.icon;
+                            const active = activeFilter === cat;
+                            const count = selectedCountByCategory[cat] || 0;
+
+                            return (
+                                <button
+                                    key={cat}
+                                    ref={setTabRef(cat)}
+                                    type="button"
+                                    onClick={() => onSelectFilter(cat)}
+                                    aria-pressed={active}
+                                    className={`relative inline-flex items-center gap-1.5 h-[44px] px-2.5 text-[13.5px] shrink-0 pressable ${
+                                        active
+                                            ? 'font-bold text-[var(--text-primary)]'
+                                            : 'font-medium text-[var(--text-secondary)]/80 active:text-[var(--text-primary)]'
+                                    }`}
+                                >
+                                    <Icon
+                                        className="w-[14px] h-[14px] shrink-0 transition-all duration-200"
+                                        style={{
+                                            color: meta.color,
+                                            opacity: active ? 1 : 0.72,
+                                            transform: active ? 'scale(1.06)' : 'scale(1)',
+                                        }}
+                                        strokeWidth={active ? 2.25 : 2}
+                                    />
+                                    <span>{meta.shortLabel}</span>
+                                    {count > 0 && (
+                                        <span
+                                            key={count}
+                                            className="font-mono text-[12px] font-bold badge-pop inline-block"
+                                            style={{ color: meta.color }}
+                                        >
+                                            {count}
+                                        </span>
+                                    )}
+                                </button>
+                            );
+                        })}
+                    </nav>
+                </div>
             )}
         </header>
     );

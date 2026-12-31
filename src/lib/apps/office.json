@@ -272,5 +272,27 @@
       "type": "url",
       "url": "https://raw.githubusercontent.com/super-productivity/super-productivity/master/src/assets/icons/icon-128x128.png"
     }
+  },
+  {
+    "id": "typst",
+    "name": "Typst",
+    "description": "Fast markup-based typesetting system designed as a modern LaTeX alternative",
+    "category": "Office",
+    "targets": {
+      "arch": "typst",
+      "opensuse": "typst",
+      "void": "typst",
+      "chimera": "typst",
+      "nix": "typst",
+      "snap": "typst",
+      "homebrew": "typst"
+    },
+    "unavailableReason": "Download prebuilt binaries from [github.com/typst/typst](https://github.com/typst/typst/releases).",
+    "icon": {
+      "type": "iconify",
+      "set": "simple-icons",
+      "name": "typst",
+      "color": "#239DAD"
+    }
   }
 ]

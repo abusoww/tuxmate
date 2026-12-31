@@ -1,11 +1,13 @@
 'use client';
 
-import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
-import { Check, Copy, X, Download, Terminal, FileCode2, Share2, FileDown, Upload } from 'lucide-react';
-import { distros, type DistroId } from '@/lib/data';
+import { useState, useMemo, useCallback, useRef, useEffect, useLayoutEffect } from 'react';
+import { Check, Copy, X, Download, Share2, FileDown, Upload } from 'lucide-react';
+import { apps, distros, getIconUrl, type DistroId } from '@/lib/data';
 import { generateInstallScript } from '@/lib/generateInstallScript';
+import type { NixOutputMode } from '@/lib/scripts';
 import { copyToClipboard } from '@/lib/clipboard';
 import { DistroRepoOptions } from './DistroRepoOptions';
+import { AppIcon } from '@/components/app/AppIcon';
 import { modalDialogRef, markDialogClosing, useBodyScrollLock, MODAL_DIALOG_CLASS } from '@/lib/dialog';
 
 interface CommandDrawerProps {
@@ -21,6 +23,8 @@ interface CommandDrawerProps {
     onShareLink: () => void;
     onExportProfile: () => void;
     onImportProfile: () => void;
+    onToggleApp?: (appId: string) => void;
+    getPackageName?: (appId: string) => string | null;
     distroColor: string;
     distroId: DistroId;
     hasAurPackages: boolean;
@@ -35,6 +39,8 @@ interface CommandDrawerProps {
     setHasRpmFusionInstalled: (value: boolean) => void;
     hasUnfreePackages: boolean;
     unfreeAppNames: string[];
+    nixMode?: NixOutputMode;
+    setNixMode?: (mode: NixOutputMode) => void;
     useFlatpakFallback: boolean;
     hasFlatpakFallbackPackages: boolean;
     flatpakFallbackAppNames: string[];
@@ -53,6 +59,8 @@ function CommandDrawerContent({
     onShareLink,
     onExportProfile,
     onImportProfile,
+    onToggleApp,
+    getPackageName,
     distroColor,
     distroId,
     hasAurPackages,
@@ -67,16 +75,42 @@ function CommandDrawerContent({
     setHasRpmFusionInstalled,
     hasUnfreePackages,
     unfreeAppNames,
+    nixMode = 'nixos',
+    setNixMode,
     useFlatpakFallback,
     hasFlatpakFallbackPackages,
     flatpakFallbackAppNames,
     onNotify,
 }: Omit<CommandDrawerProps, 'isOpen'>) {
     const isNix = distroId === 'nix';
-    const distroOnColor = distros.find(d => d.id === distroId)?.onColor || '#ffffff';
-    const [activeTab, setActiveTab] = useState<'command' | 'script'>('command');
+    const isNixConfig = isNix && nixMode !== 'shell';
+    const currentDistro = distros.find(d => d.id === distroId);
+    const distroOnColor = currentDistro?.onColor || '#ffffff';
+    const [activeTab, setActiveTab] = useState<'command' | 'script' | 'apps'>('command');
     const [scriptCopied, setScriptCopied] = useState(false);
     const [isClosing, setIsClosing] = useState(false);
+    const tabRefs = useRef<Record<'command' | 'script' | 'apps', HTMLButtonElement | null>>({
+        command: null,
+        script: null,
+        apps: null,
+    });
+    const [tabIndicator, setTabIndicator] = useState<{ left: number; width: number; ready: boolean }>({
+        left: 0,
+        width: 0,
+        ready: false,
+    });
+
+    useLayoutEffect(() => {
+        const el = tabRefs.current[activeTab];
+        if (!el) return;
+        const nextLeft = el.offsetLeft;
+        const nextWidth = el.offsetWidth;
+        setTabIndicator(prev =>
+            prev.left === nextLeft && prev.width === nextWidth && prev.ready
+                ? prev
+                : { left: nextLeft, width: nextWidth, ready: true }
+        );
+    }, [activeTab, selectedCount, nixMode]);
     const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const scriptCopyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const dialogElRef = useRef<HTMLDialogElement | null>(null);
@@ -128,15 +162,18 @@ function CommandDrawerContent({
             hasAurHelperInstalled: hasYayInstalled,
             hasRpmFusionInstalled,
             useFlatpakFallback,
+            nixMode,
         });
-    }, [selectedCount, distroId, selectedApps, selectedHelper, hasYayInstalled, hasRpmFusionInstalled, useFlatpakFallback]);
+    }, [selectedCount, distroId, selectedApps, selectedHelper, hasYayInstalled, hasRpmFusionInstalled, useFlatpakFallback, nixMode]);
+
+    const selectedAppList = useMemo(
+        () => apps.filter(app => selectedApps.has(app.id)),
+        [selectedApps]
+    );
 
     const handleCopyActive = async () => {
         if (selectedCount === 0) return;
-        if (activeTab === 'command') {
-            if (!command) return;
-            onCopyCommand();
-        } else {
+        if (activeTab === 'script') {
             if (!fullScript) return;
             const ok = await copyToClipboard(fullScript);
             if (!ok) {
@@ -146,10 +183,14 @@ function CommandDrawerContent({
             setScriptCopied(true);
             if (scriptCopyTimerRef.current) clearTimeout(scriptCopyTimerRef.current);
             scriptCopyTimerRef.current = setTimeout(() => setScriptCopied(false), 2500);
+            return;
         }
+        if (!command) return;
+        onCopyCommand();
     };
 
-    const isCurrentCopied = activeTab === 'command' ? copied : scriptCopied;
+    const isCurrentCopied = activeTab === 'script' ? scriptCopied : copied;
+    const nixFileLabel = nixMode === 'home-manager' ? 'home.nix' : 'configuration.nix';
 
     return (
         <dialog
@@ -169,34 +210,28 @@ function CommandDrawerContent({
         >
             <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center md:p-4">
                 <div
-                    className={`fixed inset-0 bg-black/45 backdrop-blur-xs ${isClosing ? 'animate-fade-out' : 'animate-fade-in'}`}
+                    className={`fixed inset-0 bg-black/50 backdrop-blur-[2px] ${isClosing ? 'animate-fade-out' : 'animate-fade-in'}`}
                     onClick={requestClose}
                     aria-hidden="true"
                 />
 
                 <div
-                    className={`relative z-10 w-full md:max-w-3xl max-h-[86vh] flex flex-col bg-[var(--bg-primary)] border border-[var(--border-primary)] rounded-t-2xl md:rounded-2xl shadow-2xl overflow-hidden ${
+                    className={`relative z-10 w-full md:max-w-3xl max-h-[86vh] flex flex-col bg-[var(--bg-primary)] border border-[var(--border-secondary)] rounded-t-2xl md:rounded-[12px] shadow-2xl overflow-hidden ${
                         isClosing ? 'animate-modal-exit' : 'animate-modal-enter'
                     }`}
                 >
                     <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-[var(--border-primary)]">
-                        <div className="flex items-center gap-3 min-w-0">
-                            <span className="w-1 h-5 rounded-full shrink-0" style={{ backgroundColor: distroColor }} />
-                            <div className="min-w-0">
-                                <h3 id="drawer-title" className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)] truncate">
-                                    {isNix ? 'Configuration Preview' : 'Terminal Preview'}
-                                </h3>
-                                <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                                    {selectedCount} app{selectedCount !== 1 ? 's' : ''} selected
-                                </p>
-                            </div>
+                        <div className="min-w-0">
+                            <h3 id="drawer-title" className="text-[16px] font-bold tracking-[-0.015em] text-[var(--text-primary)] truncate">
+                                {currentDistro?.name || distroId} &middot; {selectedCount} app{selectedCount !== 1 ? 's' : ''}
+                            </h3>
                         </div>
 
-                        <div className="flex items-center gap-1.5 shrink-0">
+                        <div className="flex items-center gap-1 shrink-0">
                             <button
                                 type="button"
                                 onClick={onImportProfile}
-                                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-[var(--border-primary)] bg-[var(--bg-secondary)] hover:bg-[var(--bg-hover)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all active:scale-[0.97]"
+                                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] pressable cursor-pointer"
                                 title="Import JSON profile"
                             >
                                 <Upload className="w-3.5 h-3.5" />
@@ -205,7 +240,7 @@ function CommandDrawerContent({
                             <button
                                 type="button"
                                 onClick={onExportProfile}
-                                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-[var(--border-primary)] bg-[var(--bg-secondary)] hover:bg-[var(--bg-hover)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all active:scale-[0.97]"
+                                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] pressable cursor-pointer"
                                 title="Export JSON profile"
                             >
                                 <FileDown className="w-3.5 h-3.5" />
@@ -214,119 +249,168 @@ function CommandDrawerContent({
                             <button
                                 type="button"
                                 onClick={onShareLink}
-                                className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border text-xs font-medium transition-all active:scale-[0.97] ${
+                                className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] text-xs font-medium pressable cursor-pointer ${
                                     linkCopied
-                                        ? 'border-emerald-500/40 bg-emerald-500/15 text-[var(--success-text)]'
-                                        : 'border-[var(--border-primary)] bg-[var(--bg-secondary)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                                        ? 'text-[var(--success-text)]'
+                                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
                                 }`}
                                 title="Share setup link"
                             >
                                 {linkCopied ? <Check className="w-3.5 h-3.5 check-draw" /> : <Share2 className="w-3.5 h-3.5" />}
-                                <span className="hidden sm:inline">{linkCopied ? 'Link Copied' : 'Share'}</span>
+                                <span className="hidden sm:inline">{linkCopied ? 'Copied' : 'Share'}</span>
                             </button>
                             <button
                                 type="button"
                                 onClick={requestClose}
-                                className="p-1.5 rounded-lg hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors ml-1"
+                                className="p-1.5 rounded-[7px] hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] pressable ml-1 cursor-pointer"
                                 aria-label="Close preview"
                             >
-                                <X className="w-5 h-5" />
+                                <X className="w-[18px] h-[18px]" />
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-3 px-5 border-b border-[var(--border-primary)]">
+                        <div role="tablist" aria-label="Output format" className="relative flex items-center gap-5">
+                            {tabIndicator.ready && (
+                                <span
+                                    aria-hidden="true"
+                                    className="pointer-events-none absolute bottom-0 left-0 h-[2px] rounded-t"
+                                    style={{
+                                        width: `${tabIndicator.width}px`,
+                                        transform: `translateX(${tabIndicator.left}px)`,
+                                        backgroundColor: distroColor,
+                                        transition: 'transform 220ms var(--ease-out), width 220ms var(--ease-out)',
+                                    }}
+                                />
+                            )}
+                            {([
+                                { id: 'command' as const, label: isNixConfig ? 'Snippet' : 'One-liner' },
+                                { id: 'script' as const, label: isNixConfig ? nixFileLabel : 'Full script (.sh)' },
+                                { id: 'apps' as const, label: `Apps (${selectedCount})` },
+                            ]).map(({ id, label }) => {
+                                const active = activeTab === id;
+                                return (
+                                    <button
+                                        key={id}
+                                        ref={(el) => { tabRefs.current[id] = el; }}
+                                        type="button"
+                                        role="tab"
+                                        aria-selected={active}
+                                        onClick={() => setActiveTab(id)}
+                                        className={`relative h-10 text-[13px] font-semibold pressable cursor-pointer ${
+                                            active
+                                                ? 'text-[var(--text-primary)]'
+                                                : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
+                                        }`}
+                                    >
+                                        <span>{label}</span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+
+                        <div className="flex items-center gap-2 py-2">
+                            <button
+                                type="button"
+                                onClick={onDownload}
+                                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[7px] border border-[var(--border-primary)] bg-[var(--bg-secondary)] hover:bg-[var(--bg-tertiary)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] pressable cursor-pointer"
+                            >
+                                <Download className="w-3.5 h-3.5" />
+                                <span>{isNixConfig ? nixFileLabel : 'Download .sh'}</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleCopyActive}
+                                className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-[7px] text-xs font-bold hover:brightness-108 pressable cursor-pointer"
+                                style={{ backgroundColor: distroColor, color: distroOnColor }}
+                            >
+                                {isCurrentCopied ? <Check className="w-3.5 h-3.5 check-draw" /> : <Copy className="w-3.5 h-3.5" />}
+                                <span>{isCurrentCopied ? 'Copied!' : 'Copy'}</span>
                             </button>
                         </div>
                     </div>
 
                     <div className="flex-1 overflow-y-auto p-5 space-y-4 scrollbar-thin">
-                        <DistroRepoOptions
-                            distroId={distroId}
-                            hasAurPackages={hasAurPackages}
-                            aurAppNames={aurAppNames}
-                            selectedHelper={selectedHelper}
-                            setSelectedHelper={setSelectedHelper}
-                            hasYayInstalled={hasYayInstalled}
-                            setHasYayInstalled={setHasYayInstalled}
-                            hasRpmFusionPackages={hasRpmFusionPackages}
-                            rpmFusionAppNames={rpmFusionAppNames}
-                            hasRpmFusionInstalled={hasRpmFusionInstalled}
-                            setHasRpmFusionInstalled={setHasRpmFusionInstalled}
-                            hasUnfreePackages={hasUnfreePackages}
-                            unfreeAppNames={unfreeAppNames}
-                            hasFlatpakFallbackPackages={hasFlatpakFallbackPackages}
-                            flatpakFallbackAppNames={flatpakFallbackAppNames}
-                        />
+                        {activeTab !== 'apps' && (
+                            <DistroRepoOptions
+                                distroId={distroId}
+                                hasAurPackages={hasAurPackages}
+                                aurAppNames={aurAppNames}
+                                selectedHelper={selectedHelper}
+                                setSelectedHelper={setSelectedHelper}
+                                hasYayInstalled={hasYayInstalled}
+                                setHasYayInstalled={setHasYayInstalled}
+                                hasRpmFusionPackages={hasRpmFusionPackages}
+                                rpmFusionAppNames={rpmFusionAppNames}
+                                hasRpmFusionInstalled={hasRpmFusionInstalled}
+                                setHasRpmFusionInstalled={setHasRpmFusionInstalled}
+                                hasUnfreePackages={hasUnfreePackages}
+                                unfreeAppNames={unfreeAppNames}
+                                nixMode={nixMode}
+                                setNixMode={setNixMode}
+                                hasFlatpakFallbackPackages={hasFlatpakFallbackPackages}
+                                flatpakFallbackAppNames={flatpakFallbackAppNames}
+                            />
+                        )}
 
-                        <div className="rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] overflow-hidden">
-                            <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-[var(--border-primary)] bg-[var(--bg-tertiary)]/45">
-                                <div role="tablist" aria-label="Output format" className="flex items-center gap-1.5">
-                                    <button
-                                        type="button"
-                                        role="tab"
-                                        aria-selected={activeTab === 'command'}
-                                        onClick={() => setActiveTab('command')}
-                                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-150 ${
-                                            activeTab === 'command'
-                                                ? 'bg-[var(--bg-primary)] text-[var(--text-primary)] shadow-xs border border-[var(--border-secondary)]'
-                                                : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                                        }`}
-                                    >
-                                        <Terminal className="w-3.5 h-3.5" />
-                                        <span>{isNix ? 'Snippet' : 'One-Liner'}</span>
-                                    </button>
-                                    <button
-                                        type="button"
-                                        role="tab"
-                                        aria-selected={activeTab === 'script'}
-                                        onClick={() => setActiveTab('script')}
-                                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-150 ${
-                                            activeTab === 'script'
-                                                ? 'bg-[var(--bg-primary)] text-[var(--text-primary)] shadow-xs border border-[var(--border-secondary)]'
-                                                : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                                        }`}
-                                    >
-                                        <FileCode2 className="w-3.5 h-3.5" />
-                                        <span>{isNix ? 'configuration.nix' : 'Full Script (.sh)'}</span>
-                                    </button>
-                                </div>
-
-                                <div className="flex items-center gap-2">
-                                    <button
-                                        type="button"
-                                        onClick={onDownload}
-                                        className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-[var(--border-primary)] bg-[var(--bg-primary)] hover:bg-[var(--bg-hover)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all active:scale-[0.97]"
-                                    >
-                                        <Download className="w-3.5 h-3.5" />
-                                        <span>{isNix ? 'configuration.nix' : 'Script'}</span>
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={handleCopyActive}
-                                        className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg text-xs font-semibold transition-all shadow-xs hover:brightness-110 active:scale-[0.97]"
-                                        style={{ backgroundColor: distroColor, color: distroOnColor }}
-                                    >
-                                        {isCurrentCopied ? <Check className="w-3.5 h-3.5 check-draw" /> : <Copy className="w-3.5 h-3.5" />}
-                                        <span>{isCurrentCopied ? 'Copied!' : 'Copy'}</span>
-                                    </button>
+                        {activeTab === 'command' && (
+                            <div key="drawer-cmd" className="rounded-[9px] border border-[var(--border-primary)] bg-[var(--bg-well)] p-4 sm:p-5 font-mono text-[13.5px] leading-[1.65] overflow-x-auto animate-mobile-tab">
+                                <div className="flex items-start gap-2.5">
+                                    {!isNixConfig && (
+                                        <span className="select-none shrink-0 font-bold" style={{ color: `var(--distro-${distroId})` }}>
+                                            $
+                                        </span>
+                                    )}
+                                    <code className="text-[var(--text-primary)] whitespace-pre-wrap break-words select-text [overflow-wrap:anywhere]">
+                                        {command}
+                                    </code>
                                 </div>
                             </div>
+                        )}
 
-                            {activeTab === 'command' ? (
-                                <div className="p-4 sm:p-5 font-mono text-sm leading-relaxed overflow-x-auto">
-                                    <div className="flex items-start gap-3">
-                                        {!isNix && (
-                                            <span className="select-none shrink-0 font-bold" style={{ color: distroColor }}>
-                                                $
-                                            </span>
-                                        )}
-                                        <code className="text-[var(--text-primary)] whitespace-pre-wrap break-words select-text">
-                                            {command}
-                                        </code>
-                                    </div>
-                                </div>
-                            ) : (
-                                <pre className="p-4 sm:p-5 font-mono text-xs leading-[1.65] text-[var(--text-primary)] overflow-x-auto max-h-[48vh] scrollbar-thin select-text">
-                                    <code>{fullScript}</code>
-                                </pre>
-                            )}
-                        </div>
+                        {activeTab === 'script' && (
+                            <pre key="drawer-script" className="rounded-[9px] border border-[var(--border-primary)] bg-[var(--bg-well)] p-4 sm:p-5 font-mono text-xs leading-[1.65] text-[var(--text-primary)] overflow-x-auto max-h-[50vh] scrollbar-thin select-text animate-mobile-tab">
+                                <code>{fullScript}</code>
+                            </pre>
+                        )}
+
+                        {activeTab === 'apps' && (
+                            <div key="drawer-apps" className="divide-y divide-[var(--border-primary)] animate-mobile-tab">
+                                {selectedAppList.map((app) => {
+                                    const pkg = getPackageName ? getPackageName(app.id) : (app.targets[distroId] ?? null);
+                                    return (
+                                        <div key={app.id} className="py-2.5 flex items-center gap-3">
+                                            <AppIcon url={getIconUrl(app.icon, app.id)} name={app.name} />
+                                            <div className="flex-1 min-w-0">
+                                                <p className="text-[14px] font-semibold text-[var(--text-primary)] truncate">
+                                                    {app.name}
+                                                </p>
+                                                {pkg && (
+                                                    <p className="font-mono text-[11.5px] text-[var(--text-muted)] truncate">
+                                                        {pkg}
+                                                    </p>
+                                                )}
+                                            </div>
+                                            {onToggleApp && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        const removingLast = selectedCount <= 1;
+                                                        onToggleApp(app.id);
+                                                        if (removingLast) onClose();
+                                                    }}
+                                                    aria-label={`Remove ${app.name}`}
+                                                    className="p-1.5 rounded-[6px] text-[var(--text-muted)] hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer"
+                                                >
+                                                    <X className="w-4 h-4" />
+                                                </button>
+                                            )}
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        )}
                     </div>
                 </div>
             </div>

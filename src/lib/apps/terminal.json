@@ -170,8 +170,7 @@
       "opensuse": "foot",
       "void": "foot",
       "chimera": "foot",
-      "nix": "foot",
-      "homebrew": "foot"
+      "nix": "foot"
     },
     "unavailableReason": "Foot is a Wayland-only terminal and not available via Flatpak or Snap.",
     "icon": {

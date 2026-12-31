@@ -1,6 +1,6 @@
 'use client';
 
-import { X, Sparkles } from 'lucide-react';
+import { X } from 'lucide-react';
 import { distros, getIconUrl, supportsFlatpakFallback, type AppData, type DistroId } from '@/lib/data';
 import { buildUnavailableTooltip } from '@/lib/tooltips';
 import { AppIcon } from '@/components/app/AppIcon';
@@ -28,7 +28,7 @@ function renderInlineMarkdown(text: string) {
             return (
                 <code
                     key={i}
-                    className="px-1.5 py-0.5 rounded bg-[var(--bg-tertiary)] font-mono text-[var(--text-primary)] text-[11.5px]"
+                    className="font-mono text-[var(--text-primary)] text-[12px]"
                 >
                     {part.slice(1, -1)}
                 </code>
@@ -68,6 +68,16 @@ function MobileUnavailableSheetContent({
     const requestClose = useMobileSheetClose();
     const currentDistro = distros.find(d => d.id === selectedDistro);
     const distroName = currentDistro?.name ?? selectedDistro;
+    const unavailableSubtitle =
+        selectedDistro === 'flatpak'
+            ? 'Not on Flathub'
+            : selectedDistro === 'snap'
+                ? 'Not on Snap Store'
+                : selectedDistro === 'homebrew'
+                    ? 'Not in Homebrew'
+                    : selectedDistro === 'nix'
+                        ? 'Not in Nixpkgs'
+                        : `Not in ${distroName} repos`;
     const canUnlockViaFlatpak = Boolean(
         supportsFlatpakFallback(selectedDistro) &&
         !useFlatpakFallback &&
@@ -77,7 +87,6 @@ function MobileUnavailableSheetContent({
     const detailLines = buildUnavailableTooltip(app, selectedDistro, { useFlatpakFallback, isAvailable: false })
         .split('\n')
         .filter(Boolean)
-        // Skip the redundant headline line and desktop-sidebar Flatpak tip when we show our dedicated CTA.
         .slice(1)
         .filter(line => !(canUnlockViaFlatpak && line.startsWith('Tip: Enable **Flatpak fallback**')));
 
@@ -85,21 +94,19 @@ function MobileUnavailableSheetContent({
         <>
             <div
                 data-sheet-handle
-                className="px-5 pt-1.5 pb-3.5 flex items-start justify-between gap-3 border-b border-[var(--border-primary)]/70 touch-none"
+                className="px-5 pt-1 pb-3 flex items-center justify-between gap-3 border-b border-[var(--border-primary)] touch-none"
             >
                 <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-11 h-11 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-primary)] flex items-center justify-center shrink-0">
-                        <AppIcon url={getIconUrl(app.icon, app.id)} name={app.name} />
-                    </div>
+                    <AppIcon url={getIconUrl(app.icon, app.id)} name={app.name} />
                     <div className="min-w-0">
                         <h2
                             id="mobile-unavailable-title"
-                            className="font-heading text-base font-bold text-[var(--text-primary)] leading-tight truncate"
+                            className="text-[16px] font-bold tracking-tight text-[var(--text-primary)] leading-tight truncate"
                         >
                             {app.name}
                         </h2>
-                        <span className="inline-block mt-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-[var(--bg-secondary)] border border-[var(--border-primary)] text-[var(--text-muted)]">
-                            Not in {distroName} repos
+                        <span className="block text-[12px] text-[var(--text-muted)] mt-0.5">
+                            {unavailableSubtitle}
                         </span>
                     </div>
                 </div>
@@ -108,7 +115,7 @@ function MobileUnavailableSheetContent({
                     type="button"
                     onClick={requestClose}
                     aria-label="Close app details"
-                    className="inline-flex items-center justify-center w-9 h-9 rounded-xl text-[var(--text-muted)] active:bg-[var(--bg-hover)] active:text-[var(--text-primary)] transition-colors shrink-0"
+                    className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-[var(--text-muted)] active:text-[var(--text-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-secondary)] transition-colors shrink-0"
                 >
                     <X className="w-5 h-5" />
                 </button>
@@ -119,14 +126,14 @@ function MobileUnavailableSheetContent({
                     {app.description}
                 </p>
 
-                <div className="p-3.5 rounded-2xl bg-[var(--bg-secondary)]/70 border border-[var(--border-primary)] space-y-2">
+                <div className="pt-3.5 border-t border-[var(--border-primary)] space-y-2.5">
                     {detailLines.map((line, idx) => (
                         <p
                             key={idx}
-                            className={`text-[13px] leading-relaxed break-words ${
+                            className={`leading-relaxed break-words ${
                                 idx === 0
-                                    ? 'text-[var(--text-primary)]'
-                                    : 'text-[var(--text-muted)] pt-2 border-t border-[var(--border-primary)]/60 text-xs'
+                                    ? 'text-[13px] text-[var(--text-primary)]'
+                                    : 'text-[12px] text-[var(--text-muted)]'
                             }`}
                         >
                             {renderInlineMarkdown(line)}
@@ -135,25 +142,22 @@ function MobileUnavailableSheetContent({
                 </div>
 
                 {canUnlockViaFlatpak && (
-                    <div className="space-y-2">
+                    <div className="pt-1 space-y-2">
                         <button
                             type="button"
                             onClick={() => {
                                 requestClose();
                                 onEnableFlatpakAndSelect(app);
                             }}
-                            className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-[#3678BF] text-white text-sm font-semibold flex items-center justify-center gap-2.5 shadow-sm active:scale-[0.98] transition-transform"
+                            className="w-full min-h-[46px] px-4 py-2.5 rounded-[10px] bg-[#3678BF] text-white text-[13.5px] font-semibold flex items-center justify-center gap-2 pressable"
                         >
-                            <span className="w-6 h-6 rounded-md bg-white/95 flex items-center justify-center shrink-0 shadow-xs">
+                            <span className="brightness-0 invert inline-flex shrink-0">
                                 <DistroIcon url="/icons/distros/flatpak.svg" name="Flatpak" size={16} />
                             </span>
                             <span>Enable Flatpak Fallback & Select</span>
                         </button>
-                        <p className="text-center text-[11.5px] text-[var(--text-muted)] flex items-center justify-center gap-1.5">
-                            <Sparkles className="w-3 h-3 text-[var(--flatpak-text)] shrink-0" />
-                            <span className="truncate">
-                                Installs <code className="font-mono text-[var(--text-secondary)]">{app.targets.flatpak}</code> via Flathub
-                            </span>
+                        <p className="text-center font-mono text-[11.5px] text-[var(--text-muted)] truncate">
+                            {app.targets.flatpak}
                         </p>
                     </div>
                 )}

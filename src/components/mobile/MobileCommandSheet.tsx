@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, useMemo, useRef, useEffect } from 'react';
-import { Check, Copy, Download, FileCode2, ListChecks, Share2, Terminal, Trash2, X } from 'lucide-react';
+import { useState, useMemo, useRef, useEffect, useLayoutEffect } from 'react';
+import { Check, Copy, Download, Share2, Trash2, X } from 'lucide-react';
 import { apps, distros, getIconUrl, type DistroId } from '@/lib/data';
 import { generateInstallScript } from '@/lib/generateInstallScript';
+import type { NixOutputMode } from '@/lib/scripts';
 import { copyToClipboard } from '@/lib/clipboard';
 import { DistroRepoOptions } from '@/components/command/DistroRepoOptions';
 import { AppIcon } from '@/components/app/AppIcon';
@@ -38,6 +39,8 @@ interface MobileCommandSheetProps {
     setHasRpmFusionInstalled: (value: boolean) => void;
     hasUnfreePackages: boolean;
     unfreeAppNames: string[];
+    nixMode?: NixOutputMode;
+    setNixMode?: (mode: NixOutputMode) => void;
     useFlatpakFallback: boolean;
     hasFlatpakFallbackPackages: boolean;
     flatpakFallbackAppNames: string[];
@@ -70,6 +73,8 @@ function MobileCommandSheetContent({
     setHasRpmFusionInstalled,
     hasUnfreePackages,
     unfreeAppNames,
+    nixMode = 'nixos',
+    setNixMode,
     useFlatpakFallback,
     hasFlatpakFallbackPackages,
     flatpakFallbackAppNames,
@@ -77,6 +82,9 @@ function MobileCommandSheetContent({
 }: Omit<MobileCommandSheetProps, 'isOpen'>) {
     const requestClose = useMobileSheetClose();
     const isNix = distroId === 'nix';
+    const isNixShell = isNix && nixMode === 'shell';
+    const isNixConfig = isNix && !isNixShell;
+    const nixFileName = nixMode === 'home-manager' ? 'home.nix' : 'configuration.nix';
     const currentDistro = distros.find(d => d.id === distroId);
     const distroColor = currentDistro?.color || 'var(--accent)';
     const distroOnColor = currentDistro?.onColor || '#ffffff';
@@ -84,6 +92,28 @@ function MobileCommandSheetContent({
     const [activeTab, setActiveTab] = useState<MobileCommandTab>('command');
     const [scriptCopied, setScriptCopied] = useState(false);
     const scriptCopyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const tabRefs = useRef<Record<MobileCommandTab, HTMLButtonElement | null>>({
+        command: null,
+        script: null,
+        apps: null,
+    });
+    const [tabIndicator, setTabIndicator] = useState<{ left: number; width: number; ready: boolean }>({
+        left: 0,
+        width: 0,
+        ready: false,
+    });
+
+    useLayoutEffect(() => {
+        const el = tabRefs.current[activeTab];
+        if (!el) return;
+        const nextLeft = el.offsetLeft;
+        const nextWidth = el.offsetWidth;
+        setTabIndicator(prev =>
+            prev.left === nextLeft && prev.width === nextWidth && prev.ready
+                ? prev
+                : { left: nextLeft, width: nextWidth, ready: true }
+        );
+    }, [activeTab, selectedCount, nixMode]);
 
     useEffect(() => {
         return () => {
@@ -100,8 +130,9 @@ function MobileCommandSheetContent({
             hasAurHelperInstalled: hasYayInstalled,
             hasRpmFusionInstalled,
             useFlatpakFallback,
+            nixMode,
         });
-    }, [selectedCount, distroId, selectedApps, selectedHelper, hasYayInstalled, hasRpmFusionInstalled, useFlatpakFallback]);
+    }, [selectedCount, distroId, selectedApps, selectedHelper, hasYayInstalled, hasRpmFusionInstalled, useFlatpakFallback, nixMode]);
 
     const selectedAppList = useMemo(
         () => apps.filter(app => selectedApps.has(app.id)),
@@ -130,32 +161,28 @@ function MobileCommandSheetContent({
     };
 
     const isPrimaryCopied = activeTab === 'script' ? scriptCopied : copied;
-    const tabs = [
-        { id: 'command' as const, label: isNix ? 'Snippet' : 'One-Liner', Icon: Terminal },
-        { id: 'script' as const, label: isNix ? 'Full .nix' : 'Script .sh', Icon: FileCode2 },
-        { id: 'apps' as const, label: `Apps (${selectedCount})`, Icon: ListChecks },
+    const tabs: ReadonlyArray<{ id: MobileCommandTab; label: string }> = [
+        { id: 'command', label: isNixConfig ? 'Snippet' : 'One-liner' },
+        { id: 'script', label: isNixConfig ? nixFileName : 'Script .sh' },
+        { id: 'apps', label: `Apps (${selectedCount})` },
     ];
-    const activeTabIndex = tabs.findIndex(t => t.id === activeTab);
 
     return (
         <>
             <div
                 data-sheet-handle
-                className="px-4 pt-1.5 pb-3 flex items-center justify-between gap-2 border-b border-[var(--border-primary)]/70 touch-none"
+                className="px-5 pt-1 pb-3 flex items-center justify-between gap-2 touch-none"
             >
-                <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="w-1 h-6 rounded-full shrink-0" style={{ backgroundColor: distroColor }} />
-                    <div className="min-w-0">
-                        <h2
-                            id="mobile-command-title"
-                            className="font-heading text-[15.5px] font-bold text-[var(--text-primary)] leading-tight truncate"
-                        >
-                            {currentDistro?.name} {isNix ? 'Config' : 'Install'}
-                        </h2>
-                        <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                            {selectedCount} {selectedCount === 1 ? 'app' : 'apps'} ready
-                        </p>
-                    </div>
+                <div className="min-w-0">
+                    <h2
+                        id="mobile-command-title"
+                        className="text-[16px] font-bold tracking-tight text-[var(--text-primary)] leading-tight truncate"
+                    >
+                        {currentDistro?.name} {isNixConfig ? 'config' : 'install'}
+                    </h2>
+                    <p className="text-[12px] text-[var(--text-muted)] mt-0.5">
+                        {selectedCount} {selectedCount === 1 ? 'app' : 'apps'} selected
+                    </p>
                 </div>
 
                 <div className="flex items-center gap-1 shrink-0">
@@ -165,7 +192,7 @@ function MobileCommandSheetContent({
                             onClearAll();
                             onClose();
                         }}
-                        className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg text-xs font-medium text-[var(--text-muted)] active:bg-red-500/15 active:text-red-400 active:scale-95 transition-transform"
+                        className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg text-xs font-medium text-[var(--text-muted)] active:text-red-400 outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-secondary)] pressable"
                         aria-label="Clear all selected apps"
                     >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -176,72 +203,82 @@ function MobileCommandSheetContent({
                         type="button"
                         onClick={requestClose}
                         aria-label="Close command preview"
-                        className="inline-flex items-center justify-center w-9 h-9 rounded-xl text-[var(--text-muted)] active:bg-[var(--bg-hover)] active:text-[var(--text-primary)] active:scale-90 transition-transform"
+                        className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-[var(--text-muted)] active:text-[var(--text-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-secondary)] pressable"
                     >
                         <X className="w-5 h-5" />
                     </button>
                 </div>
             </div>
 
-            <div className="px-4 pt-3 pb-2 shrink-0">
+            <div className="px-5 border-b border-[var(--border-primary)] shrink-0">
                 <div
                     role="tablist"
                     aria-label="Output view"
-                    className="relative grid grid-cols-3 p-1 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-primary)]"
+                    className="relative flex items-center gap-5"
                 >
-                    <span
-                        aria-hidden="true"
-                        className="absolute top-1 bottom-1 left-1 w-[calc((100%-8px)/3)] rounded-lg bg-[var(--bg-primary)] border border-[var(--border-secondary)]/80 shadow-xs transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] pointer-events-none"
-                        style={{ transform: `translateX(${activeTabIndex * 100}%)` }}
-                    />
-
-                    {tabs.map(({ id, label, Icon }) => {
+                    {tabIndicator.ready && (
+                        <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute bottom-0 left-0 h-[2px] rounded-full"
+                            style={{
+                                width: `${tabIndicator.width}px`,
+                                transform: `translateX(${tabIndicator.left}px)`,
+                                backgroundColor: distroColor,
+                                transition: 'transform 220ms var(--ease-out), width 220ms var(--ease-out)',
+                            }}
+                        />
+                    )}
+                    {tabs.map(({ id, label }) => {
                         const active = activeTab === id;
                         return (
                             <button
                                 key={id}
+                                ref={(el) => { tabRefs.current[id] = el; }}
                                 type="button"
                                 role="tab"
                                 aria-selected={active}
                                 onClick={() => setActiveTab(id)}
-                                className={`relative z-10 inline-flex items-center justify-center gap-1.5 h-9 rounded-lg text-xs font-semibold active:scale-[0.96] transition-transform duration-150 ${
+                                className={`relative pb-2.5 pt-1 text-[13px] pressable ${
                                     active
-                                        ? 'text-[var(--text-primary)]'
-                                        : 'text-[var(--text-muted)] active:text-[var(--text-primary)]'
+                                        ? 'font-semibold text-[var(--text-primary)]'
+                                        : 'font-medium text-[var(--text-muted)]'
                                 }`}
                             >
-                                <Icon className="w-3.5 h-3.5 shrink-0" />
-                                <span className="truncate">{label}</span>
+                                <span>{label}</span>
                             </button>
                         );
                     })}
                 </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto px-4 py-2 space-y-3 scrollbar-thin">
-                <DistroRepoOptions
-                    distroId={distroId}
-                    hasAurPackages={hasAurPackages}
-                    aurAppNames={aurAppNames}
-                    selectedHelper={selectedHelper}
-                    setSelectedHelper={setSelectedHelper}
-                    hasYayInstalled={hasYayInstalled}
-                    setHasYayInstalled={setHasYayInstalled}
-                    hasRpmFusionPackages={hasRpmFusionPackages}
-                    rpmFusionAppNames={rpmFusionAppNames}
-                    hasRpmFusionInstalled={hasRpmFusionInstalled}
-                    setHasRpmFusionInstalled={setHasRpmFusionInstalled}
-                    hasUnfreePackages={hasUnfreePackages}
-                    unfreeAppNames={unfreeAppNames}
-                    hasFlatpakFallbackPackages={hasFlatpakFallbackPackages}
-                    flatpakFallbackAppNames={flatpakFallbackAppNames}
-                />
+            <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3.5 scrollbar-thin">
+                {activeTab !== 'apps' && (
+                    <DistroRepoOptions
+                        distroId={distroId}
+                        hasAurPackages={hasAurPackages}
+                        aurAppNames={aurAppNames}
+                        selectedHelper={selectedHelper}
+                        setSelectedHelper={setSelectedHelper}
+                        hasYayInstalled={hasYayInstalled}
+                        setHasYayInstalled={setHasYayInstalled}
+                        hasRpmFusionPackages={hasRpmFusionPackages}
+                        rpmFusionAppNames={rpmFusionAppNames}
+                        hasRpmFusionInstalled={hasRpmFusionInstalled}
+                        setHasRpmFusionInstalled={setHasRpmFusionInstalled}
+                        hasUnfreePackages={hasUnfreePackages}
+                        unfreeAppNames={unfreeAppNames}
+                        nixMode={nixMode}
+                        setNixMode={setNixMode}
+                        hasFlatpakFallbackPackages={hasFlatpakFallbackPackages}
+                        flatpakFallbackAppNames={flatpakFallbackAppNames}
+                    />
+                )}
 
                 {activeTab === 'command' && (
-                    <div key="tab-command" className="rounded-2xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] p-4 font-mono text-[13px] leading-[1.65] overflow-x-auto animate-mobile-tab">
-                        <div className="flex items-start gap-2.5">
-                            {!isNix && (
-                                <span className="select-none shrink-0 font-bold" style={{ color: distroColor }}>
+                    <div key="tab-command" className="rounded-xl border border-[var(--border-primary)] bg-[var(--bg-well)] p-3.5 font-mono text-[12.5px] leading-[1.65] overflow-x-auto animate-mobile-tab">
+                        <div className="flex items-start gap-2">
+                            {!isNixConfig && (
+                                <span className="select-none shrink-0 font-bold" style={{ color: `var(--distro-${distroId})` }}>
                                     $
                                 </span>
                             )}
@@ -253,28 +290,26 @@ function MobileCommandSheetContent({
                 )}
 
                 {activeTab === 'script' && (
-                    <div key="tab-script" className="rounded-2xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] overflow-hidden animate-mobile-tab">
-                        <pre className="p-4 font-mono text-[11.5px] leading-[1.65] text-[var(--text-primary)] overflow-x-auto max-h-[42dvh] scrollbar-thin select-text">
+                    <div key="tab-script" className="rounded-xl border border-[var(--border-primary)] bg-[var(--bg-well)] overflow-hidden animate-mobile-tab">
+                        <pre className="p-3.5 font-mono text-[11.5px] leading-[1.65] text-[var(--text-primary)] overflow-x-auto max-h-[42dvh] scrollbar-thin select-text">
                             <code>{fullScript}</code>
                         </pre>
                     </div>
                 )}
 
                 {activeTab === 'apps' && (
-                    <div key="tab-apps" className="rounded-2xl border border-[var(--border-primary)] bg-[var(--bg-secondary)]/55 divide-y divide-[var(--border-primary)]/45 overflow-hidden animate-mobile-tab">
+                    <div key="tab-apps" className="divide-y divide-[var(--border-primary)]/70 animate-mobile-tab">
                         {selectedAppList.map((app, idx) => {
                             const pkg = getPackageName(app.id);
                             return (
                                 <div
                                     key={app.id}
-                                    className="px-3.5 py-2.5 flex items-center gap-3 animate-mobile-row"
+                                    className="py-2.5 flex items-center gap-3 animate-item-reveal"
                                     style={{ animationDelay: `${Math.min(idx * 22, 140)}ms` }}
                                 >
-                                    <div className="w-8 h-8 rounded-lg bg-[var(--bg-tertiary)]/75 border border-[var(--border-primary)]/60 flex items-center justify-center shrink-0">
-                                        <AppIcon url={getIconUrl(app.icon, app.id)} name={app.name} />
-                                    </div>
+                                    <AppIcon url={getIconUrl(app.icon, app.id)} name={app.name} />
                                     <div className="flex-1 min-w-0">
-                                        <p className="text-[14px] font-semibold text-[var(--text-primary)] truncate">
+                                        <p className="text-[14px] font-medium text-[var(--text-primary)] truncate">
                                             {app.name}
                                         </p>
                                         {pkg && (
@@ -291,7 +326,7 @@ function MobileCommandSheetContent({
                                             if (removingLast) onClose();
                                         }}
                                         aria-label={`Remove ${app.name}`}
-                                        className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-[var(--text-muted)] active:bg-red-500/15 active:text-red-400 active:scale-90 transition-transform shrink-0"
+                                        className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-[var(--text-muted)] active:text-red-400 pressable shrink-0"
                                     >
                                         <X className="w-4 h-4" />
                                     </button>
@@ -302,11 +337,11 @@ function MobileCommandSheetContent({
                 )}
             </div>
 
-            <div className="px-4 pt-3 pb-[calc(0.9rem+env(safe-area-inset-bottom))] border-t border-[var(--border-primary)]/70 bg-[var(--bg-primary)] space-y-2 shrink-0">
+            <div className="px-5 pt-3 pb-[calc(0.9rem+env(safe-area-inset-bottom))] border-t border-[var(--border-primary)] bg-[var(--bg-primary)] space-y-2 shrink-0">
                 <button
                     type="button"
                     onClick={handleCopyPrimary}
-                    className="w-full h-11 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 shadow-sm active:scale-[0.98] transition-all"
+                    className="w-full h-11 rounded-[10px] text-[13.5px] font-semibold flex items-center justify-center gap-2 pressable"
                     style={{ backgroundColor: distroColor, color: distroOnColor }}
                 >
                     {isPrimaryCopied ? (
@@ -318,8 +353,8 @@ function MobileCommandSheetContent({
                         {isPrimaryCopied
                             ? 'Copied to clipboard'
                             : activeTab === 'script'
-                                ? `Copy ${isNix ? 'configuration.nix' : 'Full Script'}`
-                                : `Copy ${isNix ? 'Snippet' : 'Command'}`}
+                                ? `Copy ${isNixConfig ? nixFileName : 'full script'}`
+                                : `Copy ${isNixConfig ? 'snippet' : 'command'}`}
                     </span>
                 </button>
 
@@ -327,27 +362,27 @@ function MobileCommandSheetContent({
                     <button
                         type="button"
                         onClick={onDownload}
-                        className="h-10 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] active:bg-[var(--bg-hover)] text-xs font-semibold text-[var(--text-primary)] flex items-center justify-center gap-1.5 active:scale-[0.97] transition-all"
+                        className="h-10 rounded-[10px] border border-[var(--border-primary)] bg-[var(--bg-secondary)] active:bg-[var(--bg-hover)] text-xs font-semibold text-[var(--text-primary)] flex items-center justify-center gap-1.5 pressable"
                     >
-                        <Download className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
-                        <span>{isNix ? 'Download .nix' : 'Download .sh'}</span>
+                        <Download className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+                        <span>{isNixConfig ? `Download ${nixFileName}` : 'Download .sh'}</span>
                     </button>
 
                     <button
                         type="button"
                         onClick={handleOpenShare}
-                        className={`h-10 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-[0.97] transition-all ${
+                        className={`h-10 rounded-[10px] border text-xs font-semibold flex items-center justify-center gap-1.5 pressable ${
                             linkCopied
-                                ? 'border-emerald-500/40 bg-emerald-500/15 text-[var(--success-text)]'
+                                ? 'border-emerald-500/35 bg-emerald-500/12 text-[var(--success-text)]'
                                 : 'border-[var(--border-primary)] bg-[var(--bg-secondary)] active:bg-[var(--bg-hover)] text-[var(--text-primary)]'
                         }`}
                     >
                         {linkCopied ? (
                             <Check className="w-3.5 h-3.5 check-draw" />
                         ) : (
-                            <Share2 className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
+                            <Share2 className="w-3.5 h-3.5 text-[var(--text-muted)]" />
                         )}
-                        <span>{linkCopied ? 'Link Copied' : 'Share Setup'}</span>
+                        <span>{linkCopied ? 'Link copied' : 'Share setup'}</span>
                     </button>
                 </div>
             </div>

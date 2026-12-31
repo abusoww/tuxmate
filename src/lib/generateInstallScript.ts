@@ -22,6 +22,7 @@ import {
     generateChimeraScript,
     generateNixConfig,
     generateNixSnippet,
+    type NixOutputMode,
     generateFlatpakScript,
     generateSnapScript,
     generateHomebrewScript,
@@ -37,6 +38,7 @@ export interface GenerateOptions {
     hasAurHelperInstalled?: boolean;
     hasRpmFusionInstalled?: boolean;
     useFlatpakFallback?: boolean;
+    nixMode?: NixOutputMode;
 }
 
 export function generateInstallScript(options: GenerateOptions): string {
@@ -45,15 +47,21 @@ export function generateInstallScript(options: GenerateOptions): string {
         selectedAppIds,
         helper = 'yay',
         useFlatpakFallback = false,
+        nixMode = 'nixos',
     } = options;
     const distro = distros.find(d => d.id === distroId);
 
-    if (!distro) return '#!/bin/bash\necho "Error: Unknown distribution"\nexit 1\n';
+    if (!distro) return '#!/usr/bin/env bash\necho "Error: Unknown distribution"\nexit 1\n';
 
     const effectiveFlatpakFallback =
         supportsFlatpakFallback(distroId) && (useFlatpakFallback || selectedAppIds.has(FLATPAK_APP_ID));
 
     const packages = getSelectedPackages(selectedAppIds, distroId);
+
+    if (distroId === 'nix') {
+        return generateNixConfig(packages, nixMode);
+    }
+
     const flatpakFallbackPkgs = getFlatpakFallbackPackages(selectedAppIds, distroId, effectiveFlatpakFallback);
     const uScript = generateUniversalScript(
         selectedAppIds,
@@ -66,11 +74,7 @@ export function generateInstallScript(options: GenerateOptions): string {
     const totalCount = packages.length + flatpakFallbackPkgs.length + universalCount;
 
     if (totalCount === 0) {
-        return '#!/bin/bash\necho "No packages selected"\nexit 0\n';
-    }
-
-    if (distroId === 'nix') {
-        return generateNixConfig(packages);
+        return '#!/usr/bin/env bash\necho "No packages selected"\nexit 0\n';
     }
 
     const fpScript = generateFlatpakFallbackScript(flatpakFallbackPkgs, distroId, packages.length === 0);
@@ -115,7 +119,7 @@ export function generateInstallScript(options: GenerateOptions): string {
         case 'flatpak': return injectExtras(generateFlatpakScript(packages, totalCount));
         case 'snap': return injectExtras(generateSnapScript(packages, totalCount));
         case 'homebrew': return injectExtras(generateHomebrewScript(packages, totalCount));
-        default: return '#!/bin/bash\necho "Unsupported distribution"\nexit 1\n';
+        default: return '#!/usr/bin/env bash\necho "Unsupported distribution"\nexit 1\n';
     }
 }
 
@@ -127,6 +131,7 @@ export function generateCommandline(options: GenerateOptions): string {
         hasAurHelperInstalled = false,
         hasRpmFusionInstalled = false,
         useFlatpakFallback = false,
+        nixMode = 'nixos',
     } = options;
 
     if (selectedAppIds.size === 0) {
@@ -160,11 +165,11 @@ export function generateCommandline(options: GenerateOptions): string {
     }
 
     if (distroId === 'nix') {
-        return generateNixSnippet(packages, '  ');
+        return generateNixSnippet(packages, '  ', nixMode);
     }
 
     let baseCmd = '';
-    const pkgNames = packages.map(p => p.pkg);
+    const pkgNames = Array.from(new Set(packages.map(p => p.pkg)));
 
     if (pkgNames.length > 0) {
         switch (distroId) {
@@ -203,9 +208,12 @@ export function generateCommandline(options: GenerateOptions): string {
                 const classicPrefix = needsClassicLink
                     ? '([ -e /snap ] || [ ! -d /var/lib/snapd/snap ] || sudo ln -sfn /var/lib/snapd/snap /snap) && '
                     : '';
-                const installCmd = pkgNames.length === 1
-                    ? `${distro.installPrefix ?? 'sudo snap install'} ${pkgNames[0]}`
-                    : pkgNames.map(p => `sudo snap install ${p}`).join(' && ');
+                const installCmd = pkgNames
+                    .map(p => {
+                        const snapName = p.split(/\s+/)[0];
+                        return `{ snap list ${snapName} >/dev/null 2>&1 || sudo snap install ${p}; }`;
+                    })
+                    .join(' && ');
                 baseCmd = `${classicPrefix}${installCmd}`;
                 break;
             }
@@ -227,11 +235,11 @@ export function generateCommandline(options: GenerateOptions): string {
 
     let flatpakCmd = '';
     if (flatpakFallbackPkgs.length > 0) {
-        const fpIds = flatpakFallbackPkgs.map(p => p.pkg).join(' ');
+        const fpIds = Array.from(new Set(flatpakFallbackPkgs.map(p => p.pkg))).join(' ');
         const installsFlatpakNatively = pkgNames.includes('flatpak');
         const ensureFlatpak = installsFlatpakNatively
             ? ''
-            : `(command -v flatpak >/dev/null 2>&1 || (${getNativeFlatpakInstallCmd(distroId, pkgNames.length === 0)})) && `;
+            : `{ command -v flatpak >/dev/null 2>&1 || { ${getNativeFlatpakInstallCmd(distroId, pkgNames.length === 0)}; }; } && `;
         flatpakCmd = `${ensureFlatpak}flatpak remote-add --user --if-not-exists flathub ${FLATHUB_REPO_URL} && flatpak install --user -y flathub ${fpIds}`;
     }
 

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Outfit, Inter, JetBrains_Mono } from "next/font/google";
+import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/hooks/useTheme";
 
@@ -9,15 +9,10 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-const outfit = Outfit({
-  variable: "--font-heading",
-  subsets: ["latin"],
-  display: "swap",
-});
-
-const inter = Inter({
+const jakarta = Plus_Jakarta_Sans({
   variable: "--font-sans",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
   display: "swap",
 });
 
@@ -33,10 +28,10 @@ export const metadata: Metadata = {
     canonical: "/",
   },
   title: "TuxMate - Linux Bulk App Installer",
-  description: "Generate inspectable cross-distro install commands and shell scripts for 275+ Linux applications across Ubuntu, Debian, Arch, Fedora, openSUSE, Void, Chimera, NixOS, Flatpak, Snap, and Homebrew.",
+  description: "Generate inspectable cross-distro install commands and shell scripts for 285+ Linux applications across Ubuntu, Debian, Arch, Fedora, openSUSE, Void, Chimera, NixOS, Flatpak, Snap, and Homebrew.",
   openGraph: {
     title: "TuxMate - Linux Bulk App Installer",
-    description: "Generate inspectable install commands and scripts for 275+ apps across 11 Linux package ecosystems.",
+    description: "Generate inspectable install commands and scripts for 285+ apps across 11 Linux package ecosystems.",
     type: "website",
     url: "https://tuxmate.com",
     images: [
@@ -51,7 +46,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "TuxMate - Linux Bulk App Installer",
-    description: "Generate inspectable install commands and scripts for 275+ apps across 11 Linux package ecosystems.",
+    description: "Generate inspectable install commands and scripts for 285+ apps across 11 Linux package ecosystems.",
     images: ["/og-image.png"],
   },
 };
@@ -63,9 +58,13 @@ const themeScript = `
       theme = localStorage.getItem('theme');
     } catch (e) {}
     try {
-      var isDark = theme ? theme === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      var isDark = theme === 'dark' ? true : theme === 'light' ? false : window.matchMedia('(prefers-color-scheme: dark)').matches;
       if (!isDark) {
         document.documentElement.classList.add('light');
+      }
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) {
+        meta.setAttribute('content', isDark ? '#262522' : '#fbf7f0');
       }
     } catch (e) {}
   })();
@@ -81,12 +80,12 @@ export default function RootLayout({
   const cfBeacon = process.env.NEXT_PUBLIC_CF_BEACON_TOKEN;
 
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning className={`${jakarta.variable} ${jetbrainsMono.variable}`}>
       <head>
         <link rel="manifest" href="/manifest.json" />
         <meta name="theme-color" content="#262522" />
         <meta name="mobile-web-app-capable" content="yes" />
-        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <link rel="apple-touch-icon" href="/icon-192.png" />
 
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
@@ -110,9 +109,7 @@ export default function RootLayout({
           <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: cfBeacon })} />
         )}
       </head>
-      <body
-        className={`${outfit.variable} ${inter.variable} ${jetbrainsMono.variable} antialiased`}
-      >
+      <body className="antialiased">
         <ThemeProvider>
           {children}
         </ThemeProvider>

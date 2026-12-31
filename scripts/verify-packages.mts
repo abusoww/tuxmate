@@ -145,13 +145,20 @@ async function loadApps(): Promise<AppEntry[]> {
     return entries;
 }
 
-async function loadArchRepoDb(urls: string[]): Promise<Set<string>> {
-    const names = new Set<string>();
+interface ArchRepoDbIndex {
+    realNames: Set<string>;
+    virtualProviders: Map<string, Set<string>>;
+}
+
+async function loadArchRepoDb(urls: string[]): Promise<ArchRepoDbIndex> {
+    const realNames = new Set<string>();
+    const virtualProviders = new Map<string, Set<string>>();
     await Promise.all(
         urls.map(async (url) => {
             const content = await fetchDecompressedText(url, 3, 60_000);
             const lines = content.split('\n');
             let mode: 'none' | 'name' | 'provides' = 'none';
+            let currentPkg = '';
 
             for (const rawLine of lines) {
                 const clean = rawLine.replace(/\0/g, '').trim();
@@ -172,16 +179,24 @@ async function loadArchRepoDb(urls: string[]): Promise<Set<string>> {
                     continue;
                 }
                 if (mode === 'name') {
-                    names.add(clean);
+                    currentPkg = clean;
+                    realNames.add(clean);
                     mode = 'none';
-                } else if (mode === 'provides') {
+                } else if (mode === 'provides' && currentPkg) {
                     const base = clean.split(/[<>=]/)[0].trim();
-                    if (base) names.add(base);
+                    if (base && base !== currentPkg) {
+                        let providers = virtualProviders.get(base);
+                        if (!providers) {
+                            providers = new Set<string>();
+                            virtualProviders.set(base, providers);
+                        }
+                        providers.add(currentPkg);
+                    }
                 }
             }
         })
     );
-    return names;
+    return { realNames, virtualProviders };
 }
 
 interface DebPackagesIndex {
@@ -314,8 +329,9 @@ async function verifyArch(apps: AppEntry[], findings: Finding[]): Promise<void> 
 
     for (const app of archApps) {
         const pkg = app.targets.arch!;
-        const inOfficial = officialExisting.has(pkg);
-        const inMultilib = multilibExisting.has(pkg);
+        const inOfficial = officialExisting.realNames.has(pkg);
+        const officialVirtualProviders = officialExisting.virtualProviders.get(pkg);
+        const inMultilib = multilibExisting.realNames.has(pkg);
         const inAur = aurExisting.has(pkg);
         const detectedAsAur = aurAllowlist.has(pkg) || AUR_SUFFIXES.some((s) => pkg.endsWith(s));
 
@@ -327,9 +343,11 @@ async function verifyArch(apps: AppEntry[], findings: Finding[]): Promise<void> 
                 appName: app.name,
                 file: app.file,
                 target: pkg,
-                reason: inMultilib
-                    ? 'Package is only in Arch [multilib], which is disabled by default on clean Arch installs'
-                    : 'Not found in Arch official repositories (core/extra) or AUR',
+                reason: officialVirtualProviders && officialVirtualProviders.size > 0
+                    ? `Virtual provide in Arch official repos (provided by: ${Array.from(officialVirtualProviders).sort().join(', ')}); use concrete package name so pacman -Qi skip checks work`
+                    : inMultilib
+                        ? 'Package is only in Arch [multilib], which is disabled by default on clean Arch installs'
+                        : 'Not found in Arch official repositories (core/extra) or AUR',
             });
             continue;
         }
@@ -419,9 +437,9 @@ async function verifyUbuntuAndDebian(apps: AppEntry[], findings: Finding[], runU
 
     if (runUbuntu) {
         const ubuntuIndex = await loadDebPackagesIndex([
-            'http://archive.ubuntu.com/ubuntu/dists/resolute/main/binary-amd64/Packages.gz',
-            'http://archive.ubuntu.com/ubuntu/dists/resolute/universe/binary-amd64/Packages.gz',
-            'http://archive.ubuntu.com/ubuntu/dists/resolute/multiverse/binary-amd64/Packages.gz',
+            'https://archive.ubuntu.com/ubuntu/dists/resolute/main/binary-amd64/Packages.gz',
+            'https://archive.ubuntu.com/ubuntu/dists/resolute/universe/binary-amd64/Packages.gz',
+            'https://archive.ubuntu.com/ubuntu/dists/resolute/multiverse/binary-amd64/Packages.gz',
         ]);
         for (const app of apps) {
             const pkg = app.targets.ubuntu;
@@ -650,48 +668,50 @@ async function loadChimeraApkIndex(url: string): Promise<Set<string>> {
 
     // Walk ADB blocks from offset 8 (8-byte aligned) to find ADB_BLOCK_ADB (type 0) dynamically.
     let blockBase = -1;
+    let blockEnd = -1;
     let pos = 8;
     while (pos + 4 <= buf.length) {
         const hdr = buf.readUInt32LE(pos);
         let blockType = hdr >>> 30;
         let totalSize = hdr & 0x3fffffff;
         let hdrLen = 4;
-        if (totalSize === 0) {
+        if (blockType === 3) {
             if (pos + 16 > buf.length) break;
-            blockType = buf.readUInt32LE(pos + 4);
+            blockType = totalSize;
             totalSize = Number(buf.readBigUInt64LE(pos + 8));
             hdrLen = 16;
         }
         if (totalSize < hdrLen || pos + totalSize > buf.length) break;
         if (blockType === 0) {
             blockBase = pos + hdrLen;
+            blockEnd = pos + totalSize;
             break;
         }
         pos += Math.ceil(totalSize / 8) * 8;
     }
-    if (blockBase < 0 || blockBase + 8 > buf.length) {
+    if (blockBase < 0 || blockBase + 8 > blockEnd) {
         throw new Error(`Missing ADB_BLOCK_ADB in Chimera APKINDEX for ${url}`);
     }
 
     const readVal = (val: number): string | null => {
         const type = val >>> 28;
         const off = (val & 0x0fffffff) + blockBase;
-        if (off < blockBase || off >= buf.length) return null;
+        if (off < blockBase || off >= blockEnd) return null;
         if (type === 0x8) {
             const len = buf[off];
-            if (off + 1 + len > buf.length) return null;
+            if (off + 1 + len > blockEnd) return null;
             return buf.subarray(off + 1, off + 1 + len).toString('utf8');
         }
         if (type === 0x9) {
-            if (off + 2 > buf.length) return null;
+            if (off + 2 > blockEnd) return null;
             const len = buf.readUInt16LE(off);
-            if (off + 2 + len > buf.length) return null;
+            if (off + 2 + len > blockEnd) return null;
             return buf.subarray(off + 2, off + 2 + len).toString('utf8');
         }
         if (type === 0xa) {
-            if (off + 4 > buf.length) return null;
+            if (off + 4 > blockEnd) return null;
             const len = buf.readUInt32LE(off);
-            if (off + 4 + len > buf.length) return null;
+            if (off + 4 + len > blockEnd) return null;
             return buf.subarray(off + 4, off + 4 + len).toString('utf8');
         }
         return null;
@@ -699,9 +719,9 @@ async function loadChimeraApkIndex(url: string): Promise<Set<string>> {
     const readList = (val: number): number[] => {
         const type = val >>> 28;
         const off = (val & 0x0fffffff) + blockBase;
-        if ((type !== 0xd && type !== 0xe) || off < blockBase || off + 4 > buf.length) return [];
+        if ((type !== 0xd && type !== 0xe) || off < blockBase || off + 4 > blockEnd) return [];
         const cnt = buf.readUInt32LE(off);
-        if (cnt === 0 || off + cnt * 4 > buf.length) return [];
+        if (cnt === 0 || off + cnt * 4 > blockEnd) return [];
         const out: number[] = [];
         for (let i = 1; i < cnt; i++) out.push(buf.readUInt32LE(off + i * 4));
         return out;
@@ -815,8 +835,15 @@ async function verifyNix(apps: AppEntry[], findings: Finding[]): Promise<void> {
     const supportsLinuxX64 = (platforms?: unknown[]): boolean => {
         if (!Array.isArray(platforms) || platforms.length === 0) return true;
         return platforms.some((pl) => {
-            if (typeof pl === 'string') return pl === 'x86_64-linux' || pl === 'i686-linux' || pl.endsWith('-linux');
-            if (pl && typeof pl === 'object') return JSON.stringify(pl).toLowerCase().includes('linux');
+            if (typeof pl === 'string') return pl === 'x86_64-linux' || pl === 'i686-linux';
+            if (pl && typeof pl === 'object') {
+                const rec = pl as { kernel?: { name?: string }; cpu?: { family?: string; name?: string } };
+                if (rec.kernel?.name && rec.kernel.name !== 'linux') return false;
+                if (rec.cpu) {
+                    return rec.cpu.family === 'x86' || rec.cpu.name === 'x86_64' || rec.cpu.name === 'i686';
+                }
+                return rec.kernel?.name === 'linux';
+            }
             return false;
         });
     };
@@ -1134,6 +1161,8 @@ async function verifyHomebrew(apps: AppEntry[], findings: Finding[]): Promise<vo
             deprecation_reason?: string;
             disabled?: boolean;
             disable_reason?: string;
+            requirements?: Array<{ name?: string }>;
+            depends_on?: { linux?: unknown };
         };
 
         if (meta.disabled) {
@@ -1145,6 +1174,19 @@ async function verifyHomebrew(apps: AppEntry[], findings: Finding[]): Promise<vo
                 file: app.file,
                 target: raw,
                 reason: `Homebrew ${kind} is disabled (${meta.disable_reason || 'unsupported'})`,
+            });
+        } else if (
+            (!isCask && Array.isArray(meta.requirements) && meta.requirements.some((r) => r?.name === 'linux')) ||
+            (isCask && Boolean(meta.depends_on?.linux))
+        ) {
+            findings.push({
+                severity: 'error',
+                distro: 'homebrew',
+                appId: app.id,
+                appName: app.name,
+                file: app.file,
+                target: raw,
+                reason: `Homebrew ${kind} is Linux-only (fails unconditionally on macOS)`,
             });
         } else if (meta.deprecated) {
             findings.push({

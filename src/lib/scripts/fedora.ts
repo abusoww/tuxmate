@@ -10,7 +10,7 @@ if ! rpm -q rpmfusion-free-release &>/dev/null || ! rpm -q rpmfusion-nonfree-rel
     fedora_ver=$(rpm -E %fedora)
     if with_retry sudo dnf install -y \\
         "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-\${fedora_ver}.noarch.rpm" \\
-        "https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-\${fedora_ver}.noarch.rpm"; then
+        "https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-\${fedora_ver}.noarch.rpm" </dev/null; then
         success "RPM Fusion enabled"
     else
         error "Failed to enable RPM Fusion (see $LOG)"
@@ -32,11 +32,12 @@ install_pkg() {
         return 0
     fi
 
-    local start=$(date +%s)
+    local start
+    start=$(date +%s)
     local dnf_flags="-y"
     [ "$pkg" = "ffmpeg" ] && dnf_flags="-y --allowerasing"
 
-    with_retry sudo dnf install $dnf_flags "$pkg" &
+    with_retry sudo dnf install $dnf_flags "$pkg" </dev/null &
     local pid=$!
 
     if animate_progress "$name" $pid; then

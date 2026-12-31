@@ -254,5 +254,60 @@
       "type": "url",
       "url": "https://dl.flathub.org/media/dev/lizardbyte/app.Sunshine/219a73dcd1eebd61e3acc9b07d9ab3b8/icons/128x128/dev.lizardbyte.app.Sunshine.png"
     }
+  },
+  {
+    "id": "moonlight",
+    "name": "Moonlight",
+    "description": "Open-source low-latency game streaming client for Sunshine and GameStream",
+    "category": "Gaming",
+    "targets": {
+      "arch": "moonlight-qt",
+      "fedora": "moonlight-qt",
+      "opensuse": "moonlight",
+      "void": "moonlight-qt",
+      "nix": "moonlight-qt",
+      "flatpak": "com.moonlight_stream.Moonlight",
+      "snap": "moonlight",
+      "homebrew": "--cask moonlight"
+    },
+    "unavailableReason": "Download builds from [moonlight-stream.org](https://moonlight-stream.org/).",
+    "icon": {
+      "type": "url",
+      "url": "https://dl.flathub.org/media/com/moonlight_stream/Moonlight/2bce5d438540c043d749224711ea73db/icons/128x128/com.moonlight_stream.Moonlight.png"
+    }
+  },
+  {
+    "id": "bottles",
+    "name": "Bottles",
+    "description": "Run Windows software and games in isolated Wine prefixes",
+    "category": "Gaming",
+    "targets": {
+      "arch": "bottles",
+      "fedora": "bottles",
+      "nix": "bottles",
+      "flatpak": "com.usebottles.bottles"
+    },
+    "unavailableReason": "Upstream recommends the official build at [usebottles.com](https://usebottles.com/download/).",
+    "icon": {
+      "type": "url",
+      "url": "https://dl.flathub.org/media/com/usebottles/bottles/41fa20caa6e85bf5b7c32e744d5372a5/icons/128x128/com.usebottles.bottles.png"
+    }
+  },
+  {
+    "id": "protonplus",
+    "name": "ProtonPlus",
+    "description": "Modern GTK4 manager for Proton, Wine-GE, and Steam compatibility tools",
+    "category": "Gaming",
+    "targets": {
+      "arch": "protonplus",
+      "void": "protonplus",
+      "nix": "protonplus",
+      "flatpak": "com.vysp3r.ProtonPlus"
+    },
+    "unavailableReason": "Download releases from [github.com/Vysp3r/ProtonPlus](https://github.com/Vysp3r/ProtonPlus/releases).",
+    "icon": {
+      "type": "url",
+      "url": "https://dl.flathub.org/media/com/vysp3r/ProtonPlus/8355b5a7a41c6e53d80a5f14dda4f7bd/icons/128x128/com.vysp3r.ProtonPlus.png"
+    }
   }
 ]

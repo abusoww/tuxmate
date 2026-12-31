@@ -123,6 +123,10 @@ function MobileSheetDialog({
         const target = e.target as HTMLElement | null;
         const onHandle = Boolean(target?.closest('[data-sheet-handle]'));
         const scrollEl = onHandle ? null : findScrollableAncestor(target, sheetRef.current);
+        if (!onHandle && scrollEl && scrollEl.scrollTop > 0) {
+            dragStartRef.current = null;
+            return;
+        }
         const inHorizontalScroll = onHandle ? false : hasHorizontalScrollableAncestor(target, sheetRef.current);
 
         dragStartRef.current = {
@@ -160,6 +164,11 @@ function MobileSheetDialog({
                     return;
                 }
                 if (drag.inHorizontalScroll && Math.abs(deltaX) > Math.abs(deltaY) * 0.75) {
+                    drag.lockedAxis = 'x';
+                    return;
+                }
+                // Once the user scrolls down into sheet content, lock out swipe-dismiss for the rest of this touch.
+                if (deltaY < -8) {
                     drag.lockedAxis = 'x';
                     return;
                 }

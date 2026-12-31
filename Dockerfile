@@ -8,7 +8,7 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 COPY . .
-RUN npm run build
+RUN npm run build && rm -f /app/out/_headers
 
 # Stage 2: Serve static files with non-root nginx
 FROM nginxinc/nginx-unprivileged:alpine AS runner
