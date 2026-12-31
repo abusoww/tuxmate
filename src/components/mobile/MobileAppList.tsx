@@ -200,7 +200,7 @@ export function MobileAppList({
                         ref={(el) => registerSectionRef?.(category, el)}
                         data-mobile-category={category}
                         aria-label={category}
-                        className="scroll-mt-[110px]"
+                        className="scroll-mt-[106px]"
                     >
                         <button
                             type="button"

@@ -9,7 +9,7 @@ import { useTooltip } from '@/hooks/useTooltip';
 import { useKeyboardNavigation, type NavItem } from '@/hooks/useKeyboardNavigation';
 import { useVerification } from '@/hooks/useVerification';
 import { useTheme } from '@/hooks/useTheme';
-import { categories, distros, getAppsByCategory, supportsFlatpakFallback, apps as allApps } from '@/lib/data';
+import { categories, distros, getAppsByCategory, getUniversalTarget, supportsFlatpakFallback, apps as allApps } from '@/lib/data';
 import { findDistroAlias } from '@/lib/distroAliases';
 import { generateInstallScript } from '@/lib/generateInstallScript';
 import { inspectProfileImport } from '@/lib/profiles';
@@ -368,12 +368,15 @@ export default function Home() {
                     ? categoryApps.filter(app => {
                         const distroPkg = app.targets[selectedDistro]?.toLowerCase() ?? '';
                         const flatpakPkg = useFlatpakFallback ? (app.targets.flatpak?.toLowerCase() ?? '') : '';
+                        const universalKind = getUniversalTarget(app, selectedDistro);
+                        const universalPkg = universalKind ? (app.targets[universalKind]?.toLowerCase() ?? '') : '';
                         return (
                             app.name.toLowerCase().includes(query) ||
                             app.id.toLowerCase().includes(query) ||
                             app.description.toLowerCase().includes(query) ||
                             distroPkg.includes(query) ||
-                            flatpakPkg.includes(query)
+                            flatpakPkg.includes(query) ||
+                            universalPkg.includes(query)
                         );
                     })
                     : categoryApps;
@@ -780,6 +783,7 @@ export default function Home() {
                     command={generatedCommand}
                     selectedCount={selectedCount}
                     selectedDistro={selectedDistro}
+                    nixMode={nixMode}
                     copied={copied}
                     onCopy={handleCopy}
                     onDownload={handleDownload}

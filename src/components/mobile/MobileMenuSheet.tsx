@@ -18,11 +18,15 @@ const MOBILE_TIPS: ReadonlyArray<{ tag: string; warn?: boolean; body: string }> 
     {
         tag: 'Audit first',
         warn: true,
-        body: 'Always inspect the generated command or full .sh script before running it on your machine.',
+        body: 'Always inspect the generated command or full .sh script in the Command sheet before running it.',
     },
     {
         tag: 'One-liner vs .sh',
-        body: 'One-liners stop on the first error. Download .sh for retries, skipping installed apps, safe logging, and Ctrl+C summaries.',
+        body: 'One-liners stop on the first error. Download .sh for retries (3x), skipping installed apps, private 0600 logs, and Ctrl+C summaries.',
+    },
+    {
+        tag: 'Distro finder',
+        body: 'Running Mint, CachyOS, Bazzite, Pop!_OS, or Nobara? Open "Don\'t see your distro?" in the distribution sheet or search your OS name.',
     },
     {
         tag: 'Flatpak apps',
@@ -31,11 +35,19 @@ const MOBILE_TIPS: ReadonlyArray<{ tag: string; warn?: boolean; body: string }> 
     {
         tag: 'Arch AUR',
         warn: true,
-        body: 'AUR packages are community PKGBUILDs. Pick yay or paru and toggle helper installation inside the Command sheet.',
+        body: 'AUR packages are community PKGBUILDs. Pick yay or paru and toggle helper bootstrap inside the Command sheet.',
+    },
+    {
+        tag: 'Fedora & Nix',
+        body: 'Fedora rpmf enables RPM Fusion (with --allowerasing for ffmpeg). Nix supports NixOS modules, Home Manager, and nix shell.',
     },
     {
         tag: 'Upgrade safety',
-        body: 'Zero untrusted PPAs, COPRs, Packman, or silent repo edits, keeping future OS upgrades clean.',
+        body: 'Zero untrusted PPAs, COPRs, Packman, or silent Debian repo edits, keeping future OS upgrades clean.',
+    },
+    {
+        tag: 'Share & profiles',
+        body: 'Share a setup link from the Command sheet or export a .json profile here to reuse on fresh installs.',
     },
 ];
 
@@ -253,6 +265,27 @@ function MobileMenuSheetContent({
                             <div className="flex items-baseline gap-2">
                                 <span className="font-mono text-[11px] font-semibold text-[var(--warn-text)]">unfree</span>
                                 <span>Nix non-free</span>
+                            </div>
+                            <div className="flex items-baseline gap-2">
+                                <span className="font-mono text-[11px] font-semibold text-[var(--chimera-text)]">user</span>
+                                <span>Chimera user repo</span>
+                            </div>
+                            <div className="flex items-baseline gap-2">
+                                <span className="font-mono text-[11px] font-semibold text-[var(--npm-text)]">npm</span>
+                                <span>Global npm</span>
+                            </div>
+                            <div className="flex items-baseline gap-2">
+                                <span className="font-mono text-[11px] font-semibold text-[var(--warn-text)]">script</span>
+                                <span>Upstream script</span>
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                                <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="#4A90D9" aria-hidden="true">
+                                    <path d="M23 12l-2.44-2.79.34-3.69-3.61-.82-1.89-3.2L12 2.96 8.6 1.5 6.71 4.69 3.1 5.5l.34 3.7L1 12l2.44 2.79-.34 3.7 3.61.82 1.89 3.2 3.4-1.47 3.4 1.46 1.89-3.19 3.61-.82-.34-3.69L23 12m-12.91 4.72l-3.8-3.81 1.48-1.48 2.32 2.33 5.85-5.87 1.48 1.48-7.33 7.35z" />
+                                </svg>
+                                <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="#82BEA0" aria-hidden="true">
+                                    <path d="M23 12l-2.44-2.79.34-3.69-3.61-.82-1.89-3.2L12 2.96 8.6 1.5 6.71 4.69 3.1 5.5l.34 3.7L1 12l2.44 2.79-.34 3.7 3.61.82 1.89 3.2 3.4-1.47 3.4 1.46 1.89-3.19 3.61-.82-.34-3.69L23 12m-12.91 4.72l-3.8-3.81 1.48-1.48 2.32 2.33 5.85-5.87 1.48 1.48-7.33 7.35z" />
+                                </svg>
+                                <span>Verified dev</span>
                             </div>
                         </div>
                     </section>

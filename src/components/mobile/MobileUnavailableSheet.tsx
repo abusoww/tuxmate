@@ -68,6 +68,16 @@ function MobileUnavailableSheetContent({
     const requestClose = useMobileSheetClose();
     const currentDistro = distros.find(d => d.id === selectedDistro);
     const distroName = currentDistro?.name ?? selectedDistro;
+    const unavailableSubtitle =
+        selectedDistro === 'flatpak'
+            ? 'Not on Flathub'
+            : selectedDistro === 'snap'
+                ? 'Not on Snap Store'
+                : selectedDistro === 'homebrew'
+                    ? 'Not in Homebrew'
+                    : selectedDistro === 'nix'
+                        ? 'Not in Nixpkgs'
+                        : `Not in ${distroName} repos`;
     const canUnlockViaFlatpak = Boolean(
         supportsFlatpakFallback(selectedDistro) &&
         !useFlatpakFallback &&
@@ -96,7 +106,7 @@ function MobileUnavailableSheetContent({
                             {app.name}
                         </h2>
                         <span className="block text-[12px] text-[var(--text-muted)] mt-0.5">
-                            Not in {distroName} repos
+                            {unavailableSubtitle}
                         </span>
                     </div>
                 </div>

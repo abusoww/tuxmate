@@ -15,7 +15,7 @@ interface TooltipProps {
 }
 
 const TOOLTIP_WIDTH = 318;
-const TOP_FLIP_THRESHOLD = 215;
+const TOP_FLIP_THRESHOLD = 280;
 
 function renderInline(text: string) {
     return text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\((?:[^()\s]|\([^()\s]*\))+\))/g).map((part, i) => {

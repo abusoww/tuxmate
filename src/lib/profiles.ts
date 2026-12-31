@@ -6,8 +6,18 @@ import {
     supportsFlatpakFallback,
     type DistroId,
 } from './data';
+import type { NixOutputMode } from './scripts';
 
 export const MAX_SHARE_NOTE_LENGTH = 80;
+
+function parseNixMode(raw: unknown): NixOutputMode | undefined {
+    if (typeof raw !== 'string') return undefined;
+    const normalized = raw.trim().toLowerCase();
+    if (normalized === 'nixos' || normalized === 'home-manager' || normalized === 'shell') {
+        return normalized;
+    }
+    return undefined;
+}
 
 export function sanitizeShareNote(raw: unknown): string | undefined {
     if (typeof raw !== 'string') return undefined;
@@ -30,6 +40,7 @@ export interface TuxMateProfile {
         hasAurHelperInstalled?: boolean;
         hasRpmFusionInstalled?: boolean;
         useFlatpakFallback?: boolean;
+        nixMode?: NixOutputMode;
     };
 }
 
@@ -66,6 +77,7 @@ export function createProfile(input: {
     hasAurHelperInstalled?: boolean;
     hasRpmFusionInstalled?: boolean;
     useFlatpakFallback?: boolean;
+    nixMode?: NixOutputMode;
 }): TuxMateProfile {
     const validApps = filterValidAppsForDistro(
         input.selectedApps,
@@ -86,6 +98,10 @@ export function createProfile(input: {
     }
     if (supportsFlatpakFallback(input.distro) && (input.useFlatpakFallback || validApps.includes(FLATPAK_APP_ID))) {
         settings.useFlatpakFallback = true;
+    }
+    const validNixMode = parseNixMode(input.nixMode);
+    if (input.distro === 'nix' && validNixMode) {
+        settings.nixMode = validNixMode;
     }
 
     return {
@@ -168,6 +184,7 @@ export function inspectProfileImport(raw: string): ProfileImportResult {
                 ? rawSettings.hasRpmFusionInstalled
                 : undefined,
         useFlatpakFallback,
+        nixMode: parseNixMode(rawSettings.nixMode),
     });
 
     return { profile, rawAppCount, droppedCount };
@@ -196,6 +213,9 @@ export function encodeShareSearchParams(profile: TuxMateProfile): string {
     }
     if (supportsFlatpakFallback(profile.distro) && profile.settings?.useFlatpakFallback) {
         params.set('flatpak', '1');
+    }
+    if (profile.distro === 'nix' && profile.settings?.nixMode && profile.settings.nixMode !== 'nixos') {
+        params.set('nix', profile.settings.nixMode);
     }
     const note = sanitizeShareNote(profile.note);
     if (note) {
@@ -226,6 +246,7 @@ export function parseShareSearchParams(search: string): TuxMateProfile | null {
         : [];
     const helperParam = params.get('helper')?.trim().toLowerCase() ?? null;
     const useFlatpakFallback = params.get('flatpak') === '1' ? true : undefined;
+    const nixMode = parseNixMode(params.get('nix') ?? params.get('nixMode'));
     const note = sanitizeShareNote(params.get('note') ?? params.get('title') ?? params.get('n'));
 
     const profile = createProfile({
@@ -236,6 +257,7 @@ export function parseShareSearchParams(search: string): TuxMateProfile | null {
         hasAurHelperInstalled: params.get('aurReady') === '1' ? true : undefined,
         hasRpmFusionInstalled: params.get('rpmfReady') === '1' ? true : undefined,
         useFlatpakFallback,
+        nixMode,
     });
 
     // Reject share links that resolve to 0 valid apps so broken or unrelated URLs never wipe saved localStorage selections.

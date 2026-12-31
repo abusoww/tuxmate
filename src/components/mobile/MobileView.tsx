@@ -123,6 +123,7 @@ export function MobileView({
 
     const sectionRefs = useRef<Map<Category, HTMLElement>>(new Map());
     const scrollLockUntilRef = useRef(0);
+    const [pendingScrollCategory, setPendingScrollCategory] = useState<Category | null>(null);
 
     useEffect(() => {
         if (selectedCount === 0) {
@@ -188,8 +189,9 @@ export function MobileView({
                 return;
             }
 
-            // Track whichever visible section has crossed just beneath the sticky ~99px mobile header.
-            const threshold = 128;
+            // Track whichever visible section has crossed just beneath the sticky ~100px mobile header.
+            // Keep threshold comfortably past scroll-mt-[106px] so smooth-scroll landings stay on the chosen tab.
+            const threshold = 156;
             let current: Category | null = null;
             for (const group of groups) {
                 const el = sectionRefs.current.get(group.category);
@@ -238,9 +240,27 @@ export function MobileView({
         [groups]
     );
 
+    useEffect(() => {
+        if (!pendingScrollCategory || effectiveFilterMode !== 'all') return;
+        let frame1 = 0;
+        let frame2 = 0;
+        frame1 = requestAnimationFrame(() => {
+            frame2 = requestAnimationFrame(() => {
+                const target = sectionRefs.current.get(pendingScrollCategory);
+                target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                setPendingScrollCategory(null);
+            });
+        });
+        return () => {
+            cancelAnimationFrame(frame1);
+            cancelAnimationFrame(frame2);
+        };
+    }, [pendingScrollCategory, effectiveFilterMode]);
+
     const handleSelectFilter = useCallback((filter: MobileCategoryFilter) => {
         if (filter === 'all') {
-            scrollLockUntilRef.current = Date.now() + 650;
+            scrollLockUntilRef.current = Date.now() + 750;
+            setPendingScrollCategory(null);
             setFilterMode('all');
             setActiveCategory(null);
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -248,13 +268,14 @@ export function MobileView({
         }
 
         if (filter === 'selected') {
+            setPendingScrollCategory(null);
             setFilterMode('selected');
             setActiveCategory(null);
             window.scrollTo({ top: 0, behavior: 'smooth' });
             return;
         }
 
-        scrollLockUntilRef.current = Date.now() + 650;
+        scrollLockUntilRef.current = Date.now() + 900;
         setFilterMode('all');
         setActiveCategory(filter);
         setCollapsedCategories(prev => {
@@ -263,11 +284,7 @@ export function MobileView({
             next.delete(filter);
             return next;
         });
-
-        requestAnimationFrame(() => {
-            const target = sectionRefs.current.get(filter);
-            target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        });
+        setPendingScrollCategory(filter);
     }, []);
 
     const handleSwitchDistroFromSearch = useCallback((id: DistroId) => {

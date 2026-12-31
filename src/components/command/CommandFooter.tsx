@@ -2,11 +2,13 @@
 
 import { Check, Copy, Download, Eye, Trash2 } from 'lucide-react';
 import { distros, type DistroId } from '@/lib/data';
+import type { NixOutputMode } from '@/lib/scripts';
 
 interface CommandFooterProps {
     command: string;
     selectedCount: number;
     selectedDistro: DistroId;
+    nixMode?: NixOutputMode;
     copied: boolean;
     onCopy: () => void;
     onDownload: () => void;
@@ -19,6 +21,7 @@ export function CommandFooter({
     command,
     selectedCount,
     selectedDistro,
+    nixMode = 'nixos',
     copied,
     onCopy,
     onDownload,
@@ -31,6 +34,16 @@ export function CommandFooter({
     const currentDistro = distros.find(d => d.id === selectedDistro);
     const distroColor = currentDistro?.color || 'var(--accent)';
     const distroOnColor = currentDistro?.onColor || '#ffffff';
+    const isNixConfig = selectedDistro === 'nix' && nixMode !== 'shell';
+
+    const previewLine = isNixConfig
+        ? (command
+            .split('\n')
+            .filter(line => !line.trimStart().startsWith('#'))
+            .join(' ')
+            .replace(/\s+/g, ' ')
+            .trim() || command.replace(/\s+/g, ' '))
+        : command.replace(/\s+/g, ' ');
 
     return (
         <div
@@ -58,7 +71,7 @@ export function CommandFooter({
                         title="Click to inspect full script"
                     >
                         <code className="block truncate font-mono text-xs sm:text-[13px] text-[var(--text-secondary)]">
-                            {command.replace(/\n/g, ' ')}
+                            {previewLine}
                         </code>
                     </button>
 
@@ -76,10 +89,10 @@ export function CommandFooter({
                         type="button"
                         onClick={onDownload}
                         className="inline-flex items-center gap-1.5 h-9 px-3 rounded-[7px] border border-[var(--border-primary)] bg-[var(--bg-primary)] hover:bg-[var(--bg-tertiary)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] shrink-0 pressable cursor-pointer"
-                        title="Download script (d)"
+                        title={isNixConfig ? 'Save .nix config (d)' : 'Download script (d)'}
                     >
                         <Download className="w-3.5 h-3.5" />
-                        <span className="hidden sm:inline">Download</span>
+                        <span className="hidden sm:inline">{isNixConfig ? 'Save .nix' : 'Download'}</span>
                     </button>
 
                     <button

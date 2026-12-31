@@ -4,6 +4,9 @@ import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { Check, Copy, Download, SlidersHorizontal, X } from 'lucide-react';
 import { apps, distros, getIconUrl, getUniversalTarget, type AppData, type DistroId } from '@/lib/data';
 import { isAurPackage } from '@/lib/aur';
+import { isRpmFusionPackage } from '@/lib/rpmFusion';
+import { isUnfreePackage } from '@/lib/nixUnfree';
+import { isChimeraUserPackage } from '@/lib/chimeraUser';
 import { generateInstallScript } from '@/lib/generateInstallScript';
 import type { NixOutputMode } from '@/lib/scripts';
 import { copyToClipboard } from '@/lib/clipboard';
@@ -78,6 +81,7 @@ function SharedSetupModalContent({
 }: Omit<SharedSetupModalProps, 'sharedSetup'> & { sharedSetup: SharedSetupInfo }) {
     const isNix = distroId === 'nix';
     const isNixConfig = isNix && nixMode !== 'shell';
+    const nixFileName = nixMode === 'home-manager' ? 'home.nix' : 'configuration.nix';
     const [activeTab, setActiveTab] = useState<'command' | 'script'>('command');
     const [scriptCopied, setScriptCopied] = useState(false);
     const [isClosing, setIsClosing] = useState(false);
@@ -242,6 +246,9 @@ function SharedSetupModalContent({
                                     const pkg = getPackageName(app.id);
                                     const isFp = isFlatpakFallback(app.id);
                                     const isAur = distroId === 'arch' && Boolean(app.targets.arch && isAurPackage(app.targets.arch));
+                                    const isRpmf = distroId === 'fedora' && Boolean(app.targets.fedora && isRpmFusionPackage(app.targets.fedora));
+                                    const isUnfree = distroId === 'nix' && Boolean(app.targets.nix && isUnfreePackage(app.targets.nix));
+                                    const isChimeraUser = distroId === 'chimera' && Boolean(app.targets.chimera && isChimeraUserPackage(app.targets.chimera));
                                     const universal = getUniversalTarget(app, distroId);
 
                                     return (
@@ -254,6 +261,9 @@ function SharedSetupModalContent({
                                             <span className="font-medium">{app.name}</span>
                                             {isFp && <span className="text-[10.5px] font-mono text-[var(--flatpak-text)]">flatpak</span>}
                                             {isAur && <span className="text-[10.5px] font-mono text-[var(--aur-text)]">aur</span>}
+                                            {isRpmf && <span className="text-[10.5px] font-mono text-[var(--rpmf-text)]">rpmf</span>}
+                                            {isUnfree && <span className="text-[10.5px] font-mono text-[var(--warn-text)]">unfree</span>}
+                                            {isChimeraUser && <span className="text-[10.5px] font-mono text-[var(--chimera-text)]">user</span>}
                                             {universal === 'script' && <span className="text-[10.5px] font-mono text-[var(--warn-text)]">script</span>}
                                             {universal === 'npm' && <span className="text-[10.5px] font-mono text-[var(--npm-text)]">npm</span>}
                                         </span>
@@ -311,7 +321,7 @@ function SharedSetupModalContent({
                                             : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
                                     }`}
                                 >
-                                    <span>{isNixConfig ? (nixMode === 'home-manager' ? 'home.nix' : 'configuration.nix') : 'Full Script (.sh)'}</span>
+                                    <span>{isNixConfig ? nixFileName : 'Full Script (.sh)'}</span>
                                     {activeTab === 'script' && (
                                         <span className="absolute left-0 right-0 bottom-0 h-[2px] rounded-t" style={{ backgroundColor: distroColor }} />
                                     )}
@@ -356,7 +366,7 @@ function SharedSetupModalContent({
                                 className="inline-flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-[7px] border border-[var(--border-primary)] bg-[var(--bg-secondary)] hover:bg-[var(--bg-tertiary)] text-xs sm:text-sm font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] pressable cursor-pointer"
                             >
                                 <Download className="w-4 h-4 shrink-0" />
-                                <span>{isNixConfig ? 'Download .nix' : 'Download .sh'}</span>
+                                <span>{isNixConfig ? `Download ${nixFileName}` : 'Download .sh'}</span>
                             </button>
                         </div>
 
@@ -373,7 +383,7 @@ function SharedSetupModalContent({
                                 {isCurrentCopied
                                     ? 'Copied!'
                                     : activeTab === 'script'
-                                        ? `Copy ${isNixConfig ? '.nix' : 'Script'}`
+                                        ? `Copy ${isNixConfig ? nixFileName : 'Script'}`
                                         : `Copy ${isNixConfig ? 'Snippet' : 'Command'}`}
                             </span>
                         </button>

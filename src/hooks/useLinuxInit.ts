@@ -90,7 +90,7 @@ const LEGACY_KEYS = {
     helper: 'linuxinit_selected_helper',
 };
 
-const SHARE_PARAM_KEYS = ['distro', 'd', 'apps', 'a', 'helper', 'aurReady', 'rpmfReady', 'flatpak', 'note', 'title', 'n'];
+const SHARE_PARAM_KEYS = ['distro', 'd', 'apps', 'a', 'helper', 'aurReady', 'rpmfReady', 'flatpak', 'nix', 'nixMode', 'note', 'title', 'n'];
 
 export function useLinuxInit(): UseLinuxInitReturn {
     const [selectedDistro, setSelectedDistroState] = useState<DistroId>('ubuntu');
@@ -120,6 +120,9 @@ export function useLinuxInit(): UseLinuxInitReturn {
                 setSelectedHelper(urlProfile.settings?.aurHelper ?? 'yay');
                 setHasYayInstalled(urlProfile.settings?.hasAurHelperInstalled ?? false);
                 setHasRpmFusionInstalled(urlProfile.settings?.hasRpmFusionInstalled ?? false);
+                if (urlProfile.distro === 'nix') {
+                    setNixMode(urlProfile.settings?.nixMode ?? 'nixos');
+                }
                 if (urlProfile.apps.length > 0) {
                     setSharedSetup({
                         distro: urlProfile.distro,
@@ -431,6 +434,9 @@ export function useLinuxInit(): UseLinuxInitReturn {
         setSelectedHelper(profile.settings?.aurHelper ?? 'yay');
         setHasYayInstalled(profile.settings?.hasAurHelperInstalled ?? false);
         setHasRpmFusionInstalled(profile.settings?.hasRpmFusionInstalled ?? false);
+        if (profile.distro === 'nix') {
+            setNixMode(profile.settings?.nixMode ?? 'nixos');
+        }
         return uniqueValid.size;
     }, []);
 
@@ -443,11 +449,12 @@ export function useLinuxInit(): UseLinuxInitReturn {
             hasAurHelperInstalled: hasYayInstalled,
             hasRpmFusionInstalled,
             useFlatpakFallback,
+            nixMode: selectedDistro === 'nix' ? nixMode : undefined,
         });
         const query = encodeShareSearchParams(profile);
         if (typeof window === 'undefined') return query;
         return `${window.location.origin}${window.location.pathname}${query}`;
-    }, [selectedDistro, selectedApps, selectedHelper, hasYayInstalled, hasRpmFusionInstalled, useFlatpakFallback]);
+    }, [selectedDistro, selectedApps, selectedHelper, hasYayInstalled, hasRpmFusionInstalled, useFlatpakFallback, nixMode]);
 
     const dismissSharedSetup = useCallback(() => {
         setSharedSetup(null);
@@ -461,9 +468,10 @@ export function useLinuxInit(): UseLinuxInitReturn {
             hasAurHelperInstalled: hasYayInstalled,
             hasRpmFusionInstalled,
             useFlatpakFallback,
+            nixMode: selectedDistro === 'nix' ? nixMode : undefined,
         });
         return serializeProfile(profile);
-    }, [selectedDistro, selectedApps, selectedHelper, hasYayInstalled, hasRpmFusionInstalled, useFlatpakFallback]);
+    }, [selectedDistro, selectedApps, selectedHelper, hasYayInstalled, hasRpmFusionInstalled, useFlatpakFallback, nixMode]);
 
     const availableCount = useMemo(() => {
         return apps.filter(app => globalIsAppAvailable(app, selectedDistro, useFlatpakFallback)).length;

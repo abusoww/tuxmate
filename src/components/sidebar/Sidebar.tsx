@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
     Check, Copy, Download, X, Search, ChevronDown, ChevronRight,
     Eye, PanelLeftClose, Share2, Upload, FileDown
@@ -105,12 +106,21 @@ export function Sidebar({
     const [distroOpen, setDistroOpen] = useState(false);
     const [resolverOpen, setResolverOpen] = useState(false);
     const [hasSwitchedView, setHasSwitchedView] = useState(false);
+    const [mounted, setMounted] = useState(false);
+    const [dropdownRect, setDropdownRect] = useState({ top: 0, left: 0, width: 304, maxHeight: 420 });
     const dropdownRef = useRef<HTMLDivElement>(null);
+    const triggerRef = useRef<HTMLButtonElement>(null);
+    const panelRef = useRef<HTMLDivElement>(null);
 
     const currentDistro = distros.find(d => d.id === selectedDistro);
     const distroColor = currentDistro?.color || 'var(--accent)';
     const distroOnColor = currentDistro?.onColor || '#ffffff';
     const isNixConfig = selectedDistro === 'nix' && nixMode !== 'shell';
+
+    useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setMounted(true);
+    }, []);
 
     useEffect(() => {
         if (!distroOpen) {
@@ -119,10 +129,26 @@ export function Sidebar({
             setHasSwitchedView(false);
             return;
         }
+        const updateRect = () => {
+            if (!triggerRef.current) return;
+            const rect = triggerRef.current.getBoundingClientRect();
+            const top = rect.bottom + 6;
+            const availableBelow = window.innerHeight - top - 16;
+            setDropdownRect({
+                top,
+                left: rect.left,
+                width: rect.width,
+                maxHeight: Math.max(220, Math.min(availableBelow, 520)),
+            });
+        };
+        updateRect();
+
         const handleClickOutside = (e: MouseEvent) => {
-            if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-                setDistroOpen(false);
+            const target = e.target as Node;
+            if (dropdownRef.current?.contains(target) || panelRef.current?.contains(target)) {
+                return;
             }
+            setDistroOpen(false);
         };
         const handleKey = (e: KeyboardEvent) => {
             if (resolverOpen) {
@@ -136,10 +162,11 @@ export function Sidebar({
             if (e.key === 'Escape') {
                 e.preventDefault();
                 setDistroOpen(false);
+                triggerRef.current?.focus();
                 return;
             }
             if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-                const options = Array.from(dropdownRef.current?.querySelectorAll<HTMLButtonElement>('[role="option"]') ?? []);
+                const options = Array.from(panelRef.current?.querySelectorAll<HTMLButtonElement>('[role="option"]') ?? []);
                 if (options.length === 0) return;
                 e.preventDefault();
                 const currentIdx = options.indexOf(document.activeElement as HTMLButtonElement);
@@ -151,15 +178,25 @@ export function Sidebar({
         const handleResize = () => {
             if (window.innerWidth < 1024) {
                 setDistroOpen(false);
+                return;
             }
+            updateRect();
+        };
+        const handleScroll = (e: Event) => {
+            if (panelRef.current && e.target instanceof Node && panelRef.current.contains(e.target)) {
+                return;
+            }
+            updateRect();
         };
         document.addEventListener('mousedown', handleClickOutside);
         document.addEventListener('keydown', handleKey);
         window.addEventListener('resize', handleResize);
+        window.addEventListener('scroll', handleScroll, true);
         return () => {
             document.removeEventListener('mousedown', handleClickOutside);
             document.removeEventListener('keydown', handleKey);
             window.removeEventListener('resize', handleResize);
+            window.removeEventListener('scroll', handleScroll, true);
         };
     }, [distroOpen, resolverOpen]);
 
@@ -252,6 +289,7 @@ export function Sidebar({
                     </div>
 
                     <button
+                        ref={triggerRef}
                         type="button"
                         onClick={() => setDistroOpen(prev => !prev)}
                         aria-expanded={distroOpen}
@@ -264,11 +302,18 @@ export function Sidebar({
                         <ChevronDown className={`w-4 h-4 text-[var(--text-muted)] chevron-spring ${distroOpen ? 'rotate-180' : ''}`} />
                     </button>
 
-                    {distroOpen && (
+                    {distroOpen && mounted && typeof document !== 'undefined' && createPortal(
                         <div
+                            ref={panelRef}
                             role={resolverOpen ? 'dialog' : 'listbox'}
                             aria-label={resolverOpen ? 'Find compatible distribution' : 'Distributions'}
-                            className="absolute left-0 right-0 mt-1.5 p-2 max-h-[62vh] overflow-y-auto overflow-x-hidden scrollbar-thin rounded-[10px] bg-[var(--bg-secondary)] border border-[var(--border-secondary)] shadow-[0_18px_44px_rgba(0,0,0,0.44)] z-50 dropdown-spring"
+                            className="fixed p-2 overflow-y-auto overflow-x-hidden scrollbar-thin rounded-[10px] bg-[var(--bg-secondary)] border border-[var(--border-secondary)] shadow-[0_18px_44px_rgba(0,0,0,0.44)] z-[9999] dropdown-spring"
+                            style={{
+                                top: dropdownRect.top,
+                                left: dropdownRect.left,
+                                width: dropdownRect.width,
+                                maxHeight: dropdownRect.maxHeight,
+                            }}
                         >
                             {resolverOpen ? (
                                 <DistroResolverPanel
@@ -342,7 +387,8 @@ export function Sidebar({
                                     </div>
                                 </div>
                             )}
-                        </div>
+                        </div>,
+                        document.body
                     )}
 
                     {supportsFlatpakFallback(selectedDistro) && flatpakFallbackUnlockCount > 0 && (

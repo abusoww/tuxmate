@@ -127,4 +127,34 @@ describe('Profiles & Shareable Setup URLs', () => {
         expect(inspected.rawAppCount).toBe(3);
         expect(inspected.droppedCount).toBe(2);
     });
+
+    it('preserves Nix output mode in JSON profiles and shareable URLs', () => {
+        const hmProfile = createProfile({
+            distro: 'nix',
+            selectedApps: ['firefox', 'steam'],
+            nixMode: 'home-manager',
+        });
+        expect(hmProfile.settings?.nixMode).toBe('home-manager');
+        expect(parseProfileJson(serializeProfile(hmProfile))).toEqual(hmProfile);
+
+        const hmQuery = encodeShareSearchParams(hmProfile);
+        expect(hmQuery).toBe('?distro=nix&apps=firefox,steam&nix=home-manager');
+        expect(parseShareSearchParams(hmQuery)?.settings?.nixMode).toBe('home-manager');
+
+        const shellProfile = createProfile({
+            distro: 'nix',
+            selectedApps: ['firefox'],
+            nixMode: 'shell',
+        });
+        expect(encodeShareSearchParams(shellProfile)).toBe('?distro=nix&apps=firefox&nix=shell');
+        expect(parseShareSearchParams('?distro=nix&apps=firefox&nixMode=shell')?.settings?.nixMode).toBe('shell');
+
+        // Default NixOS mode keeps share URLs compact
+        const nixosProfile = createProfile({
+            distro: 'nix',
+            selectedApps: ['firefox'],
+            nixMode: 'nixos',
+        });
+        expect(encodeShareSearchParams(nixosProfile)).toBe('?distro=nix&apps=firefox');
+    });
 });

@@ -27,8 +27,14 @@ export function MobileBottomDock({
     const currentDistro = distros.find(d => d.id === selectedDistro);
     const distroColor = currentDistro?.color || 'var(--accent)';
     const distroOnColor = currentDistro?.onColor || '#ffffff';
-    const previewText = selectedDistro === 'nix' && !command.startsWith('nix ') && !command.startsWith('NIXPKGS_')
-        ? command.replace(/\s+/g, ' ')
+    const isNixConfig = selectedDistro === 'nix' && !command.startsWith('nix ') && !command.startsWith('NIXPKGS_');
+    const previewText = isNixConfig
+        ? (command
+            .split('\n')
+            .filter(line => !line.trimStart().startsWith('#'))
+            .join(' ')
+            .replace(/\s+/g, ' ')
+            .trim() || command.replace(/\s+/g, ' '))
         : `$ ${command.replace(/\s+/g, ' ')}`;
 
     return (
