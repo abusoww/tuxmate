@@ -30,6 +30,8 @@ const NIX_MODES: ReadonlyArray<{ id: NixOutputMode; label: string; hint: string 
     { id: 'shell', label: 'nix shell', hint: 'Try selected packages temporarily without editing your config.' },
 ];
 
+const AUR_HELPERS = ['paru', 'yay'] as const;
+
 export function DistroRepoOptions({
     distroId,
     hasAurPackages,
@@ -58,7 +60,9 @@ export function DistroRepoOptions({
 
     if (!showAur && !showRpmFusion && !showNixModes && !showUnfree && !showFlatpakFallback) return null;
 
-    const currentNixHint = NIX_MODES.find(m => m.id === nixMode)?.hint;
+    const currentNixIndex = Math.max(0, NIX_MODES.findIndex(m => m.id === nixMode));
+    const currentNixHint = NIX_MODES[currentNixIndex]?.hint;
+    const currentAurIndex = selectedHelper === 'yay' ? 1 : 0;
 
     return (
         <div className={compact ? 'pt-3.5 border-t border-[var(--border-primary)] space-y-3' : 'space-y-3'}>
@@ -73,17 +77,25 @@ export function DistroRepoOptions({
                                 </p>
                             )}
                         </div>
-                        <div className="grid grid-cols-2 p-0.5 rounded-[7px] bg-[var(--bg-well)] border border-[var(--border-primary)] w-[136px] shrink-0">
-                            {(['paru', 'yay'] as const).map((helper) => {
+                        <div className="relative grid grid-cols-2 p-[3px] rounded-[8px] bg-[var(--bg-well)] border border-[var(--border-primary)] w-[138px] shrink-0">
+                            <span
+                                aria-hidden="true"
+                                className="pointer-events-none absolute top-[3px] bottom-[3px] left-[3px] w-[calc(50%-3px)] rounded-[5px] bg-[var(--bg-tertiary)] border border-[var(--border-secondary)]/50 shadow-xs"
+                                style={{
+                                    transform: `translateX(${currentAurIndex * 100}%)`,
+                                    transition: 'transform 220ms var(--ease-out)',
+                                }}
+                            />
+                            {AUR_HELPERS.map((helper) => {
                                 const active = selectedHelper === helper;
                                 return (
                                     <button
                                         key={helper}
                                         type="button"
                                         onClick={() => setSelectedHelper(helper)}
-                                        className={`py-1 px-2 rounded-[5px] font-mono text-[12px] transition-colors cursor-pointer ${
+                                        className={`relative z-10 py-1 px-2 rounded-[5px] font-mono text-[12px] pressable cursor-pointer ${
                                             active
-                                                ? 'bg-[var(--bg-tertiary)] text-[var(--text-primary)] font-semibold'
+                                                ? 'text-[var(--text-primary)] font-semibold'
                                                 : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
                                         }`}
                                     >
@@ -118,7 +130,15 @@ export function DistroRepoOptions({
                             </span>
                         )}
                     </div>
-                    <div className="grid grid-cols-3 p-0.5 rounded-[7px] bg-[var(--bg-well)] border border-[var(--border-primary)]">
+                    <div className="relative grid grid-cols-3 p-[3px] rounded-[8px] bg-[var(--bg-well)] border border-[var(--border-primary)]">
+                        <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute top-[3px] bottom-[3px] left-[3px] w-[calc((100%-6px)/3)] rounded-[5px] bg-[var(--bg-tertiary)] border border-[var(--border-secondary)]/50 shadow-xs"
+                            style={{
+                                transform: `translateX(${currentNixIndex * 100}%)`,
+                                transition: 'transform 240ms var(--ease-out)',
+                            }}
+                        />
                         {NIX_MODES.map((m) => {
                             const active = nixMode === m.id;
                             return (
@@ -126,9 +146,9 @@ export function DistroRepoOptions({
                                     key={m.id}
                                     type="button"
                                     onClick={() => setNixMode(m.id)}
-                                    className={`py-1.5 px-1.5 rounded-[5px] font-mono text-[11.5px] transition-colors cursor-pointer truncate ${
+                                    className={`relative z-10 py-1.5 px-1.5 rounded-[5px] font-mono text-[11.5px] pressable cursor-pointer truncate ${
                                         active
-                                            ? 'bg-[var(--bg-tertiary)] text-[var(--text-primary)] font-semibold'
+                                            ? 'text-[var(--text-primary)] font-semibold'
                                             : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
                                     }`}
                                 >
@@ -138,7 +158,7 @@ export function DistroRepoOptions({
                         })}
                     </div>
                     {currentNixHint && (
-                        <p className="text-[11.5px] text-[var(--text-muted)] leading-snug">
+                        <p key={nixMode} className="text-[11.5px] text-[var(--text-muted)] leading-snug animate-mobile-tab">
                             {currentNixHint}
                         </p>
                     )}
@@ -152,7 +172,7 @@ export function DistroRepoOptions({
                     aria-checked={!hasRpmFusionInstalled}
                     onClick={() => setHasRpmFusionInstalled(!hasRpmFusionInstalled)}
                     title={`RPM Fusion (${rpmFusionAppNames.length}): ${rpmFusionAppNames.join(', ')}`}
-                    className="w-full flex items-center justify-between gap-3 py-1 text-left cursor-pointer group"
+                    className="w-full flex items-center justify-between gap-3 py-1 text-left cursor-pointer group pressable-row"
                 >
                     <div className="min-w-0">
                         <div className="flex items-baseline gap-2">
@@ -170,13 +190,13 @@ export function DistroRepoOptions({
                         )}
                     </div>
                     <span
-                        className={`relative inline-flex h-[18px] w-8 shrink-0 items-center rounded-full transition-colors duration-150 ${
+                        className={`relative inline-flex h-[19px] w-[34px] shrink-0 items-center rounded-full transition-colors duration-200 ${
                             !hasRpmFusionInstalled ? 'bg-[var(--rpmf-text)]' : 'bg-[var(--bg-tertiary)] border border-[var(--border-secondary)]'
                         }`}
                     >
                         <span
-                            className={`inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform duration-150 ${
-                                !hasRpmFusionInstalled ? 'translate-x-[15px]' : 'translate-x-[1.5px]'
+                            className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow-xs switch-thumb ${
+                                !hasRpmFusionInstalled ? 'translate-x-[17px]' : 'translate-x-[2px]'
                             }`}
                         />
                     </span>

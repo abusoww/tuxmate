@@ -2,15 +2,14 @@
 
 import { useState, useEffect, useRef } from 'react';
 import {
-    Check, Copy, Download, X, Search, ChevronDown,
+    Check, Copy, Download, X, Search, ChevronDown, ChevronRight,
     Eye, PanelLeftClose, Share2, Upload, FileDown
 } from 'lucide-react';
 import { distros, apps, isAppAvailable, supportsFlatpakFallback, type DistroId } from '@/lib/data';
-import { findDistroAlias } from '@/lib/distroAliases';
 import type { NixOutputMode } from '@/lib/scripts';
 import { analytics } from '@/lib/analytics';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
-import { DistroIcon } from '@/components/distro/DistroIcon';
+import { DistroIcon, DistroResolverPanel } from '@/components/distro';
 import { HowItWorks, GitHubLink, ContributeLink } from '@/components/header';
 import { DistroRepoOptions } from '@/components/command/DistroRepoOptions';
 
@@ -105,9 +104,8 @@ export function Sidebar({
 }: SidebarProps) {
     const [distroOpen, setDistroOpen] = useState(false);
     const [resolverOpen, setResolverOpen] = useState(false);
-    const [resolverQuery, setResolverQuery] = useState('');
+    const [hasSwitchedView, setHasSwitchedView] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
-    const resolverInputRef = useRef<HTMLInputElement>(null);
 
     const currentDistro = distros.find(d => d.id === selectedDistro);
     const distroColor = currentDistro?.color || 'var(--accent)';
@@ -118,7 +116,7 @@ export function Sidebar({
         if (!distroOpen) {
             // eslint-disable-next-line react-hooks/set-state-in-effect
             setResolverOpen(false);
-            setResolverQuery('');
+            setHasSwitchedView(false);
             return;
         }
         const handleClickOutside = (e: MouseEvent) => {
@@ -127,12 +125,12 @@ export function Sidebar({
             }
         };
         const handleKey = (e: KeyboardEvent) => {
+            if (resolverOpen) return;
             if (e.key === 'Escape') {
                 e.preventDefault();
                 setDistroOpen(false);
                 return;
             }
-            if (document.activeElement === resolverInputRef.current) return;
             if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
                 const options = Array.from(dropdownRef.current?.querySelectorAll<HTMLButtonElement>('[role="option"]') ?? []);
                 if (options.length === 0) return;
@@ -156,7 +154,7 @@ export function Sidebar({
             document.removeEventListener('keydown', handleKey);
             window.removeEventListener('resize', handleResize);
         };
-    }, [distroOpen]);
+    }, [distroOpen, resolverOpen]);
 
     if (collapsed) return null;
 
@@ -166,8 +164,6 @@ export function Sidebar({
             e.currentTarget.blur();
         }
     };
-
-    const aliasMatch = resolverQuery.trim() ? findDistroAlias(resolverQuery) : null;
 
     const previewCommand = isNixConfig
         ? command
@@ -201,7 +197,7 @@ export function Sidebar({
                 <button
                     type="button"
                     onClick={onToggleCollapse}
-                    className="mt-0.5 p-1.5 rounded-[6px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
+                    className="mt-0.5 p-1.5 rounded-[6px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] pressable cursor-pointer"
                     title="Collapse sidebar ([)"
                     aria-label="Collapse sidebar"
                 >
@@ -252,7 +248,7 @@ export function Sidebar({
                         type="button"
                         onClick={() => setDistroOpen(prev => !prev)}
                         aria-expanded={distroOpen}
-                        className="w-full h-[42px] flex items-center gap-2.5 px-3 rounded-[7px] border border-[var(--border-primary)] bg-[var(--bg-secondary)] hover:bg-[var(--bg-tertiary)] hover:border-[var(--border-secondary)] transition-colors cursor-pointer"
+                        className="w-full h-[42px] flex items-center gap-2.5 px-3 rounded-[7px] border border-[var(--border-primary)] bg-[var(--bg-secondary)] hover:bg-[var(--bg-tertiary)] hover:border-[var(--border-secondary)] pressable cursor-pointer"
                     >
                         <DistroIcon url={currentDistro?.iconUrl || ''} name={currentDistro?.name || ''} size={20} />
                         <span className="flex-1 text-left text-[14.5px] font-semibold text-[var(--text-primary)]">
@@ -263,88 +259,82 @@ export function Sidebar({
 
                     {distroOpen && (
                         <div
-                            role="listbox"
-                            aria-label="Distributions"
-                            className="absolute left-0 right-0 mt-1.5 p-1.5 max-h-[60vh] overflow-y-auto scrollbar-thin rounded-[9px] bg-[var(--bg-secondary)] border border-[var(--border-secondary)] shadow-[0_16px_40px_rgba(0,0,0,0.42)] z-50 dropdown-spring"
+                            role={resolverOpen ? 'dialog' : 'listbox'}
+                            aria-label={resolverOpen ? 'Find compatible distribution' : 'Distributions'}
+                            className="absolute left-0 right-0 mt-1.5 p-2 max-h-[62vh] overflow-y-auto overflow-x-hidden scrollbar-thin rounded-[10px] bg-[var(--bg-secondary)] border border-[var(--border-secondary)] shadow-[0_18px_44px_rgba(0,0,0,0.44)] z-50 dropdown-spring"
                         >
-                            {distros.map((distro) => {
-                                const active = selectedDistro === distro.id;
-                                return (
-                                    <button
-                                        key={distro.id}
-                                        type="button"
-                                        role="option"
-                                        aria-selected={active}
-                                        onClick={() => {
-                                            onDistroSelect(distro.id);
-                                            setDistroOpen(false);
-                                            analytics.distroSelected(distro.name);
-                                        }}
-                                        className={`w-full flex items-center gap-2.5 py-2 px-2.5 rounded-[6px] text-left text-[14px] transition-colors duration-100 cursor-pointer ${
-                                            active ? 'text-[var(--text-primary)] font-semibold' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
-                                        }`}
-                                        style={{
-                                            backgroundColor: active
-                                                ? `color-mix(in srgb, ${distro.color}, transparent 84%)`
-                                                : undefined,
-                                        }}
-                                    >
-                                        <DistroIcon url={distro.iconUrl} name={distro.name} size={18} />
-                                        <span className="flex-1">{distro.name}</span>
-                                        <span className="text-[11.5px] font-mono text-[var(--text-muted)]">
-                                            {DISTRO_COUNTS[distro.id]}
-                                        </span>
-                                        {active ? (
-                                            <Check className="w-4 h-4 shrink-0" style={{ color: distro.color }} strokeWidth={2.5} />
-                                        ) : (
-                                            <span className="w-4 shrink-0" />
-                                        )}
-                                    </button>
-                                );
-                            })}
-
-                            <div className="mt-1 pt-1.5 border-t border-[var(--border-primary)]">
-                                {!resolverOpen ? (
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            setResolverOpen(true);
-                                            requestAnimationFrame(() => resolverInputRef.current?.focus());
-                                        }}
-                                        className="w-full py-1.5 px-2.5 rounded-[6px] text-left text-[12.5px] text-[var(--text-muted)] hover:text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
-                                    >
-                                        Don&apos;t see your distro?
-                                    </button>
-                                ) : (
-                                    <div className="p-1 space-y-1.5">
-                                        <input
-                                            ref={resolverInputRef}
-                                            type="text"
-                                            value={resolverQuery}
-                                            onChange={(e) => setResolverQuery(e.target.value)}
-                                            placeholder="Mint, CachyOS, Bazzite, Nobara..."
-                                            aria-label="Find compatible distribution"
-                                            className="w-full h-8 px-2.5 rounded-[6px] bg-[var(--bg-well)] border border-[var(--border-secondary)] text-[12.5px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)]/60 outline-none"
-                                        />
-                                        {aliasMatch && (
+                            {resolverOpen ? (
+                                <DistroResolverPanel
+                                    selectedDistro={selectedDistro}
+                                    compact
+                                    onBack={() => {
+                                        setHasSwitchedView(true);
+                                        setResolverOpen(false);
+                                    }}
+                                    onPick={(match) => {
+                                        onDistroSelect(match.target);
+                                        setDistroOpen(false);
+                                        analytics.distroSelected(match.targetName);
+                                    }}
+                                    onPickFlatpakFallback={() => {
+                                        onDistroSelect('flatpak');
+                                        setDistroOpen(false);
+                                        analytics.distroSelected('Flatpak');
+                                    }}
+                                />
+                            ) : (
+                                <div className={hasSwitchedView ? 'animate-mobile-slide-left' : ''}>
+                                    {distros.map((distro) => {
+                                        const active = selectedDistro === distro.id;
+                                        return (
                                             <button
+                                                key={distro.id}
                                                 type="button"
+                                                role="option"
+                                                aria-selected={active}
                                                 onClick={() => {
-                                                    onDistroSelect(aliasMatch.target);
+                                                    onDistroSelect(distro.id);
                                                     setDistroOpen(false);
-                                                    analytics.distroSelected(aliasMatch.targetName);
+                                                    analytics.distroSelected(distro.name);
                                                 }}
-                                                className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-[6px] bg-[var(--bg-tertiary)] text-[12.5px] text-left hover:brightness-110 transition-all cursor-pointer"
+                                                className={`w-full flex items-center gap-2.5 py-2 px-2.5 rounded-[6px] text-left text-[14px] pressable-row cursor-pointer ${
+                                                    active ? 'text-[var(--text-primary)] font-semibold' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
+                                                }`}
+                                                style={{
+                                                    backgroundColor: active
+                                                        ? `color-mix(in srgb, ${distro.color}, transparent 84%)`
+                                                        : undefined,
+                                                }}
                                             >
-                                                <span className="text-[var(--text-secondary)] truncate">
-                                                    <strong className="text-[var(--text-primary)]">{aliasMatch.label}</strong> &rarr; {aliasMatch.targetName}
+                                                <DistroIcon url={distro.iconUrl} name={distro.name} size={18} />
+                                                <span className="flex-1">{distro.name}</span>
+                                                <span className="text-[11.5px] font-mono text-[var(--text-muted)] tabular-nums">
+                                                    {DISTRO_COUNTS[distro.id]}
                                                 </span>
-                                                <span className="font-semibold text-[var(--text-primary)] shrink-0">Use</span>
+                                                {active ? (
+                                                    <Check className="w-4 h-4 shrink-0 check-draw" style={{ color: distro.color }} strokeWidth={2.5} />
+                                                ) : (
+                                                    <span className="w-4 shrink-0" />
+                                                )}
                                             </button>
-                                        )}
+                                        );
+                                    })}
+
+                                    <div className="mt-1.5 pt-1.5 border-t border-[var(--border-primary)]">
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setHasSwitchedView(true);
+                                                setResolverOpen(true);
+                                            }}
+                                            className="w-full flex items-center justify-between gap-2 py-2 px-2.5 rounded-[6px] text-left text-[12.5px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] pressable-row cursor-pointer"
+                                        >
+                                            <span>Don&apos;t see your distro?</span>
+                                            <ChevronRight className="w-3.5 h-3.5 opacity-70" />
+                                        </button>
                                     </div>
-                                )}
-                            </div>
+                                </div>
+                            )}
                         </div>
                     )}
 
@@ -354,7 +344,7 @@ export function Sidebar({
                             role="switch"
                             aria-checked={useFlatpakFallback}
                             onClick={() => setUseFlatpakFallback(!useFlatpakFallback)}
-                            className="mt-2 w-full flex items-center justify-between gap-2.5 px-1 py-2 text-left cursor-pointer group"
+                            className="mt-2 w-full flex items-center justify-between gap-2.5 px-1 py-2 text-left cursor-pointer group pressable-row"
                             title={
                                 hasFlatpakFallbackPackages && flatpakFallbackAppNames.length > 0
                                     ? `Flatpak fallback (${flatpakFallbackAppNames.length}): ${flatpakFallbackAppNames.join(', ')}`
@@ -367,7 +357,7 @@ export function Sidebar({
                                     Flatpak fallback
                                 </span>
                                 <span
-                                    className={`text-[12px] font-mono shrink-0 ${
+                                    className={`text-[12px] font-mono shrink-0 transition-colors ${
                                         useFlatpakFallback
                                             ? 'text-[var(--flatpak-text)] font-semibold'
                                             : 'text-[var(--text-muted)]'
@@ -380,15 +370,15 @@ export function Sidebar({
                             </div>
 
                             <span
-                                className={`relative inline-flex h-[18px] w-8 shrink-0 items-center rounded-full transition-colors duration-150 ${
+                                className={`relative inline-flex h-[19px] w-[34px] shrink-0 items-center rounded-full transition-colors duration-200 ${
                                     useFlatpakFallback
                                         ? 'bg-[#4A90D9]'
                                         : 'bg-[var(--bg-tertiary)] border border-[var(--border-secondary)]'
                                 }`}
                             >
                                 <span
-                                    className={`inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform duration-150 ${
-                                        useFlatpakFallback ? 'translate-x-[15px]' : 'translate-x-[1.5px]'
+                                    className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow-xs switch-thumb ${
+                                        useFlatpakFallback ? 'translate-x-[17px]' : 'translate-x-[2px]'
                                     }`}
                                 />
                             </span>
@@ -424,7 +414,7 @@ export function Sidebar({
                                 Command
                             </span>
                             {selectedCount > 0 && (
-                                <span className="font-mono text-[12px] font-bold text-[var(--text-primary)]">
+                                <span key={selectedCount} className="font-mono text-[12px] font-bold text-[var(--text-primary)] badge-pop inline-block">
                                     {selectedCount}
                                 </span>
                             )}
@@ -532,12 +522,12 @@ export function Sidebar({
                             type="button"
                             onClick={onCopy}
                             disabled={selectedCount === 0}
-                            className={`w-full h-[43px] flex items-center justify-center gap-2 rounded-[7px] text-[14.5px] font-bold transition-all duration-120 ${
+                            className={`w-full h-[43px] flex items-center justify-center gap-2 rounded-[7px] text-[14.5px] font-bold pressable ${
                                 selectedCount === 0
                                     ? 'opacity-35 cursor-not-allowed bg-[var(--bg-secondary)] text-[var(--text-muted)]'
                                     : activeShortcut === 'y'
-                                        ? 'brightness-110 scale-[0.985] cursor-pointer'
-                                        : 'hover:brightness-108 active:scale-[0.985] cursor-pointer'
+                                        ? 'brightness-110 scale-[0.97] cursor-pointer'
+                                        : 'hover:brightness-108 cursor-pointer'
                             }`}
                             style={selectedCount > 0 ? { backgroundColor: distroColor, color: distroOnColor } : undefined}
                             title="Copy command (y)"
@@ -557,7 +547,7 @@ export function Sidebar({
                                 type="button"
                                 onClick={onOpenDrawer}
                                 disabled={selectedCount === 0}
-                                className={`h-[39px] flex items-center justify-center gap-1.5 rounded-[7px] text-[13.5px] font-semibold border transition-colors ${
+                                className={`h-[39px] flex items-center justify-center gap-1.5 rounded-[7px] text-[13.5px] font-semibold border pressable ${
                                     selectedCount === 0
                                         ? 'opacity-35 cursor-not-allowed bg-[var(--bg-secondary)] border-[var(--border-primary)] text-[var(--text-muted)]'
                                         : 'bg-[var(--bg-secondary)] border-[var(--border-primary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] hover:border-[var(--border-secondary)] cursor-pointer'
@@ -572,11 +562,11 @@ export function Sidebar({
                                 type="button"
                                 onClick={onDownload}
                                 disabled={selectedCount === 0}
-                                className={`h-[39px] flex items-center justify-center gap-1.5 rounded-[7px] text-[13.5px] font-semibold border transition-colors ${
+                                className={`h-[39px] flex items-center justify-center gap-1.5 rounded-[7px] text-[13.5px] font-semibold border pressable ${
                                     selectedCount === 0
                                         ? 'opacity-35 cursor-not-allowed bg-[var(--bg-secondary)] border-[var(--border-primary)] text-[var(--text-muted)]'
                                         : activeShortcut === 'd'
-                                            ? 'bg-[var(--bg-tertiary)] border-[var(--border-secondary)] text-[var(--text-primary)] scale-[0.98] cursor-pointer'
+                                            ? 'bg-[var(--bg-tertiary)] border-[var(--border-secondary)] text-[var(--text-primary)] scale-[0.97] cursor-pointer'
                                             : 'bg-[var(--bg-secondary)] border-[var(--border-primary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] hover:border-[var(--border-secondary)] cursor-pointer'
                                 }`}
                                 title="Download script (d)"

@@ -2,11 +2,11 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronDown } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight } from 'lucide-react';
 import { distros, apps, isAppAvailable, type DistroId } from '@/lib/data';
-import { findDistroAlias } from '@/lib/distroAliases';
 import { analytics } from '@/lib/analytics';
 import { DistroIcon } from './DistroIcon';
+import { DistroResolverPanel } from './DistroResolverPanel';
 
 const DISTRO_COUNTS: Record<DistroId, number> = Object.fromEntries(
     distros.map(d => [d.id, apps.filter(a => isAppAvailable(a, d.id)).length])
@@ -22,10 +22,9 @@ export function DistroSelector({
     const [isOpen, setIsOpen] = useState(false);
     const [mounted, setMounted] = useState(false);
     const [resolverOpen, setResolverOpen] = useState(false);
-    const [resolverQuery, setResolverQuery] = useState('');
+    const [hasSwitchedView, setHasSwitchedView] = useState(false);
     const buttonRef = useRef<HTMLButtonElement>(null);
     const listboxRef = useRef<HTMLDivElement>(null);
-    const resolverInputRef = useRef<HTMLInputElement>(null);
     const [dropdownPos, setDropdownPos] = useState({ top: 0, right: 0 });
     const currentDistro = distros.find(d => d.id === selectedDistro);
 
@@ -47,20 +46,20 @@ export function DistroSelector({
             });
         } else {
             setResolverOpen(false);
-            setResolverQuery('');
+            setHasSwitchedView(false);
         }
     }, [isOpen]);
 
     useEffect(() => {
         if (!isOpen) return;
         const onKey = (e: KeyboardEvent) => {
+            if (resolverOpen) return;
             if (e.key === 'Escape') {
                 e.preventDefault();
                 setIsOpen(false);
                 buttonRef.current?.focus();
                 return;
             }
-            if (document.activeElement === resolverInputRef.current) return;
             if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
                 const options = Array.from(listboxRef.current?.querySelectorAll<HTMLButtonElement>('[role="option"]') ?? []);
                 if (options.length === 0) return;
@@ -86,9 +85,7 @@ export function DistroSelector({
             window.removeEventListener('resize', onResize);
             window.removeEventListener('scroll', onScroll, true);
         };
-    }, [isOpen]);
-
-    const aliasMatch = resolverQuery.trim() ? findDistroAlias(resolverQuery) : null;
+    }, [isOpen, resolverOpen]);
 
     const dropdown = isOpen && mounted ? (
         <>
@@ -98,90 +95,84 @@ export function DistroSelector({
             />
             <div
                 ref={listboxRef}
-                role="listbox"
-                aria-label="Distributions"
-                className="fixed z-[9999] min-w-[248px] max-h-[72vh] overflow-y-auto scrollbar-thin p-1.5 rounded-[10px] bg-[var(--bg-secondary)] border border-[var(--border-secondary)] shadow-[0_16px_40px_rgba(0,0,0,0.4)] dropdown-spring"
+                role={resolverOpen ? 'dialog' : 'listbox'}
+                aria-label={resolverOpen ? 'Find compatible distribution' : 'Distributions'}
+                className="fixed z-[9999] w-[280px] max-h-[72vh] overflow-y-auto overflow-x-hidden scrollbar-thin p-2 rounded-[10px] bg-[var(--bg-secondary)] border border-[var(--border-secondary)] shadow-[0_18px_44px_rgba(0,0,0,0.44)] dropdown-spring-right"
                 style={{
                     top: dropdownPos.top,
                     right: dropdownPos.right,
                 }}
             >
-                {distros.map((distro) => {
-                    const active = selectedDistro === distro.id;
-                    return (
-                        <button
-                            key={distro.id}
-                            type="button"
-                            role="option"
-                            aria-selected={active}
-                            onClick={() => {
-                                onSelect(distro.id);
-                                setIsOpen(false);
-                                analytics.distroSelected(distro.name);
-                            }}
-                            className={`w-full flex items-center gap-2.5 py-2 px-2.5 rounded-[6px] text-left text-sm transition-colors duration-100 cursor-pointer ${
-                                active ? 'font-semibold text-[var(--text-primary)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
-                            }`}
-                            style={{
-                                backgroundColor: active ? `color-mix(in srgb, ${distro.color}, transparent 84%)` : undefined,
-                            }}
-                        >
-                            <DistroIcon url={distro.iconUrl} name={distro.name} size={18} />
-                            <span className="flex-1">{distro.name}</span>
-                            <span className="text-[11px] font-mono text-[var(--text-muted)]">
-                                {DISTRO_COUNTS[distro.id]}
-                            </span>
-                            {active ? (
-                                <Check className="w-4 h-4 shrink-0" style={{ color: distro.color }} strokeWidth={2.5} />
-                            ) : (
-                                <span className="w-4 shrink-0" />
-                            )}
-                        </button>
-                    );
-                })}
-
-                <div className="mt-1 pt-1.5 border-t border-[var(--border-primary)]">
-                    {!resolverOpen ? (
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setResolverOpen(true);
-                                requestAnimationFrame(() => resolverInputRef.current?.focus());
-                            }}
-                            className="w-full py-1.5 px-2.5 rounded-[6px] text-left text-xs text-[var(--text-muted)] hover:text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
-                        >
-                            Don&apos;t see your distro?
-                        </button>
-                    ) : (
-                        <div className="p-1 space-y-1.5">
-                            <input
-                                ref={resolverInputRef}
-                                type="text"
-                                value={resolverQuery}
-                                onChange={(e) => setResolverQuery(e.target.value)}
-                                placeholder="Mint, CachyOS, Bazzite..."
-                                aria-label="Find compatible distribution"
-                                className="w-full h-8 px-2.5 rounded-[6px] bg-[var(--bg-well)] border border-[var(--border-secondary)] text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)]/60 outline-none"
-                            />
-                            {aliasMatch && (
+                {resolverOpen ? (
+                    <DistroResolverPanel
+                        selectedDistro={selectedDistro}
+                        compact
+                        onBack={() => {
+                            setHasSwitchedView(true);
+                            setResolverOpen(false);
+                        }}
+                        onPick={(match) => {
+                            onSelect(match.target);
+                            setIsOpen(false);
+                            analytics.distroSelected(match.targetName);
+                        }}
+                        onPickFlatpakFallback={() => {
+                            onSelect('flatpak');
+                            setIsOpen(false);
+                            analytics.distroSelected('Flatpak');
+                        }}
+                    />
+                ) : (
+                    <div className={hasSwitchedView ? 'animate-mobile-slide-left' : ''}>
+                        {distros.map((distro) => {
+                            const active = selectedDistro === distro.id;
+                            return (
                                 <button
+                                    key={distro.id}
                                     type="button"
+                                    role="option"
+                                    aria-selected={active}
                                     onClick={() => {
-                                        onSelect(aliasMatch.target);
+                                        onSelect(distro.id);
                                         setIsOpen(false);
-                                        analytics.distroSelected(aliasMatch.targetName);
+                                        analytics.distroSelected(distro.name);
                                     }}
-                                    className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-[6px] bg-[var(--bg-tertiary)] text-xs text-left hover:brightness-110 transition-all cursor-pointer"
+                                    className={`w-full flex items-center gap-2.5 py-2 px-2.5 rounded-[6px] text-left text-sm pressable-row cursor-pointer ${
+                                        active ? 'font-semibold text-[var(--text-primary)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
+                                    }`}
+                                    style={{
+                                        backgroundColor: active ? `color-mix(in srgb, ${distro.color}, transparent 84%)` : undefined,
+                                    }}
                                 >
-                                    <span className="text-[var(--text-secondary)] truncate">
-                                        <strong className="text-[var(--text-primary)]">{aliasMatch.label}</strong> &rarr; {aliasMatch.targetName}
+                                    <DistroIcon url={distro.iconUrl} name={distro.name} size={18} />
+                                    <span className="flex-1">{distro.name}</span>
+                                    <span className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
+                                        {DISTRO_COUNTS[distro.id]}
                                     </span>
-                                    <span className="font-semibold text-[var(--text-primary)] shrink-0">Use</span>
+                                    {active ? (
+                                        <Check className="w-4 h-4 shrink-0 check-draw" style={{ color: distro.color }} strokeWidth={2.5} />
+                                    ) : (
+                                        <span className="w-4 shrink-0" />
+                                    )}
                                 </button>
-                            )}
+                            );
+                        })}
+
+                        <div className="mt-1.5 pt-1.5 border-t border-[var(--border-primary)]">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setHasSwitchedView(true);
+                                    setResolverOpen(true);
+                                }}
+                                className="w-full flex items-center justify-between gap-2 py-2 px-2.5 rounded-[6px] text-left text-[12.5px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] pressable-row cursor-pointer"
+                            >
+                                <span>Don&apos;t see your distro?</span>
+                                <ChevronRight className="w-3.5 h-3.5 opacity-70" />
+                            </button>
                         </div>
-                    )}
-                </div>
+                    </div>
+                )}
             </div>
         </>
     ) : null;
@@ -195,7 +186,7 @@ export function DistroSelector({
                 aria-haspopup="listbox"
                 aria-expanded={isOpen}
                 aria-label={`Select distribution, current: ${currentDistro?.name}`}
-                className="inline-flex items-center gap-2 h-9 px-3 border border-[var(--border-primary)] bg-[var(--bg-secondary)] hover:bg-[var(--bg-tertiary)] rounded-[7px] text-sm font-semibold text-[var(--text-primary)] transition-colors duration-150 cursor-pointer"
+                className="inline-flex items-center gap-2 h-9 px-3 border border-[var(--border-primary)] bg-[var(--bg-secondary)] hover:bg-[var(--bg-tertiary)] hover:border-[var(--border-secondary)] rounded-[7px] text-sm font-semibold text-[var(--text-primary)] pressable cursor-pointer"
             >
                 <DistroIcon url={currentDistro?.iconUrl || ''} name={currentDistro?.name || ''} size={18} />
                 <span>{currentDistro?.name}</span>

@@ -82,7 +82,7 @@ export function CategoryHeader({
             tabIndex={isTabStop ? 0 : -1}
             aria-expanded={isExpanded}
             aria-label={`${category} category, ${selectedCount} apps selected`}
-            className="category-header group w-full pt-1 pb-2.5 px-1.5 mb-2 flex items-center gap-2.5 text-left transition-colors duration-150 outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--header-color)] rounded-t-md cursor-pointer border-b-[1.5px]"
+            className="category-header group w-full pt-1 pb-2.5 px-1.5 mb-2 flex items-center gap-2.5 text-left outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--header-color)] rounded-t-md cursor-pointer border-b-[1.5px] pressable-row"
             style={{
                 borderBottomColor: isFocused
                     ? accentColor
@@ -99,7 +99,8 @@ export function CategoryHeader({
             </span>
             {selectedCount > 0 && (
                 <span
-                    className="font-mono text-[12.5px] font-semibold tabular-nums shrink-0"
+                    key={selectedCount}
+                    className="font-mono text-[12.5px] font-semibold tabular-nums shrink-0 badge-pop inline-block"
                     style={{ color: accentColor }}
                 >
                     {selectedCount}

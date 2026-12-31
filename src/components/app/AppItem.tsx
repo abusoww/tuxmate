@@ -84,14 +84,16 @@ export const AppItem = memo(function AppItem({
 
     return (
         <div
-            className="group w-full flex items-center gap-2 py-[6px] px-1.5 rounded-[6px] transition-colors duration-120 select-none hover:bg-[var(--bg-hover)]"
+            className={`group w-full flex items-center gap-2 py-[6px] px-1.5 rounded-[6px] select-none hover:bg-[var(--bg-hover)] ${
+                isAvailable ? 'pressable-row' : 'transition-colors duration-120'
+            }`}
             style={{
                 backgroundColor: isFocused
                     ? `color-mix(in srgb, ${checkboxColor}, transparent 86%)`
                     : undefined,
                 '--item-color': checkboxColor,
             } as React.CSSProperties}
-            onMouseEnter={(e) => openHoverCard(e, isAvailable ? 320 : 140)}
+            onMouseEnter={(e) => openHoverCard(e, isAvailable ? 260 : 120)}
             onMouseLeave={onTooltipLeave}
         >
             <div

@@ -670,7 +670,7 @@ export default function Home() {
                 <main className="flex-1 px-5 sm:px-7 lg:px-10 pt-6 lg:pt-8 pb-32">
                     <div className="max-w-[1640px] mx-auto">
                         {distroSuggestion && suggestedDistroMeta && (
-                            <div className="mb-6 flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-xl border border-[var(--border-secondary)] bg-[var(--bg-secondary)]/80">
+                            <div className="mb-6 flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-xl border border-[var(--border-secondary)] bg-[var(--bg-secondary)]/85 animate-item-reveal">
                                 <div className="flex items-center gap-3 min-w-0">
                                     <DistroIcon url={suggestedDistroMeta.iconUrl} name={suggestedDistroMeta.name} size={20} />
                                     <div className="min-w-0">
@@ -689,7 +689,7 @@ export default function Home() {
                                         setSearchQuery('');
                                         analytics.distroSelected(suggestedDistroMeta.name);
                                     }}
-                                    className="px-3.5 h-8 rounded-lg text-xs font-semibold shrink-0 transition-opacity hover:opacity-90 active:scale-[0.98]"
+                                    className="px-3.5 h-8 rounded-lg text-xs font-semibold shrink-0 hover:brightness-108 pressable cursor-pointer"
                                     style={{
                                         backgroundColor: suggestedDistroMeta.color,
                                         color: suggestedDistroMeta.onColor,

@@ -74,7 +74,7 @@ export const MobileAppRow = memo(function MobileAppRow({
                 if (isAvailable) onToggle();
                 else onInspectUnavailable(app);
             }}
-            className="w-full min-h-[58px] py-2.5 px-0.5 flex items-center gap-3 text-left select-none transition-opacity duration-120 active:opacity-75"
+            className="w-full min-h-[58px] py-2.5 px-0.5 flex items-center gap-3 text-left select-none pressable-row"
         >
             <div className={`w-[26px] h-[26px] flex items-center justify-center shrink-0 ${!isAvailable ? 'grayscale opacity-35' : ''}`}>
                 <AppIcon url={getIconUrl(app.icon, app.id)} name={app.name} />

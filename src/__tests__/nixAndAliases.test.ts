@@ -1,8 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { describe, it, expect } from 'vitest';
-import { apps } from '@/lib/data';
+import { apps, distros } from '@/lib/data';
 import { generateCommandline, generateInstallScript } from '@/lib/generateInstallScript';
-import { findDistroAlias } from '@/lib/distroAliases';
+import { findDistroAlias, searchDistroAliases } from '@/lib/distroAliases';
 import { buildAppHoverCardData } from '@/lib/tooltips';
 
 describe('Nix output modes', () => {
@@ -90,14 +90,40 @@ describe('Smart distro alias resolver', () => {
         expect(findDistroAlias('Zorin')?.target).toBe('ubuntu');
     });
 
+    it('returns instant multi-result matches from the first character in the distro resolver', () => {
+        const popular = searchDistroAliases('');
+        expect(popular.length).toBeGreaterThanOrEqual(3);
+        expect(popular.some(m => m.label === 'Linux Mint')).toBe(true);
+
+        const singleChar = searchDistroAliases('m');
+        expect(singleChar.length).toBeGreaterThanOrEqual(3);
+        expect(singleChar.map(m => m.label)).toContain('Linux Mint');
+
+        const twoChars = searchDistroAliases('mi');
+        expect(twoChars.length).toBeGreaterThanOrEqual(2);
+        expect(twoChars[0].label).toBe('Linux Mint');
+        expect(twoChars.some(m => m.target === 'debian')).toBe(true);
+
+        const threeCharsGlobal = findDistroAlias('min');
+        expect(threeCharsGlobal?.target).toBe('ubuntu');
+        expect(threeCharsGlobal?.label).toBe('Linux Mint');
+    });
+
     it('omits suggestions when already on the target distro or searching normal apps', () => {
         expect(findDistroAlias('Linux Mint', 'ubuntu')).toBeNull();
         expect(findDistroAlias('CachyOS', 'arch')).toBeNull();
         expect(findDistroAlias('Bazzite', 'flatpak')).toBeNull();
+        expect(findDistroAlias('steam')).toBeNull();
         expect(findDistroAlias('firefox')).toBeNull();
         expect(findDistroAlias('obsidian')).toBeNull();
         expect(findDistroAlias('git')).toBeNull();
         expect(findDistroAlias('vim')).toBeNull();
+
+        const distroIds = new Set<string>(distros.map(d => d.id));
+        for (const app of apps) {
+            if (distroIds.has(app.id) || distroIds.has(app.name.toLowerCase())) continue;
+            expect(findDistroAlias(app.name), `False distro alias match for app "${app.name}"`).toBeNull();
+        }
     });
 });
 

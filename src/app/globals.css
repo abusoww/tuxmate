@@ -44,6 +44,11 @@
     --cat-gray: #969087;
     --cat-violet: #9e78f2;
     --cat-fuchsia: #da6be6;
+
+    /* Motion physics curves */
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .light {
@@ -199,11 +204,56 @@ body::before {
 @keyframes distroDropdownOpen {
     0% {
         opacity: 0;
-        transform: translateY(-6px) scale(0.98);
+        transform: translateY(-4px) scale(0.96);
     }
     100% {
         opacity: 1;
         transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes viewSlideForward {
+    0% {
+        opacity: 0;
+        transform: translateX(12px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes viewSlideBack {
+    0% {
+        opacity: 0;
+        transform: translateX(-12px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes itemReveal {
+    0% {
+        opacity: 0;
+        transform: translateY(5px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes badgeBounce {
+    0% {
+        transform: scale(0.76);
+    }
+    65% {
+        transform: scale(1.1);
+    }
+    100% {
+        transform: scale(1);
     }
 }
 
@@ -295,67 +345,119 @@ body::before {
 }
 
 .checkbox-pop {
-    animation: checkPop 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+    animation: checkPop 200ms var(--ease-spring);
 }
 
 .check-draw {
-    animation: checkIn 0.14s ease-out both;
+    animation: checkIn 150ms var(--ease-out) both;
+}
+
+.badge-pop {
+    animation: badgeBounce 220ms var(--ease-spring);
 }
 
 .dropdown-spring {
-    animation: distroDropdownOpen 0.16s cubic-bezier(0.16, 1, 0.3, 1) both;
+    transform-origin: top center;
+    animation: distroDropdownOpen 180ms var(--ease-out) both;
+}
+
+.dropdown-spring-right {
+    transform-origin: top right;
+    animation: distroDropdownOpen 180ms var(--ease-out) both;
 }
 
 .chevron-spring {
-    transition: transform 0.18s ease;
+    transition: transform 220ms var(--ease-out);
+}
+
+.switch-thumb {
+    transition: transform 240ms var(--ease-spring);
 }
 
 .animate-fade-in {
-    animation: fadeIn 0.16s ease-out both;
+    animation: fadeIn 160ms var(--ease-out) both;
 }
 
 .animate-fade-out {
-    animation: fadeOut 0.16s ease-in forwards;
+    animation: fadeOut 150ms ease-in forwards;
 }
 
 .animate-modal-enter {
-    animation: modalEnter 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: modalEnter 220ms var(--ease-out) both;
 }
 
 .animate-modal-exit {
-    animation: modalExit 0.16s ease-in forwards;
+    animation: modalExit 160ms ease-in forwards;
 }
 
 .animate-dock-enter {
-    animation: dockSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: dockSlideUp 260ms var(--ease-drawer) both;
 }
 
 .animate-sheet-enter {
-    animation: sheetSlideUp 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: sheetSlideUp 300ms var(--ease-drawer) both;
 }
 
 .animate-sheet-exit {
-    animation: sheetSlideDown 0.2s cubic-bezier(0.4, 0, 1, 1) forwards;
+    animation: sheetSlideDown 200ms cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 
 .animate-mobile-dock {
-    animation: mobileDockSpring 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: mobileDockSpring 280ms var(--ease-drawer) both;
 }
 
 .animate-mobile-tab {
-    animation: mobileTabReveal 0.16s ease-out both;
+    animation: mobileTabReveal 180ms var(--ease-out) both;
+}
+
+.animate-mobile-slide-right {
+    animation: viewSlideForward 200ms var(--ease-out) both;
+}
+
+.animate-mobile-slide-left {
+    animation: viewSlideBack 200ms var(--ease-out) both;
+}
+
+.animate-item-reveal {
+    animation: itemReveal 170ms var(--ease-out) both;
+}
+
+.pressable {
+    transition: transform 140ms var(--ease-out), background-color 140ms ease, border-color 140ms ease, color 140ms ease, opacity 140ms ease;
+}
+
+.pressable:active:not(:disabled) {
+    transform: scale(0.97);
+}
+
+.pressable-row {
+    transition: transform 130ms var(--ease-out), background-color 120ms ease, color 120ms ease;
+}
+
+.pressable-row:active {
+    transform: scale(0.985);
 }
 
 @media (prefers-reduced-motion: reduce) {
     .checkbox-pop,
     .check-draw,
+    .badge-pop,
     .dropdown-spring,
+    .dropdown-spring-right,
     .animate-modal-enter,
     .animate-dock-enter,
     .animate-sheet-enter,
     .animate-sheet-exit,
     .animate-mobile-dock,
-    .animate-mobile-tab {
+    .animate-mobile-tab,
+    .animate-mobile-slide-right,
+    .animate-mobile-slide-left,
+    .animate-item-reveal {
         animation: none !important;
+    }
+
+    .pressable:active,
+    .pressable-row:active {
+        transform: none !important;
     }
 }

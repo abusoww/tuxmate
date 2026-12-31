@@ -188,8 +188,8 @@ export function MobileView({
                 return;
             }
 
-            // Track whichever visible section has crossed just beneath the sticky ~92px mobile header.
-            const threshold = 118;
+            // Track whichever visible section has crossed just beneath the sticky ~99px mobile header.
+            const threshold = 128;
             let current: Category | null = null;
             for (const group of groups) {
                 const el = sectionRefs.current.get(group.category);

@@ -170,7 +170,7 @@ function MobileCommandSheetContent({
                             onClearAll();
                             onClose();
                         }}
-                        className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg text-xs font-medium text-[var(--text-muted)] active:text-red-400 outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-secondary)] transition-colors"
+                        className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg text-xs font-medium text-[var(--text-muted)] active:text-red-400 outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-secondary)] pressable"
                         aria-label="Clear all selected apps"
                     >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -181,7 +181,7 @@ function MobileCommandSheetContent({
                         type="button"
                         onClick={requestClose}
                         aria-label="Close command preview"
-                        className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-[var(--text-muted)] active:text-[var(--text-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-secondary)] transition-colors"
+                        className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-[var(--text-muted)] active:text-[var(--text-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-secondary)] pressable"
                     >
                         <X className="w-5 h-5" />
                     </button>
@@ -310,7 +310,7 @@ function MobileCommandSheetContent({
                 <button
                     type="button"
                     onClick={handleCopyPrimary}
-                    className="w-full h-11 rounded-[10px] text-[13.5px] font-semibold flex items-center justify-center gap-2 active:scale-[0.985] transition-transform"
+                    className="w-full h-11 rounded-[10px] text-[13.5px] font-semibold flex items-center justify-center gap-2 pressable"
                     style={{ backgroundColor: distroColor, color: distroOnColor }}
                 >
                     {isPrimaryCopied ? (
@@ -331,7 +331,7 @@ function MobileCommandSheetContent({
                     <button
                         type="button"
                         onClick={onDownload}
-                        className="h-10 rounded-[10px] border border-[var(--border-primary)] bg-[var(--bg-secondary)] active:bg-[var(--bg-hover)] text-xs font-semibold text-[var(--text-primary)] flex items-center justify-center gap-1.5 transition-colors"
+                        className="h-10 rounded-[10px] border border-[var(--border-primary)] bg-[var(--bg-secondary)] active:bg-[var(--bg-hover)] text-xs font-semibold text-[var(--text-primary)] flex items-center justify-center gap-1.5 pressable"
                     >
                         <Download className="w-3.5 h-3.5 text-[var(--text-muted)]" />
                         <span>{isNixConfig ? `Download ${nixFileName}` : 'Download .sh'}</span>
@@ -340,7 +340,7 @@ function MobileCommandSheetContent({
                     <button
                         type="button"
                         onClick={handleOpenShare}
-                        className={`h-10 rounded-[10px] border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+                        className={`h-10 rounded-[10px] border text-xs font-semibold flex items-center justify-center gap-1.5 pressable ${
                             linkCopied
                                 ? 'border-emerald-500/35 bg-emerald-500/12 text-[var(--success-text)]'
                                 : 'border-[var(--border-primary)] bg-[var(--bg-secondary)] active:bg-[var(--bg-hover)] text-[var(--text-primary)]'

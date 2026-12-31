@@ -124,16 +124,28 @@ export function Tooltip({
             style={{
                 left: tooltipLeft,
                 top: placeBelow ? current.bottom : current.top,
+                transition: current.instant
+                    ? 'left 150ms var(--ease-out), top 150ms var(--ease-out)'
+                    : undefined,
             }}
             onMouseEnter={onMouseEnter}
             onMouseLeave={onMouseLeave}
         >
             <div
-                className={`absolute left-0 ${placeBelow ? 'top-0 pt-2' : 'bottom-0 pb-2'} transition-all duration-120 ${
-                    visible
-                        ? 'opacity-100 translate-y-0'
-                        : `opacity-0 pointer-events-none ${placeBelow ? '-translate-y-1' : 'translate-y-1'}`
-                }`}
+                className={`absolute left-0 ${placeBelow ? 'top-0 pt-2' : 'bottom-0 pb-2'}`}
+                style={{
+                    transformOrigin: placeBelow ? 'top center' : 'bottom center',
+                    opacity: visible ? 1 : 0,
+                    transform: visible
+                        ? 'translateY(0) scale(1)'
+                        : placeBelow
+                            ? 'translateY(-4px) scale(0.96)'
+                            : 'translateY(4px) scale(0.96)',
+                    pointerEvents: visible ? 'auto' : 'none',
+                    transition: current.instant
+                        ? 'opacity 90ms ease-out'
+                        : 'transform 160ms var(--ease-out), opacity 140ms var(--ease-out)',
+                }}
             >
                 <div
                     className="px-3.5 py-3 rounded-[10px] bg-[var(--bg-secondary)] border border-[var(--border-secondary)] shadow-[0_16px_40px_rgba(0,0,0,0.4)]"
@@ -180,7 +192,7 @@ export function Tooltip({
                                             void handleCopyPkg(current.card!.packageValue!);
                                         }}
                                         title="Click to copy package target"
-                                        className="group/pkg inline-flex items-center gap-1.5 font-mono text-[12px] font-medium text-[var(--text-primary)] hover:text-[var(--link-text)] break-all text-right cursor-pointer transition-colors"
+                                        className="group/pkg inline-flex items-center gap-1.5 font-mono text-[12px] font-medium text-[var(--text-primary)] hover:text-[var(--link-text)] break-all text-right cursor-pointer pressable"
                                     >
                                         <span>{current.card.packageValue}</span>
                                         {copiedPkg === current.card.packageValue ? (
@@ -217,7 +229,7 @@ export function Tooltip({
                                         onEnableFlatpakFallback(current.card!.appId);
                                         onDismiss?.();
                                     }}
-                                    className="mt-2.5 w-full h-8 px-3 rounded-[6px] border border-[#4A90D9]/40 bg-[#4A90D9]/12 hover:bg-[#4A90D9]/20 text-[12px] font-semibold text-[var(--flatpak-text)] transition-colors cursor-pointer"
+                                    className="mt-2.5 w-full h-8 px-3 rounded-[6px] border border-[#4A90D9]/40 bg-[#4A90D9]/12 hover:bg-[#4A90D9]/20 text-[12px] font-semibold text-[var(--flatpak-text)] pressable cursor-pointer"
                                 >
                                     Enable Flatpak fallback &amp; select
                                 </button>

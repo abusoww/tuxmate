@@ -159,10 +159,10 @@ export function MobileAppList({
     return (
         <div
             key={viewKey}
-            className="px-4 pt-3 pb-[calc(6.5rem+env(safe-area-inset-bottom))] space-y-6"
+            className="px-4 pt-4 pb-[calc(6.75rem+env(safe-area-inset-bottom))] space-y-8"
         >
             {distroSuggestion && suggestedDistro && onSwitchDistro && (
-                <div className="p-3.5 rounded-[10px] border border-[var(--border-secondary)] bg-[var(--bg-secondary)] flex items-center justify-between gap-3">
+                <div className="p-3.5 rounded-[10px] border border-[var(--border-secondary)] bg-[var(--bg-secondary)] flex items-center justify-between gap-3 animate-item-reveal">
                     <div className="flex items-center gap-2.5 min-w-0">
                         <DistroIcon url={suggestedDistro.iconUrl} name={suggestedDistro.name} size={22} />
                         <div className="min-w-0">
@@ -180,7 +180,7 @@ export function MobileAppList({
                             onSwitchDistro(suggestedDistro.id);
                             onClearSearch();
                         }}
-                        className="h-8 px-3 rounded-[7px] text-xs font-bold shrink-0"
+                        className="h-8 px-3 rounded-[7px] text-xs font-bold shrink-0 pressable"
                         style={{ backgroundColor: suggestedDistro.color, color: suggestedDistro.onColor }}
                     >
                         Switch
@@ -200,39 +200,44 @@ export function MobileAppList({
                         ref={(el) => registerSectionRef?.(category, el)}
                         data-mobile-category={category}
                         aria-label={category}
-                        className="scroll-mt-[104px]"
+                        className="scroll-mt-[110px]"
                     >
                         <button
                             type="button"
                             onClick={() => onToggleCategory(category)}
                             aria-expanded={isExpanded}
                             aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${category}`}
-                            className="w-full pt-1 pb-2.5 mb-1 flex items-center gap-2.5 text-left border-b-[1.5px]"
+                            className="w-full pt-1.5 pb-3 mb-1.5 px-1 flex items-center gap-2.5 text-left border-b-[2px] rounded-t-md active:bg-[var(--bg-hover)] pressable-row"
                             style={{
-                                borderBottomColor: `color-mix(in srgb, ${meta.color} 42%, var(--border-primary))`,
+                                borderBottomColor: `color-mix(in srgb, ${meta.color} 60%, var(--border-primary))`,
                             }}
                         >
-                            <Icon className="w-[18px] h-[18px] shrink-0" style={{ color: meta.color }} strokeWidth={2.1} />
-                            <h2 className="flex-1 text-[17px] font-bold tracking-[-0.02em] text-[var(--text-primary)] truncate">
+                            <Icon className="w-[20px] h-[20px] shrink-0" style={{ color: meta.color }} strokeWidth={2.2} />
+                            <h2 className="flex-1 text-[18.5px] font-extrabold tracking-[-0.025em] leading-tight text-[var(--text-primary)] truncate">
                                 {category}
                             </h2>
-                            {selectedInCat > 0 && (
+                            {selectedInCat > 0 ? (
                                 <span
-                                    className="font-mono text-[12.5px] font-bold shrink-0"
+                                    key={selectedInCat}
+                                    className="font-mono text-[13px] font-bold shrink-0 badge-pop inline-block"
                                     style={{ color: meta.color }}
                                 >
                                     {selectedInCat}
                                 </span>
+                            ) : (
+                                <span className="font-mono text-[12px] font-medium text-[var(--text-subtle)] shrink-0 tabular-nums">
+                                    {categoryApps.length}
+                                </span>
                             )}
                             <ChevronDown
-                                className={`w-4 h-4 text-[var(--text-subtle)] chevron-spring shrink-0 ${
+                                className={`w-[17px] h-[17px] text-[var(--text-muted)] chevron-spring shrink-0 ${
                                     isExpanded ? 'rotate-0' : '-rotate-90'
                                 }`}
                             />
                         </button>
 
                         <div
-                            className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
+                            className={`grid transition-[grid-template-rows,opacity] duration-260 ease-[var(--ease-drawer)] ${
                                 isExpanded ? 'grid-rows-[1fr] opacity-100 visible' : 'grid-rows-[0fr] opacity-0 invisible'
                             }`}
                         >

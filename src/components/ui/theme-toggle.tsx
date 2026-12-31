@@ -27,7 +27,7 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
     };
 
     if (!mounted) {
-        return <div className={cn('w-[62px] h-8 shrink-0', className)} />;
+        return <div className={cn('w-[66px] h-8 shrink-0', className)} />;
     }
 
     return (
@@ -35,31 +35,50 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
             type="button"
             onClick={handleClick}
             aria-label="Toggle theme"
+            aria-pressed={!isDark}
             title="Toggle light/dark theme (t)"
             className={cn(
-                'inline-flex items-center gap-0.5 h-8 p-0.5 rounded-lg cursor-pointer shrink-0 transition-colors',
+                'relative inline-grid grid-cols-2 items-center w-[66px] h-8 p-[3px] rounded-[9px] bg-[var(--bg-well)] border border-[var(--border-primary)] hover:border-[var(--border-secondary)] cursor-pointer shrink-0 select-none pressable',
                 className
             )}
         >
             <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-[3px] bottom-[3px] left-[3px] w-[calc(50%-3px)] rounded-[6px] bg-[var(--bg-secondary)] border border-[var(--border-secondary)]/70 shadow-xs"
+                style={{
+                    transform: isDark ? 'translateX(0%)' : 'translateX(100%)',
+                    transition: 'transform 280ms var(--ease-spring), background-color 200ms ease',
+                }}
+            />
+            <span
                 className={cn(
-                    'flex items-center justify-center w-7 h-7 rounded-md transition-colors duration-150',
-                    isDark
-                        ? 'bg-[var(--bg-secondary)] text-[var(--text-primary)]'
-                        : 'text-[var(--text-subtle)] hover:text-[var(--text-secondary)]'
+                    'relative z-10 flex items-center justify-center h-full transition-colors duration-200',
+                    isDark ? 'text-[var(--text-primary)]' : 'text-[var(--text-subtle)]'
                 )}
             >
-                <Moon className="w-[15px] h-[15px]" strokeWidth={1.85} />
+                <Moon
+                    className="w-[14.5px] h-[14.5px]"
+                    strokeWidth={1.9}
+                    style={{
+                        transform: isDark ? 'rotate(0deg) scale(1)' : 'rotate(-30deg) scale(0.84)',
+                        transition: 'transform 300ms var(--ease-spring)',
+                    }}
+                />
             </span>
             <span
                 className={cn(
-                    'flex items-center justify-center w-7 h-7 rounded-md transition-colors duration-150',
-                    !isDark
-                        ? 'bg-[var(--bg-secondary)] text-[var(--text-primary)]'
-                        : 'text-[var(--text-subtle)] hover:text-[var(--text-secondary)]'
+                    'relative z-10 flex items-center justify-center h-full transition-colors duration-200',
+                    !isDark ? 'text-[var(--text-primary)]' : 'text-[var(--text-subtle)]'
                 )}
             >
-                <Sun className="w-[15px] h-[15px]" strokeWidth={1.85} />
+                <Sun
+                    className="w-[14.5px] h-[14.5px]"
+                    strokeWidth={1.9}
+                    style={{
+                        transform: !isDark ? 'rotate(0deg) scale(1)' : 'rotate(45deg) scale(0.84)',
+                        transition: 'transform 300ms var(--ease-spring)',
+                    }}
+                />
             </span>
         </button>
     );

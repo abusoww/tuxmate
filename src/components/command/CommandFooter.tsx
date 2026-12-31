@@ -43,12 +43,12 @@ export function CommandFooter({
                     <button
                         type="button"
                         onClick={onOpenDrawer}
-                        className="inline-flex items-center gap-1.5 h-9 px-3 rounded-[7px] bg-[var(--bg-well)] border border-[var(--border-primary)] hover:border-[var(--border-secondary)] text-xs font-semibold text-[var(--text-primary)] shrink-0 transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1.5 h-9 px-3 rounded-[7px] bg-[var(--bg-well)] border border-[var(--border-primary)] hover:border-[var(--border-secondary)] text-xs font-semibold text-[var(--text-primary)] shrink-0 pressable cursor-pointer"
                         title="Preview command & full script (p)"
                     >
                         <Eye className="w-3.5 h-3.5 text-[var(--text-muted)]" />
                         <span className="hidden sm:inline">Preview</span>
-                        <span className="font-mono text-[11.5px]" style={{ color: distroColor }}>{selectedCount}</span>
+                        <span key={selectedCount} className="font-mono text-[11.5px] badge-pop inline-block" style={{ color: distroColor }}>{selectedCount}</span>
                     </button>
 
                     <button
@@ -65,7 +65,7 @@ export function CommandFooter({
                     <button
                         type="button"
                         onClick={clearAll}
-                        className="inline-flex items-center justify-center h-9 w-9 rounded-[7px] hover:bg-red-500/12 text-[var(--text-muted)] hover:text-red-400 shrink-0 transition-colors cursor-pointer"
+                        className="inline-flex items-center justify-center h-9 w-9 rounded-[7px] hover:bg-red-500/12 text-[var(--text-muted)] hover:text-red-400 shrink-0 pressable cursor-pointer"
                         title="Clear selection (c)"
                         aria-label="Clear selection"
                     >
@@ -75,7 +75,7 @@ export function CommandFooter({
                     <button
                         type="button"
                         onClick={onDownload}
-                        className="inline-flex items-center gap-1.5 h-9 px-3 rounded-[7px] border border-[var(--border-primary)] bg-[var(--bg-primary)] hover:bg-[var(--bg-tertiary)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] shrink-0 transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1.5 h-9 px-3 rounded-[7px] border border-[var(--border-primary)] bg-[var(--bg-primary)] hover:bg-[var(--bg-tertiary)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] shrink-0 pressable cursor-pointer"
                         title="Download script (d)"
                     >
                         <Download className="w-3.5 h-3.5" />
@@ -85,7 +85,7 @@ export function CommandFooter({
                     <button
                         type="button"
                         onClick={onCopy}
-                        className="inline-flex items-center gap-1.5 h-9 px-4 rounded-[7px] text-xs font-bold shrink-0 transition-all hover:brightness-108 active:scale-[0.98] cursor-pointer"
+                        className="inline-flex items-center gap-1.5 h-9 px-4 rounded-[7px] text-xs font-bold shrink-0 hover:brightness-108 pressable cursor-pointer"
                         style={{ backgroundColor: distroColor, color: distroOnColor }}
                         title="Copy command (y)"
                     >

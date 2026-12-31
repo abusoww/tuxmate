@@ -37,11 +37,11 @@ export function MobileBottomDock({
                 <button
                     type="button"
                     onClick={onOpenCommandSheet}
-                    className="flex-1 min-w-0 py-0.5 text-left active:opacity-80 transition-opacity"
+                    className="flex-1 min-w-0 py-0.5 text-left pressable-row"
                     aria-label={`Review ${selectedCount} selected apps and script`}
                 >
                     <div className="flex items-center gap-1.5">
-                        <span className="text-[13.5px] font-bold text-[var(--text-primary)] leading-tight truncate">
+                        <span key={selectedCount} className="text-[13.5px] font-bold text-[var(--text-primary)] leading-tight truncate">
                             {selectedCount === 1 ? '1 app selected' : `${selectedCount} apps selected`}
                         </span>
                         {hasRepoOptions && (
@@ -61,7 +61,7 @@ export function MobileBottomDock({
                 <button
                     type="button"
                     onClick={onCopy}
-                    className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-[9px] text-[13.5px] font-bold shrink-0 active:scale-[0.96] transition-transform"
+                    className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-[9px] text-[13.5px] font-bold shrink-0 pressable"
                     style={{ backgroundColor: distroColor, color: distroOnColor }}
                     aria-label="Copy install command"
                 >
