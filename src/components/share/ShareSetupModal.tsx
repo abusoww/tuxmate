@@ -150,7 +150,7 @@ function ShareSetupModalContent({
                         <button
                             type="button"
                             onClick={requestClose}
-                            className="p-1.5 rounded-[7px] hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                            className="p-1.5 rounded-[7px] hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] pressable cursor-pointer"
                             aria-label="Close share dialog"
                         >
                             <X className="w-[18px] h-[18px]" />
@@ -202,7 +202,7 @@ function ShareSetupModalContent({
                         <button
                             type="button"
                             onClick={() => void handleCopyLink()}
-                            className={`flex-1 h-10 px-4 rounded-[7px] text-sm font-bold flex items-center justify-center gap-2 hover:brightness-108 active:scale-[0.985] transition-all cursor-pointer ${
+                            className={`flex-1 h-10 px-4 rounded-[7px] text-sm font-bold flex items-center justify-center gap-2 hover:brightness-108 pressable cursor-pointer ${
                                 copied ? 'bg-emerald-600 text-white' : ''
                             }`}
                             style={copied ? undefined : { backgroundColor: distroColor, color: distroOnColor }}
@@ -215,7 +215,7 @@ function ShareSetupModalContent({
                             <button
                                 type="button"
                                 onClick={() => void handleNativeShare()}
-                                className="h-10 px-3.5 rounded-[7px] border border-[var(--border-primary)] bg-[var(--bg-secondary)] hover:bg-[var(--bg-tertiary)] text-sm font-semibold text-[var(--text-primary)] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                                className="h-10 px-3.5 rounded-[7px] border border-[var(--border-primary)] bg-[var(--bg-secondary)] hover:bg-[var(--bg-tertiary)] text-sm font-semibold text-[var(--text-primary)] inline-flex items-center gap-1.5 pressable cursor-pointer"
                             >
                                 <Share2 className="w-4 h-4" />
                                 <span>Share</span>

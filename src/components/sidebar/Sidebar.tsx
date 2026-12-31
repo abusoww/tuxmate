@@ -125,7 +125,14 @@ export function Sidebar({
             }
         };
         const handleKey = (e: KeyboardEvent) => {
-            if (resolverOpen) return;
+            if (resolverOpen) {
+                if (e.key === 'Escape' && !e.defaultPrevented) {
+                    e.preventDefault();
+                    setHasSwitchedView(true);
+                    setResolverOpen(false);
+                }
+                return;
+            }
             if (e.key === 'Escape') {
                 e.preventDefault();
                 setDistroOpen(false);

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
+import { useState, useMemo, useCallback, useRef, useEffect, useLayoutEffect } from 'react';
 import { Check, Copy, X, Download, Share2, FileDown, Upload } from 'lucide-react';
 import { apps, distros, getIconUrl, type DistroId } from '@/lib/data';
 import { generateInstallScript } from '@/lib/generateInstallScript';
@@ -89,6 +89,28 @@ function CommandDrawerContent({
     const [activeTab, setActiveTab] = useState<'command' | 'script' | 'apps'>('command');
     const [scriptCopied, setScriptCopied] = useState(false);
     const [isClosing, setIsClosing] = useState(false);
+    const tabRefs = useRef<Record<'command' | 'script' | 'apps', HTMLButtonElement | null>>({
+        command: null,
+        script: null,
+        apps: null,
+    });
+    const [tabIndicator, setTabIndicator] = useState<{ left: number; width: number; ready: boolean }>({
+        left: 0,
+        width: 0,
+        ready: false,
+    });
+
+    useLayoutEffect(() => {
+        const el = tabRefs.current[activeTab];
+        if (!el) return;
+        const nextLeft = el.offsetLeft;
+        const nextWidth = el.offsetWidth;
+        setTabIndicator(prev =>
+            prev.left === nextLeft && prev.width === nextWidth && prev.ready
+                ? prev
+                : { left: nextLeft, width: nextWidth, ready: true }
+        );
+    }, [activeTab, selectedCount, nixMode]);
     const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const scriptCopyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const dialogElRef = useRef<HTMLDialogElement | null>(null);
@@ -209,7 +231,7 @@ function CommandDrawerContent({
                             <button
                                 type="button"
                                 onClick={onImportProfile}
-                                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
+                                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] pressable cursor-pointer"
                                 title="Import JSON profile"
                             >
                                 <Upload className="w-3.5 h-3.5" />
@@ -218,7 +240,7 @@ function CommandDrawerContent({
                             <button
                                 type="button"
                                 onClick={onExportProfile}
-                                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
+                                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] pressable cursor-pointer"
                                 title="Export JSON profile"
                             >
                                 <FileDown className="w-3.5 h-3.5" />
@@ -227,7 +249,7 @@ function CommandDrawerContent({
                             <button
                                 type="button"
                                 onClick={onShareLink}
-                                className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] text-xs font-medium transition-colors cursor-pointer ${
+                                className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] text-xs font-medium pressable cursor-pointer ${
                                     linkCopied
                                         ? 'text-[var(--success-text)]'
                                         : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
@@ -240,7 +262,7 @@ function CommandDrawerContent({
                             <button
                                 type="button"
                                 onClick={requestClose}
-                                className="p-1.5 rounded-[7px] hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors ml-1 cursor-pointer"
+                                className="p-1.5 rounded-[7px] hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] pressable ml-1 cursor-pointer"
                                 aria-label="Close preview"
                             >
                                 <X className="w-[18px] h-[18px]" />
@@ -249,7 +271,19 @@ function CommandDrawerContent({
                     </div>
 
                     <div className="flex items-center justify-between gap-3 px-5 border-b border-[var(--border-primary)]">
-                        <div role="tablist" aria-label="Output format" className="flex items-center gap-5">
+                        <div role="tablist" aria-label="Output format" className="relative flex items-center gap-5">
+                            {tabIndicator.ready && (
+                                <span
+                                    aria-hidden="true"
+                                    className="pointer-events-none absolute bottom-0 left-0 h-[2px] rounded-t"
+                                    style={{
+                                        width: `${tabIndicator.width}px`,
+                                        transform: `translateX(${tabIndicator.left}px)`,
+                                        backgroundColor: distroColor,
+                                        transition: 'transform 220ms var(--ease-out), width 220ms var(--ease-out)',
+                                    }}
+                                />
+                            )}
                             {([
                                 { id: 'command' as const, label: isNixConfig ? 'Snippet' : 'One-liner' },
                                 { id: 'script' as const, label: isNixConfig ? nixFileLabel : 'Full script (.sh)' },
@@ -259,23 +293,18 @@ function CommandDrawerContent({
                                 return (
                                     <button
                                         key={id}
+                                        ref={(el) => { tabRefs.current[id] = el; }}
                                         type="button"
                                         role="tab"
                                         aria-selected={active}
                                         onClick={() => setActiveTab(id)}
-                                        className={`relative h-10 text-[13px] font-semibold transition-colors cursor-pointer ${
+                                        className={`relative h-10 text-[13px] font-semibold pressable cursor-pointer ${
                                             active
                                                 ? 'text-[var(--text-primary)]'
                                                 : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
                                         }`}
                                     >
                                         <span>{label}</span>
-                                        {active && (
-                                            <span
-                                                className="absolute left-0 right-0 bottom-0 h-[2px] rounded-t"
-                                                style={{ backgroundColor: distroColor }}
-                                            />
-                                        )}
                                     </button>
                                 );
                             })}
@@ -285,7 +314,7 @@ function CommandDrawerContent({
                             <button
                                 type="button"
                                 onClick={onDownload}
-                                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[7px] border border-[var(--border-primary)] bg-[var(--bg-secondary)] hover:bg-[var(--bg-tertiary)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[7px] border border-[var(--border-primary)] bg-[var(--bg-secondary)] hover:bg-[var(--bg-tertiary)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] pressable cursor-pointer"
                             >
                                 <Download className="w-3.5 h-3.5" />
                                 <span>{isNixConfig ? nixFileLabel : 'Download .sh'}</span>
@@ -293,7 +322,7 @@ function CommandDrawerContent({
                             <button
                                 type="button"
                                 onClick={handleCopyActive}
-                                className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-[7px] text-xs font-bold transition-all hover:brightness-108 active:scale-[0.98] cursor-pointer"
+                                className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-[7px] text-xs font-bold hover:brightness-108 pressable cursor-pointer"
                                 style={{ backgroundColor: distroColor, color: distroOnColor }}
                             >
                                 {isCurrentCopied ? <Check className="w-3.5 h-3.5 check-draw" /> : <Copy className="w-3.5 h-3.5" />}
@@ -326,7 +355,7 @@ function CommandDrawerContent({
                         )}
 
                         {activeTab === 'command' && (
-                            <div className="rounded-[9px] border border-[var(--border-primary)] bg-[var(--bg-well)] p-4 sm:p-5 font-mono text-[13.5px] leading-[1.65] overflow-x-auto">
+                            <div key="drawer-cmd" className="rounded-[9px] border border-[var(--border-primary)] bg-[var(--bg-well)] p-4 sm:p-5 font-mono text-[13.5px] leading-[1.65] overflow-x-auto animate-mobile-tab">
                                 <div className="flex items-start gap-2.5">
                                     {!isNixConfig && (
                                         <span className="select-none shrink-0 font-bold" style={{ color: distroColor }}>
@@ -341,13 +370,13 @@ function CommandDrawerContent({
                         )}
 
                         {activeTab === 'script' && (
-                            <pre className="rounded-[9px] border border-[var(--border-primary)] bg-[var(--bg-well)] p-4 sm:p-5 font-mono text-xs leading-[1.65] text-[var(--text-primary)] overflow-x-auto max-h-[50vh] scrollbar-thin select-text">
+                            <pre key="drawer-script" className="rounded-[9px] border border-[var(--border-primary)] bg-[var(--bg-well)] p-4 sm:p-5 font-mono text-xs leading-[1.65] text-[var(--text-primary)] overflow-x-auto max-h-[50vh] scrollbar-thin select-text animate-mobile-tab">
                                 <code>{fullScript}</code>
                             </pre>
                         )}
 
                         {activeTab === 'apps' && (
-                            <div className="divide-y divide-[var(--border-primary)]">
+                            <div key="drawer-apps" className="divide-y divide-[var(--border-primary)] animate-mobile-tab">
                                 {selectedAppList.map((app) => {
                                     const pkg = getPackageName ? getPackageName(app.id) : (app.targets[distroId] ?? null);
                                     return (

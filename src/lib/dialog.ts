@@ -54,7 +54,17 @@ export function markDialogClosing(dialog: HTMLDialogElement | null) {
 // on unmount so the browser returns focus to the element that opened it.
 export function modalDialogRef(dialog: HTMLDialogElement | null) {
     if (!dialog) return;
-    if (!dialog.open) dialog.showModal();
+    if (!dialog.open) {
+        if (!dialog.hasAttribute('tabindex')) {
+            dialog.setAttribute('tabindex', '-1');
+        }
+        dialog.showModal();
+        // Focus the dialog surface unless a descendant requests autofocus (e.g. a text field),
+        // avoiding an unsolicited browser focus ring on header close/action buttons.
+        if (!dialog.querySelector('[autofocus]')) {
+            dialog.focus({ preventScroll: true });
+        }
+    }
     if (!openDialogs.includes(dialog)) {
         openDialogs.push(dialog);
         notifyDialogListeners();
@@ -86,4 +96,4 @@ export function useBodyScrollLock(active = true) {
     }, [active]);
 }
 
-export const MODAL_DIALOG_CLASS = 'm-0 p-0 w-full h-full max-w-none max-h-none bg-transparent overflow-visible backdrop:bg-transparent';
+export const MODAL_DIALOG_CLASS = 'm-0 p-0 w-full h-full max-w-none max-h-none bg-transparent overflow-visible outline-none backdrop:bg-transparent';

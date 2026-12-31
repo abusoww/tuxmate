@@ -117,7 +117,7 @@ function MobileMenuSheetContent({
                                 <p className="text-[14.5px] font-semibold text-[var(--text-primary)]">Appearance</p>
                                 <p className="text-xs text-[var(--text-muted)] mt-0.5">Dark stone or warm cream</p>
                             </div>
-                            <ThemeToggle />
+                            <ThemeToggle showLabel />
                         </div>
 
                         <button
@@ -127,7 +127,7 @@ function MobileMenuSheetContent({
                                 setHasNavigated(true);
                                 setView('help');
                             }}
-                            className="w-full min-h-[54px] py-3 flex items-center justify-between gap-3 text-left active:opacity-75 transition-opacity"
+                            className="w-full min-h-[54px] py-3 flex items-center justify-between gap-3 text-left pressable-row"
                         >
                             <div className="flex items-center gap-3 min-w-0">
                                 <BookOpen className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
@@ -149,7 +149,7 @@ function MobileMenuSheetContent({
                                 requestClose();
                                 onImportProfile();
                             }}
-                            className="w-full min-h-[50px] py-3 flex items-center justify-between gap-3 text-left active:opacity-75 transition-opacity"
+                            className="w-full min-h-[50px] py-3 flex items-center justify-between gap-3 text-left pressable-row"
                         >
                             <div className="flex items-center gap-3 min-w-0">
                                 <Upload className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
@@ -167,7 +167,7 @@ function MobileMenuSheetContent({
                                     requestClose();
                                     onExportProfile();
                                 }}
-                                className="w-full min-h-[50px] py-3 flex items-center justify-between gap-3 text-left active:opacity-75 transition-opacity"
+                                className="w-full min-h-[50px] py-3 flex items-center justify-between gap-3 text-left pressable-row"
                             >
                                 <div className="flex items-center gap-3 min-w-0">
                                     <FileDown className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
@@ -188,7 +188,7 @@ function MobileMenuSheetContent({
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={() => analytics.githubClicked()}
-                            className="h-10 rounded-[10px] border border-[var(--border-primary)] bg-[var(--bg-secondary)] active:bg-[var(--bg-hover)] flex items-center justify-center gap-2 text-[13px] font-medium text-[var(--text-secondary)] active:text-[var(--text-primary)] transition-colors"
+                            className="h-10 rounded-[10px] border border-[var(--border-primary)] bg-[var(--bg-secondary)] active:bg-[var(--bg-hover)] flex items-center justify-center gap-2 text-[13px] font-medium text-[var(--text-secondary)] active:text-[var(--text-primary)] pressable"
                         >
                             <Github className="w-4 h-4" />
                             <span>GitHub</span>
@@ -199,7 +199,7 @@ function MobileMenuSheetContent({
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={() => analytics.contributeClicked()}
-                            className="h-10 rounded-[10px] border border-[var(--border-primary)] bg-[var(--bg-secondary)] active:bg-[var(--bg-hover)] flex items-center justify-center gap-2 text-[13px] font-medium text-[var(--text-secondary)] active:text-[var(--npm-text)] transition-colors"
+                            className="h-10 rounded-[10px] border border-[var(--border-primary)] bg-[var(--bg-secondary)] active:bg-[var(--bg-hover)] flex items-center justify-center gap-2 text-[13px] font-medium text-[var(--text-secondary)] active:text-[var(--npm-text)] pressable"
                         >
                             <Heart className="w-4 h-4" />
                             <span>Contribute</span>

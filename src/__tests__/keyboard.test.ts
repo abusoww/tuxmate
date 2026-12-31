@@ -41,6 +41,9 @@ describe('shouldIgnoreShortcut', () => {
 
         document.body.innerHTML = '<div role="listbox"><button role="option">Ubuntu</button></div>';
         expect(press(document.body, 'j')).toBe(true);
+
+        document.body.innerHTML = '<div role="dialog"><button>Linux Mint</button></div>';
+        expect(press(document.body, 't')).toBe(true);
     });
 
     it('ignores browser and system shortcuts', () => {

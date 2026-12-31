@@ -197,33 +197,33 @@ export function HowItWorks({ onOpen }: { onOpen?: () => void }) {
                 />
 
                 <div
-                    className={`relative z-10 w-full max-w-2xl max-h-[88vh] flex flex-col bg-[var(--bg-primary)] border border-[var(--border-primary)] rounded-xl shadow-2xl overflow-hidden ${
+                    className={`relative z-10 w-full max-w-2xl max-h-[88vh] flex flex-col bg-[var(--bg-primary)] border border-[var(--border-secondary)] rounded-xl shadow-2xl overflow-hidden ${
                         isClosing ? 'animate-modal-exit' : 'animate-modal-enter'
                     }`}
                 >
-                    <div className="flex items-center justify-between px-5 py-3 border-b border-[var(--border-primary)]">
+                    <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--border-primary)]">
                         <div className="flex items-baseline gap-2.5">
                             <h3 id="how-it-works-title" className="font-mono text-sm font-semibold text-[var(--text-primary)]">
                                 tuxmate(1)
                             </h3>
                             <span className="text-xs text-[var(--text-muted)]">
-                                Field Notes & Reference
+                                Field notes &amp; reference
                             </span>
                         </div>
                         <button
                             type="button"
                             onClick={handleClose}
-                            className="p-1 rounded-md hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                            className="p-1.5 rounded-[7px] hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] pressable cursor-pointer"
                             aria-label="Close help"
                         >
                             <X className="w-4 h-4" />
                         </button>
                     </div>
 
-                    <div className="flex-1 overflow-y-auto px-5 py-3.5 divide-y divide-[var(--border-primary)]/60 scrollbar-thin">
-                        <section className="pb-3.5">
-                            <h4 className="font-mono text-[11px] font-semibold uppercase tracking-widest text-[var(--text-muted)] mb-2">
-                                Tips, Gotchas & Warnings
+                    <div className="flex-1 overflow-y-auto px-5 py-4 divide-y divide-[var(--border-primary)]/60 scrollbar-thin">
+                        <section className="pb-4">
+                            <h4 className="text-[13px] font-semibold text-[var(--text-primary)] mb-2.5">
+                                Good to know
                             </h4>
                             <dl className="space-y-2 text-[12.5px]">
                                 {TIPS_AND_WARNINGS.map((item) => (
@@ -246,9 +246,9 @@ export function HowItWorks({ onOpen }: { onOpen?: () => void }) {
                             </dl>
                         </section>
 
-                        <section className="py-3.5">
-                            <h4 className="font-mono text-[11px] font-semibold uppercase tracking-widest text-[var(--text-muted)] mb-2">
-                                Keybindings
+                        <section className="py-4">
+                            <h4 className="text-[13px] font-semibold text-[var(--text-primary)] mb-2.5">
+                                Shortcuts
                             </h4>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-0.5">
                                 {KEYBINDINGS.map(([key, desc]) => (
@@ -262,9 +262,9 @@ export function HowItWorks({ onOpen }: { onOpen?: () => void }) {
                             </div>
                         </section>
 
-                        <section className="py-3.5">
-                            <h4 className="font-mono text-[11px] font-semibold uppercase tracking-widest text-[var(--text-muted)] mb-2">
-                                Verified Repositories
+                        <section className="py-4">
+                            <h4 className="text-[13px] font-semibold text-[var(--text-primary)] mb-2.5">
+                                Verified repositories
                             </h4>
                             <dl className="space-y-0.5 text-[12px]">
                                 {REPOS.map(([id, scope]) => (
@@ -276,9 +276,9 @@ export function HowItWorks({ onOpen }: { onOpen?: () => void }) {
                             </dl>
                         </section>
 
-                        <section className="pt-3.5">
-                            <h4 className="font-mono text-[11px] font-semibold uppercase tracking-widest text-[var(--text-muted)] mb-2">
-                                Badges
+                        <section className="pt-4">
+                            <h4 className="text-[13px] font-semibold text-[var(--text-primary)] mb-2.5">
+                                Labels
                             </h4>
                             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[12px] text-[var(--text-secondary)]">
                                 <span className="inline-flex items-baseline gap-1.5">
@@ -322,7 +322,7 @@ export function HowItWorks({ onOpen }: { onOpen?: () => void }) {
                 onClick={handleOpen}
                 aria-label="Help and shortcuts"
                 title="Help & shortcuts (?)"
-                className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-[13px] font-medium transition-colors duration-150 cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] text-[13px] font-medium pressable cursor-pointer ${
                     isOpen
                         ? 'bg-[var(--bg-secondary)] text-[var(--text-primary)]'
                         : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'

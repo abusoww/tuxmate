@@ -124,9 +124,6 @@ export function Tooltip({
             style={{
                 left: tooltipLeft,
                 top: placeBelow ? current.bottom : current.top,
-                transition: current.instant
-                    ? 'left 150ms var(--ease-out), top 150ms var(--ease-out)'
-                    : undefined,
             }}
             onMouseEnter={onMouseEnter}
             onMouseLeave={onMouseLeave}
@@ -139,12 +136,10 @@ export function Tooltip({
                     transform: visible
                         ? 'translateY(0) scale(1)'
                         : placeBelow
-                            ? 'translateY(-4px) scale(0.96)'
-                            : 'translateY(4px) scale(0.96)',
+                            ? 'translateY(-4px) scale(0.97)'
+                            : 'translateY(4px) scale(0.97)',
                     pointerEvents: visible ? 'auto' : 'none',
-                    transition: current.instant
-                        ? 'opacity 90ms ease-out'
-                        : 'transform 160ms var(--ease-out), opacity 140ms var(--ease-out)',
+                    transition: 'transform 160ms var(--ease-out), opacity 140ms var(--ease-out)',
                 }}
             >
                 <div

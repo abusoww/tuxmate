@@ -53,7 +53,14 @@ export function DistroSelector({
     useEffect(() => {
         if (!isOpen) return;
         const onKey = (e: KeyboardEvent) => {
-            if (resolverOpen) return;
+            if (resolverOpen) {
+                if (e.key === 'Escape' && !e.defaultPrevented) {
+                    e.preventDefault();
+                    setHasSwitchedView(true);
+                    setResolverOpen(false);
+                }
+                return;
+            }
             if (e.key === 'Escape') {
                 e.preventDefault();
                 setIsOpen(false);

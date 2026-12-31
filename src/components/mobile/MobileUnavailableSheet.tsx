@@ -139,9 +139,11 @@ function MobileUnavailableSheetContent({
                                 requestClose();
                                 onEnableFlatpakAndSelect(app);
                             }}
-                            className="w-full min-h-[46px] px-4 py-2.5 rounded-[10px] bg-[#3678BF] text-white text-[13.5px] font-semibold flex items-center justify-center gap-2 active:scale-[0.985] transition-transform"
+                            className="w-full min-h-[46px] px-4 py-2.5 rounded-[10px] bg-[#3678BF] text-white text-[13.5px] font-semibold flex items-center justify-center gap-2 pressable"
                         >
-                            <DistroIcon url="/icons/distros/flatpak.svg" name="Flatpak" size={16} />
+                            <span className="brightness-0 invert inline-flex shrink-0">
+                                <DistroIcon url="/icons/distros/flatpak.svg" name="Flatpak" size={16} />
+                            </span>
                             <span>Enable Flatpak Fallback & Select</span>
                         </button>
                         <p className="text-center font-mono text-[11.5px] text-[var(--text-muted)] truncate">

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useRef, useEffect } from 'react';
+import { useState, useMemo, useRef, useEffect, useLayoutEffect } from 'react';
 import { Check, Copy, Download, Share2, Trash2, X } from 'lucide-react';
 import { apps, distros, getIconUrl, type DistroId } from '@/lib/data';
 import { generateInstallScript } from '@/lib/generateInstallScript';
@@ -92,6 +92,28 @@ function MobileCommandSheetContent({
     const [activeTab, setActiveTab] = useState<MobileCommandTab>('command');
     const [scriptCopied, setScriptCopied] = useState(false);
     const scriptCopyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const tabRefs = useRef<Record<MobileCommandTab, HTMLButtonElement | null>>({
+        command: null,
+        script: null,
+        apps: null,
+    });
+    const [tabIndicator, setTabIndicator] = useState<{ left: number; width: number; ready: boolean }>({
+        left: 0,
+        width: 0,
+        ready: false,
+    });
+
+    useLayoutEffect(() => {
+        const el = tabRefs.current[activeTab];
+        if (!el) return;
+        const nextLeft = el.offsetLeft;
+        const nextWidth = el.offsetWidth;
+        setTabIndicator(prev =>
+            prev.left === nextLeft && prev.width === nextWidth && prev.ready
+                ? prev
+                : { left: nextLeft, width: nextWidth, ready: true }
+        );
+    }, [activeTab, selectedCount, nixMode]);
 
     useEffect(() => {
         return () => {
@@ -192,31 +214,37 @@ function MobileCommandSheetContent({
                 <div
                     role="tablist"
                     aria-label="Output view"
-                    className="flex items-center gap-5"
+                    className="relative flex items-center gap-5"
                 >
+                    {tabIndicator.ready && (
+                        <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute bottom-0 left-0 h-[2px] rounded-full"
+                            style={{
+                                width: `${tabIndicator.width}px`,
+                                transform: `translateX(${tabIndicator.left}px)`,
+                                backgroundColor: distroColor,
+                                transition: 'transform 220ms var(--ease-out), width 220ms var(--ease-out)',
+                            }}
+                        />
+                    )}
                     {tabs.map(({ id, label }) => {
                         const active = activeTab === id;
                         return (
                             <button
                                 key={id}
+                                ref={(el) => { tabRefs.current[id] = el; }}
                                 type="button"
                                 role="tab"
                                 aria-selected={active}
                                 onClick={() => setActiveTab(id)}
-                                className={`relative pb-2.5 pt-1 text-[13px] transition-colors ${
+                                className={`relative pb-2.5 pt-1 text-[13px] pressable ${
                                     active
                                         ? 'font-semibold text-[var(--text-primary)]'
                                         : 'font-medium text-[var(--text-muted)]'
                                 }`}
                             >
                                 <span>{label}</span>
-                                {active && (
-                                    <span
-                                        aria-hidden="true"
-                                        className="absolute bottom-0 left-0 right-0 h-[2px] rounded-full"
-                                        style={{ backgroundColor: distroColor }}
-                                    />
-                                )}
                             </button>
                         );
                     })}
@@ -269,12 +297,13 @@ function MobileCommandSheetContent({
 
                 {activeTab === 'apps' && (
                     <div key="tab-apps" className="divide-y divide-[var(--border-primary)]/70 animate-mobile-tab">
-                        {selectedAppList.map((app) => {
+                        {selectedAppList.map((app, idx) => {
                             const pkg = getPackageName(app.id);
                             return (
                                 <div
                                     key={app.id}
-                                    className="py-2.5 flex items-center gap-3"
+                                    className="py-2.5 flex items-center gap-3 animate-item-reveal"
+                                    style={{ animationDelay: `${Math.min(idx * 22, 140)}ms` }}
                                 >
                                     <AppIcon url={getIconUrl(app.icon, app.id)} name={app.name} />
                                     <div className="flex-1 min-w-0">
@@ -295,7 +324,7 @@ function MobileCommandSheetContent({
                                             if (removingLast) onClose();
                                         }}
                                         aria-label={`Remove ${app.name}`}
-                                        className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-[var(--text-muted)] active:text-red-400 transition-colors shrink-0"
+                                        className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-[var(--text-muted)] active:text-red-400 pressable shrink-0"
                                     >
                                         <X className="w-4 h-4" />
                                     </button>

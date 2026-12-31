@@ -96,11 +96,8 @@ export function MobileHeader({
 
     useLayoutEffect(() => {
         if (searchQuery.trim()) return;
-        const frame = requestAnimationFrame(() => {
-            syncIndicator();
-            syncScrollFades();
-        });
-        return () => cancelAnimationFrame(frame);
+        syncIndicator();
+        syncScrollFades();
     }, [activeFilter, selectedCount, searchQuery, syncIndicator, syncScrollFades]);
 
     useEffect(() => {
@@ -134,7 +131,7 @@ export function MobileHeader({
 
     return (
         <header className="sticky top-0 z-30 bg-[var(--bg-primary)]/95 backdrop-blur-md border-b border-[var(--border-secondary)]/80">
-            <div className="px-4 h-[54px] flex items-center justify-between gap-2">
+            <div className="px-3 min-[360px]:px-4 h-[54px] flex items-center justify-between gap-1.5 min-[360px]:gap-2">
                 {isSearchVisible ? (
                     <div className="flex-1 flex items-center gap-1.5 animate-mobile-tab">
                         <button
@@ -183,28 +180,28 @@ export function MobileHeader({
                     </div>
                 ) : (
                     <>
-                        <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="flex items-center gap-2 min-[360px]:gap-2.5 shrink-0">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
                                 src="/tuxmate.png"
                                 alt="TuxMate"
-                                className="w-[30px] h-[30px] object-contain shrink-0"
+                                className="w-[28px] h-[28px] min-[360px]:w-[30px] min-[360px]:h-[30px] object-contain shrink-0"
                                 style={{ imageRendering: 'pixelated' }}
                             />
-                            <h1 className="text-[19px] font-extrabold tracking-[-0.03em] text-[var(--text-primary)] leading-none truncate">
+                            <h1 className="text-[17.5px] min-[360px]:text-[19px] font-extrabold tracking-[-0.03em] text-[var(--text-primary)] leading-none whitespace-nowrap">
                                 TuxMate
                             </h1>
                         </div>
 
-                        <div className="flex items-center gap-1 shrink-0">
+                        <div className="flex items-center gap-0.5 min-[360px]:gap-1 min-w-0">
                             <button
                                 type="button"
                                 onClick={onOpenDistroSheet}
                                 aria-label={`Select distribution, current: ${currentDistro?.name}`}
-                                className="inline-flex items-center gap-1.5 h-[34px] px-2.5 rounded-[8px] border border-[var(--border-secondary)]/85 bg-[var(--bg-secondary)] active:bg-[var(--bg-tertiary)] pressable"
+                                className="inline-flex items-center gap-1.5 h-[34px] px-2 min-[360px]:px-2.5 rounded-[8px] border border-[var(--border-secondary)]/85 bg-[var(--bg-secondary)] active:bg-[var(--bg-tertiary)] pressable min-w-0"
                             >
                                 <DistroIcon url={currentDistro?.iconUrl || ''} name={currentDistro?.name || ''} size={16} />
-                                <span className="text-[13px] font-semibold text-[var(--text-primary)] max-w-[84px] truncate">
+                                <span className="text-[12.5px] min-[360px]:text-[13px] font-semibold text-[var(--text-primary)] max-w-[66px] min-[360px]:max-w-[92px] truncate">
                                     {currentDistro?.name}
                                 </span>
                                 {useFlatpakFallback && (

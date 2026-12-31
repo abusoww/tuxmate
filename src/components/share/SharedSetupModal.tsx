@@ -319,7 +319,7 @@ function SharedSetupModalContent({
                             </div>
 
                             {activeTab === 'command' ? (
-                                <div className="rounded-[9px] border border-[var(--border-primary)] bg-[var(--bg-well)] p-4 font-mono text-xs sm:text-[13px] leading-relaxed overflow-x-auto max-h-44 scrollbar-thin">
+                                <div key="shared-cmd" className="rounded-[9px] border border-[var(--border-primary)] bg-[var(--bg-well)] p-4 font-mono text-xs sm:text-[13px] leading-relaxed overflow-x-auto max-h-44 scrollbar-thin animate-mobile-tab">
                                     <div className="flex items-start gap-2.5">
                                         {!isNixConfig && (
                                             <span className="select-none shrink-0 font-bold" style={{ color: distroColor }}>
@@ -332,7 +332,7 @@ function SharedSetupModalContent({
                                     </div>
                                 </div>
                             ) : (
-                                <pre className="rounded-[9px] border border-[var(--border-primary)] bg-[var(--bg-well)] p-4 font-mono text-xs leading-[1.6] text-[var(--text-primary)] overflow-x-auto max-h-56 scrollbar-thin select-text">
+                                <pre key="shared-script" className="rounded-[9px] border border-[var(--border-primary)] bg-[var(--bg-well)] p-4 font-mono text-xs leading-[1.6] text-[var(--text-primary)] overflow-x-auto max-h-56 scrollbar-thin select-text animate-mobile-tab">
                                     <code>{fullScript}</code>
                                 </pre>
                             )}
@@ -344,7 +344,7 @@ function SharedSetupModalContent({
                             <button
                                 type="button"
                                 onClick={requestClose}
-                                className="inline-flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-[7px] border border-[var(--border-primary)] bg-[var(--bg-secondary)] hover:bg-[var(--bg-tertiary)] text-xs sm:text-sm font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                                className="inline-flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-[7px] border border-[var(--border-primary)] bg-[var(--bg-secondary)] hover:bg-[var(--bg-tertiary)] text-xs sm:text-sm font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] pressable cursor-pointer"
                             >
                                 <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
                                 <span>Customize apps</span>
@@ -353,7 +353,7 @@ function SharedSetupModalContent({
                             <button
                                 type="button"
                                 onClick={onDownload}
-                                className="inline-flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-[7px] border border-[var(--border-primary)] bg-[var(--bg-secondary)] hover:bg-[var(--bg-tertiary)] text-xs sm:text-sm font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                                className="inline-flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-[7px] border border-[var(--border-primary)] bg-[var(--bg-secondary)] hover:bg-[var(--bg-tertiary)] text-xs sm:text-sm font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] pressable cursor-pointer"
                             >
                                 <Download className="w-4 h-4 shrink-0" />
                                 <span>{isNixConfig ? 'Download .nix' : 'Download .sh'}</span>
@@ -363,7 +363,7 @@ function SharedSetupModalContent({
                         <button
                             type="button"
                             onClick={() => void handleCopyActive()}
-                            className={`w-full sm:w-auto inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-[7px] text-xs sm:text-sm font-bold hover:brightness-108 active:scale-[0.985] transition-all cursor-pointer ${
+                            className={`w-full sm:w-auto inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-[7px] text-xs sm:text-sm font-bold hover:brightness-108 pressable cursor-pointer ${
                                 isCurrentCopied ? 'bg-emerald-600 text-white' : ''
                             }`}
                             style={isCurrentCopied ? undefined : { backgroundColor: distroColor, color: distroOnColor }}

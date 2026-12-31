@@ -93,7 +93,7 @@ export const AppItem = memo(function AppItem({
                     : undefined,
                 '--item-color': checkboxColor,
             } as React.CSSProperties}
-            onMouseEnter={(e) => openHoverCard(e, isAvailable ? 260 : 120)}
+            onMouseEnter={(e) => openHoverCard(e, isAvailable ? 650 : 420)}
             onMouseLeave={onTooltipLeave}
         >
             <div
@@ -182,7 +182,7 @@ export const AppItem = memo(function AppItem({
                     onBlur={onTooltipLeave}
                     onMouseEnter={(e) => {
                         e.stopPropagation();
-                        openHoverCard(e, 0);
+                        openHoverCard(e, 140);
                     }}
                 >
                     <Info className="w-[15px] h-[15px]" />

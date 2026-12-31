@@ -9,12 +9,9 @@ export interface TooltipState {
     x: number;
     top: number;
     bottom: number;
-    instant?: boolean;
 }
 
 export type TooltipPayload = string | AppHoverCardData;
-
-const WARM_WINDOW_MS = 260;
 
 export function useTooltip() {
     const [tooltip, setTooltip] = useState<TooltipState | null>(null);
@@ -22,8 +19,6 @@ export function useTooltip() {
     const hideTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
     const isOverTrigger = useRef(false);
     const isOverTooltip = useRef(false);
-    const isOpenRef = useRef(false);
-    const lastClosedAtRef = useRef(0);
     const tooltipRef = useRef<HTMLDivElement | null>(null);
 
     const setTooltipRef = useCallback((el: HTMLDivElement | null) => {
@@ -41,22 +36,14 @@ export function useTooltip() {
         }
     }, []);
 
-    const closeTooltip = useCallback(() => {
-        if (isOpenRef.current) {
-            isOpenRef.current = false;
-            lastClosedAtRef.current = Date.now();
-        }
-        setTooltip(null);
-    }, []);
-
     const tryHide = useCallback(() => {
         cancel();
         hideTimeout.current = setTimeout(() => {
             if (!isOverTrigger.current && !isOverTooltip.current) {
-                closeTooltip();
+                setTooltip(null);
             }
-        }, 150);
-    }, [cancel, closeTooltip]);
+        }, 160);
+    }, [cancel]);
 
     const show = useCallback((payload: TooltipPayload, e: React.SyntheticEvent<HTMLElement>, delayOverride?: number) => {
         if (typeof payload === 'string' && !payload) return;
@@ -67,23 +54,20 @@ export function useTooltip() {
         const rect = target.getBoundingClientRect();
         const anchorX = rect.left + rect.width / 2;
 
-        // Skip hover delay when moving directly between adjacent items while a hover card is warm.
-        const isWarm = isOpenRef.current || Date.now() - lastClosedAtRef.current < WARM_WINDOW_MS;
-
         const nextState: TooltipState = typeof payload === 'string'
-            ? { content: payload, x: anchorX, top: rect.top, bottom: rect.bottom, instant: isWarm }
-            : { card: payload, x: anchorX, top: rect.top, bottom: rect.bottom, instant: isWarm };
+            ? { content: payload, x: anchorX, top: rect.top, bottom: rect.bottom }
+            : { card: payload, x: anchorX, top: rect.top, bottom: rect.bottom };
 
-        const defaultDelay = e.type === 'mouseenter' ? 180 : 0;
-        const delay = isWarm ? 0 : (delayOverride !== undefined ? delayOverride : defaultDelay);
+        const defaultDelay = e.type === 'mouseenter' ? 620 : 0;
+        const delay = delayOverride !== undefined ? delayOverride : defaultDelay;
         if (delay <= 0) {
-            isOpenRef.current = true;
             setTooltip(nextState);
             return;
         }
 
+        // Clear any previously open card while waiting for deliberate hover intent on the new target.
+        setTooltip(null);
         showTimeout.current = setTimeout(() => {
-            isOpenRef.current = true;
             setTooltip(nextState);
         }, delay);
     }, [cancel]);
@@ -97,8 +81,8 @@ export function useTooltip() {
         cancel();
         isOverTrigger.current = false;
         isOverTooltip.current = false;
-        closeTooltip();
-    }, [cancel, closeTooltip]);
+        setTooltip(null);
+    }, [cancel]);
 
     const tooltipMouseEnter = useCallback(() => {
         isOverTooltip.current = true;

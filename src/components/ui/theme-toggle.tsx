@@ -8,9 +8,10 @@ import { analytics } from '@/lib/analytics';
 
 interface ThemeToggleProps {
     className?: string;
+    showLabel?: boolean;
 }
 
-export function ThemeToggle({ className }: ThemeToggleProps) {
+export function ThemeToggle({ className, showLabel = false }: ThemeToggleProps) {
     const { theme, toggle } = useTheme();
     const [mounted, setMounted] = useState(false);
 
@@ -27,7 +28,7 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
     };
 
     if (!mounted) {
-        return <div className={cn('w-[66px] h-8 shrink-0', className)} />;
+        return <div className={cn(showLabel ? 'w-[76px] h-8 shrink-0' : 'w-8 h-8 shrink-0', className)} />;
     }
 
     return (
@@ -36,50 +37,40 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
             onClick={handleClick}
             aria-label="Toggle theme"
             aria-pressed={!isDark}
-            title="Toggle light/dark theme (t)"
+            title={isDark ? 'Switch to light theme (t)' : 'Switch to dark theme (t)'}
             className={cn(
-                'relative inline-grid grid-cols-2 items-center w-[66px] h-8 p-[3px] rounded-[9px] bg-[var(--bg-well)] border border-[var(--border-primary)] hover:border-[var(--border-secondary)] cursor-pointer shrink-0 select-none pressable',
+                'inline-flex items-center justify-center rounded-[7px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer shrink-0 select-none pressable',
+                showLabel
+                    ? 'h-8 px-2.5 gap-2 border border-[var(--border-primary)] bg-[var(--bg-secondary)] text-[var(--text-primary)] text-[12.5px] font-medium'
+                    : 'w-8 h-8',
                 className
             )}
         >
-            <span
-                aria-hidden="true"
-                className="pointer-events-none absolute top-[3px] bottom-[3px] left-[3px] w-[calc(50%-3px)] rounded-[6px] bg-[var(--bg-secondary)] border border-[var(--border-secondary)]/70 shadow-xs"
-                style={{
-                    transform: isDark ? 'translateX(0%)' : 'translateX(100%)',
-                    transition: 'transform 280ms var(--ease-spring), background-color 200ms ease',
-                }}
-            />
-            <span
-                className={cn(
-                    'relative z-10 flex items-center justify-center h-full transition-colors duration-200',
-                    isDark ? 'text-[var(--text-primary)]' : 'text-[var(--text-subtle)]'
-                )}
-            >
+            <span className="relative w-4 h-4 flex items-center justify-center shrink-0">
                 <Moon
-                    className="w-[14.5px] h-[14.5px]"
-                    strokeWidth={1.9}
+                    className="absolute w-[15.5px] h-[15.5px]"
+                    strokeWidth={1.85}
                     style={{
-                        transform: isDark ? 'rotate(0deg) scale(1)' : 'rotate(-30deg) scale(0.84)',
-                        transition: 'transform 300ms var(--ease-spring)',
+                        opacity: isDark ? 1 : 0,
+                        transform: isDark ? 'rotate(0deg) scale(1)' : 'rotate(-40deg) scale(0.65)',
+                        filter: isDark ? 'blur(0px)' : 'blur(1.5px)',
+                        transition: 'transform 240ms var(--ease-out), opacity 180ms var(--ease-out), filter 200ms ease',
                     }}
                 />
-            </span>
-            <span
-                className={cn(
-                    'relative z-10 flex items-center justify-center h-full transition-colors duration-200',
-                    !isDark ? 'text-[var(--text-primary)]' : 'text-[var(--text-subtle)]'
-                )}
-            >
                 <Sun
-                    className="w-[14.5px] h-[14.5px]"
-                    strokeWidth={1.9}
+                    className="absolute w-[15.5px] h-[15.5px]"
+                    strokeWidth={1.85}
                     style={{
-                        transform: !isDark ? 'rotate(0deg) scale(1)' : 'rotate(45deg) scale(0.84)',
-                        transition: 'transform 300ms var(--ease-spring)',
+                        opacity: !isDark ? 1 : 0,
+                        transform: !isDark ? 'rotate(0deg) scale(1)' : 'rotate(45deg) scale(0.65)',
+                        filter: !isDark ? 'blur(0px)' : 'blur(1.5px)',
+                        transition: 'transform 240ms var(--ease-out), opacity 180ms var(--ease-out), filter 200ms ease',
                     }}
                 />
             </span>
+            {showLabel && (
+                <span>{isDark ? 'Dark' : 'Light'}</span>
+            )}
         </button>
     );
 }

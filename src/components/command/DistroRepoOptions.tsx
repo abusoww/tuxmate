@@ -30,7 +30,7 @@ const NIX_MODES: ReadonlyArray<{ id: NixOutputMode; label: string; hint: string 
     { id: 'shell', label: 'nix shell', hint: 'Try selected packages temporarily without editing your config.' },
 ];
 
-const AUR_HELPERS = ['paru', 'yay'] as const;
+const AUR_HELPERS = ['yay', 'paru'] as const;
 
 export function DistroRepoOptions({
     distroId,
@@ -62,7 +62,7 @@ export function DistroRepoOptions({
 
     const currentNixIndex = Math.max(0, NIX_MODES.findIndex(m => m.id === nixMode));
     const currentNixHint = NIX_MODES[currentNixIndex]?.hint;
-    const currentAurIndex = selectedHelper === 'yay' ? 1 : 0;
+    const currentAurIndex = selectedHelper === 'paru' ? 1 : 0;
 
     return (
         <div className={compact ? 'pt-3.5 border-t border-[var(--border-primary)] space-y-3' : 'space-y-3'}>
