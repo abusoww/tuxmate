@@ -65,7 +65,7 @@ export function DistroRepoOptions({
     const currentAurIndex = selectedHelper === 'paru' ? 1 : 0;
 
     return (
-        <div className={compact ? 'pt-3.5 border-t border-[var(--border-primary)] space-y-3' : 'space-y-3'}>
+        <div className={compact ? 'pt-3.5 border-t border-[var(--border-primary)] space-y-3 animate-item-reveal' : 'space-y-3 animate-item-reveal'}>
             {showAur && (
                 <div className="space-y-2.5">
                     <div className="flex items-center justify-between gap-3">

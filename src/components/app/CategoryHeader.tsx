@@ -55,6 +55,7 @@ export function CategoryHeader({
     selectedCount,
     onFocus,
     color = 'gray',
+    introDelayMs = 0,
 }: {
     category: string;
     isExpanded: boolean;
@@ -64,7 +65,7 @@ export function CategoryHeader({
     selectedCount: number;
     onFocus?: (fromKeyboard?: boolean) => void;
     color?: string;
-    staggerIndex?: number;
+    introDelayMs?: number;
 }) {
     const accentColor = CATEGORY_COLOR_MAP[color] || CATEGORY_COLOR_MAP.gray;
     const Icon = CATEGORY_ICONS[category] || Terminal;
@@ -82,7 +83,7 @@ export function CategoryHeader({
             tabIndex={isTabStop ? 0 : -1}
             aria-expanded={isExpanded}
             aria-label={`${category} category, ${selectedCount} apps selected`}
-            className="category-header group w-full pt-1 pb-2.5 px-1.5 mb-2 flex items-center gap-2.5 text-left outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--header-color)] rounded-t-md cursor-pointer border-b-[1.5px] pressable-row"
+            className="category-header intro-category-header group w-full pt-1 pb-2.5 px-1.5 mb-2 flex items-center gap-2.5 text-left outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--header-color)] rounded-t-md cursor-pointer border-b-[1.5px] pressable-row"
             style={{
                 borderBottomColor: isFocused
                     ? accentColor
@@ -91,9 +92,10 @@ export function CategoryHeader({
                     ? `color-mix(in srgb, ${accentColor}, transparent 88%)`
                     : 'transparent',
                 '--header-color': accentColor,
+                '--intro-delay': `${introDelayMs}ms`,
             } as React.CSSProperties}
         >
-            <Icon className="w-[18px] h-[18px] shrink-0" style={{ color: accentColor }} strokeWidth={2.1} />
+            <Icon className="w-[18px] h-[18px] shrink-0 category-icon-hover" style={{ color: accentColor }} strokeWidth={2.1} />
             <span className="flex-1 text-[17px] font-bold tracking-[-0.02em] leading-tight text-[var(--text-primary)] truncate">
                 {category}
             </span>

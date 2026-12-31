@@ -9,7 +9,7 @@ import { useTooltip } from '@/hooks/useTooltip';
 import { useKeyboardNavigation, type NavItem } from '@/hooks/useKeyboardNavigation';
 import { useVerification } from '@/hooks/useVerification';
 import { useTheme } from '@/hooks/useTheme';
-import { categories, distros, getAppsByCategory, getUniversalTarget, supportsFlatpakFallback, apps as allApps } from '@/lib/data';
+import { categories, distros, getAppsByCategory, getUniversalTarget, supportsFlatpakFallback, apps as allApps, type DistroId } from '@/lib/data';
 import { findDistroAlias } from '@/lib/distroAliases';
 import { generateInstallScript } from '@/lib/generateInstallScript';
 import { inspectProfileImport } from '@/lib/profiles';
@@ -28,6 +28,9 @@ import { Tooltip } from '@/components/common';
 import { Sidebar } from '@/components/sidebar';
 import { MobileView } from '@/components/mobile';
 import { shouldIgnoreShortcut } from '@/lib/keyboard';
+
+const INTRO_WAVE_DELAYS_MS = [35, 75, 110, 145, 175, 205, 230, 250] as const;
+const INTRO_SETTLE_MS = 880;
 
 function computeColumnsForWidth(width: number, sidebarCollapsed: boolean): number {
     if (width < 640) return 1;
@@ -82,6 +85,7 @@ export default function Home() {
     } = useLinuxInit();
 
     const [searchQuery, setSearchQuery] = useState('');
+    const [introDone, setIntroDone] = useState(false);
     const sidebarSearchRef = useRef<HTMLInputElement>(null);
     const headerSearchRef = useRef<HTMLInputElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -99,6 +103,21 @@ export default function Home() {
     const shortcutTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const activeDialog = useTopmostDialog();
     const [columnCount, setColumnCount] = useState(3);
+
+    useEffect(() => {
+        const timer = setTimeout(() => setIntroDone(true), INTRO_SETTLE_MS);
+        return () => clearTimeout(timer);
+    }, []);
+
+    const handleSearchChange = useCallback((query: string) => {
+        if (query.trim().length > 0) setIntroDone(true);
+        setSearchQuery(query);
+    }, []);
+
+    const handleDistroSelect = useCallback((distroId: DistroId) => {
+        setIntroDone(true);
+        setSelectedDistro(distroId);
+    }, [setSelectedDistro]);
 
     useEffect(() => {
         return () => {
@@ -451,6 +470,7 @@ export default function Home() {
 
     return (
         <div
+            data-intro={introDone ? 'done' : 'active'}
             className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col"
             onClick={clearFocus}
         >
@@ -490,7 +510,7 @@ export default function Home() {
                 collapsed={sidebarCollapsed}
                 onToggleCollapse={() => setSidebarCollapsed(true)}
                 selectedDistro={selectedDistro}
-                onDistroSelect={setSelectedDistro}
+                onDistroSelect={handleDistroSelect}
                 selectedCount={selectedCount}
                 availableCount={availableCount}
                 clearAll={clearAll}
@@ -506,7 +526,7 @@ export default function Home() {
                 onHelpOpen={clearToast}
                 activeShortcut={activeShortcut}
                 searchQuery={searchQuery}
-                onSearchChange={setSearchQuery}
+                onSearchChange={handleSearchChange}
                 searchInputRef={sidebarSearchRef}
                 hasAurPackages={hasAurPackages}
                 aurAppNames={aurAppNames}
@@ -534,7 +554,7 @@ export default function Home() {
                 allGroups={unfilteredCategoriesWithApps}
                 distroSuggestion={distroSuggestion}
                 selectedDistro={selectedDistro}
-                onDistroSelect={setSelectedDistro}
+                onDistroSelect={handleDistroSelect}
                 selectedApps={selectedApps}
                 selectedCount={selectedCount}
                 availableCount={availableCount}
@@ -555,7 +575,7 @@ export default function Home() {
                 onSheetOpen={clearToast}
                 onNotify={showToast}
                 searchQuery={searchQuery}
-                onSearchChange={setSearchQuery}
+                onSearchChange={handleSearchChange}
                 useFlatpakFallback={useFlatpakFallback}
                 setUseFlatpakFallback={setUseFlatpakFallback}
                 flatpakFallbackUnlockCount={flatpakFallbackUnlockCount}
@@ -622,7 +642,7 @@ export default function Home() {
                                     ref={headerSearchRef}
                                     type="text"
                                     value={searchQuery}
-                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    onChange={(e) => handleSearchChange(e.target.value)}
                                     onKeyDown={(e) => {
                                         if (e.key === 'Escape' || e.key === 'Enter') {
                                             e.preventDefault();
@@ -677,7 +697,7 @@ export default function Home() {
                             <ContributeLink iconOnly />
                             <HowItWorks onOpen={clearToast} />
                             <ThemeToggle />
-                            <DistroSelector selectedDistro={selectedDistro} onSelect={setSelectedDistro} />
+                            <DistroSelector selectedDistro={selectedDistro} onSelect={handleDistroSelect} />
                         </div>
                     </div>
                 </header>
@@ -700,7 +720,7 @@ export default function Home() {
                                 <button
                                     type="button"
                                     onClick={() => {
-                                        setSelectedDistro(distroSuggestion.target);
+                                        handleDistroSelect(distroSuggestion.target);
                                         setSearchQuery('');
                                         analytics.distroSelected(suggestedDistroMeta.name);
                                     }}
@@ -748,15 +768,13 @@ export default function Home() {
                                 className="grid gap-x-7 lg:gap-x-10 items-start"
                                 style={{ gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))` }}
                             >
-                                {columns.map((columnCategories, colIdx) => {
-                                    let globalOffset = 0;
-                                    for (let i = 0; i < colIdx; i++) {
-                                        globalOffset += columns[i].length;
-                                    }
+                                {columns.map((columnCategories, colIdx) => (
+                                    <div key={`col-${colIdx}`} className="min-w-0">
+                                        {columnCategories.map(({ category, apps: categoryApps }, catIdx) => {
+                                            const waveStep = Math.min(catIdx * 2 + colIdx, INTRO_WAVE_DELAYS_MS.length - 1);
+                                            const introDelayMs = INTRO_WAVE_DELAYS_MS[waveStep];
 
-                                    return (
-                                        <div key={`col-${colIdx}`} className="min-w-0">
-                                            {columnCategories.map(({ category, apps: categoryApps }, catIdx) => (
+                                            return (
                                                 <CategorySection
                                                     key={category}
                                                     category={category}
@@ -774,16 +792,16 @@ export default function Home() {
                                                     tabStop={tabStop}
                                                     onTooltipEnter={showTooltip}
                                                     onTooltipLeave={hideTooltip}
-                                                    categoryIndex={globalOffset + catIdx}
+                                                    introDelayMs={introDelayMs}
                                                     onCategoryFocus={(fromKeyboard) => setFocusByItem('category', category, fromKeyboard)}
                                                     onAppFocus={(appId, fromKeyboard) => setFocusByItem('app', appId, fromKeyboard)}
                                                     isVerified={isVerified}
                                                     getVerificationSource={getVerificationSource}
                                                 />
-                                            ))}
-                                        </div>
-                                    );
-                                })}
+                                            );
+                                        })}
+                                    </div>
+                                ))}
                             </div>
                         )}
                     </div>
