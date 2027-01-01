@@ -55,6 +55,26 @@
     }
   },
   {
+    "id": "fluxer",
+    "name": "Fluxer",
+    "description": "Open-source chat platform with voice, video, and communities",
+    "category": "Communication",
+    "targets": {
+      "arch": "fluxer-bin",
+      "nix": "fluxer-bin",
+      "flatpak": "app.fluxer.Fluxer",
+      "snap": "fluxer",
+      "homebrew": "--cask fluxer"
+    },
+    "unavailableReason": "Not in official repos. Use [Flatpak](https://flathub.org/en/apps/app.fluxer.Fluxer)/[Snap](https://snapcraft.io/fluxer) or download from [fluxer.com/download](https://fluxer.com/download).",
+    "icon": {
+      "type": "iconify",
+      "set": "simple-icons",
+      "name": "fluxer",
+      "color": "#4641D9"
+    }
+  },
+  {
     "id": "telegram",
     "name": "Telegram",
     "description": "Fast cloud-based messaging with file sharing",
