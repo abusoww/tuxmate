@@ -25,7 +25,8 @@ export function DistroIcon({ url, name, size = 20 }: { url: string; name: string
             aria-hidden="true"
             width={size}
             height={size}
-            decoding="async"
+            loading="eager"
+            decoding="sync"
             className="object-contain"
             style={{ width: size, height: size }}
             onError={() => setFailedUrl(url)}

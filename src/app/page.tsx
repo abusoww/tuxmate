@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { Search, X, PanelLeftOpen, Upload, ExternalLink } from 'lucide-react';
 
 import { useLinuxInit } from '@/hooks/useLinuxInit';
+import { useIsomorphicLayoutEffect } from '@/hooks/useIsomorphicLayoutEffect';
 import { useTooltip } from '@/hooks/useTooltip';
 import { useKeyboardNavigation, type NavItem } from '@/hooks/useKeyboardNavigation';
 import { useVerification } from '@/hooks/useVerification';
@@ -29,8 +30,61 @@ import { Sidebar } from '@/components/sidebar';
 import { MobileView } from '@/components/mobile';
 import { shouldIgnoreShortcut } from '@/lib/keyboard';
 
-const INTRO_WAVE_DELAYS_MS = [35, 75, 110, 145, 175, 205, 230, 250] as const;
-const INTRO_SETTLE_MS = 880;
+const INTRO_READY_MAX_MS = 220;
+const INTRO_SETTLE_MS = 780;
+
+type BootWindow = Window & { __tuxBootTimer?: ReturnType<typeof setTimeout> };
+
+function cancelBootTimer() {
+    if (typeof window === 'undefined') return;
+    const win = window as BootWindow;
+    if (win.__tuxBootTimer !== undefined) {
+        clearTimeout(win.__tuxBootTimer);
+        delete win.__tuxBootTimer;
+    }
+}
+
+function clearBootGuard() {
+    cancelBootTimer();
+    if (typeof document !== 'undefined') {
+        delete document.documentElement.dataset.tuxBoot;
+    }
+}
+
+function waitForPriorityImage(img: HTMLImageElement, signal: AbortSignal): Promise<void> {
+    if (img.complete) {
+        if (img.naturalWidth > 0 && typeof img.decode === 'function') {
+            return img.decode().catch(() => {});
+        }
+        return Promise.resolve();
+    }
+    return new Promise<void>((resolve) => {
+        if (signal.aborted) {
+            resolve();
+            return;
+        }
+        const cleanup = () => {
+            img.removeEventListener('load', onLoad);
+            img.removeEventListener('error', onError);
+            signal.removeEventListener('abort', onError);
+        };
+        const onError = () => {
+            cleanup();
+            resolve();
+        };
+        const onLoad = () => {
+            cleanup();
+            if (typeof img.decode === 'function') {
+                img.decode().catch(() => {}).finally(resolve);
+            } else {
+                resolve();
+            }
+        };
+        img.addEventListener('load', onLoad, { once: true });
+        img.addEventListener('error', onError, { once: true });
+        signal.addEventListener('abort', onError, { once: true });
+    });
+}
 
 function computeColumnsForWidth(width: number, sidebarCollapsed: boolean): number {
     if (width < 640) return 1;
@@ -82,10 +136,11 @@ export default function Home() {
         exportProfileJson,
         sharedSetup,
         dismissSharedSetup,
+        isHydrated,
     } = useLinuxInit();
 
     const [searchQuery, setSearchQuery] = useState('');
-    const [introDone, setIntroDone] = useState(false);
+    const [introPhase, setIntroPhase] = useState<'pending' | 'playing' | 'done'>('pending');
     const sidebarSearchRef = useRef<HTMLInputElement>(null);
     const headerSearchRef = useRef<HTMLInputElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -106,18 +161,87 @@ export default function Home() {
     const activeDialog = useTopmostDialog();
     const [columnCount, setColumnCount] = useState(3);
 
+    // Disarm the head failsafe synchronously once hydrated so it can never race with the readiness check;
+    // if it already timed out on a slow network or reduced motion is preferred, latch straight to 'done'.
+    useIsomorphicLayoutEffect(() => {
+        if (!isHydrated) return;
+        cancelBootTimer();
+        const reducedMotion =
+            typeof window.matchMedia === 'function' &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (document.documentElement.dataset.tuxBoot === 'timed-out' || reducedMotion) {
+            clearBootGuard();
+            setIntroPhase('done');
+        }
+    }, [isHydrated]);
+
+    // Remove the pre-paint boot guard synchronously after React commits data-intro="playing" or "done" so there is never a 1-frame flash.
+    useIsomorphicLayoutEffect(() => {
+        if (introPhase !== 'pending') {
+            clearBootGuard();
+        }
+    }, [introPhase]);
+
     useEffect(() => {
-        const timer = setTimeout(() => setIntroDone(true), INTRO_SETTLE_MS);
+        if (!isHydrated || introPhase !== 'pending') return;
+
+        let cancelled = false;
+        let maxWaitTimer: ReturnType<typeof setTimeout> | null = null;
+        let rafId: number | null = null;
+        const abortController = new AbortController();
+
+        const priorityImages = Array.from(
+            document.querySelectorAll<HTMLImageElement>('img[data-priority-icon="true"]')
+        ).filter((img) => img.offsetParent !== null);
+
+        const fontReady =
+            document.fonts && typeof document.fonts.ready?.then === 'function'
+                ? document.fonts.ready.then(() => undefined).catch(() => undefined)
+                : Promise.resolve();
+
+        const mediaReady = Promise.all([
+            fontReady,
+            ...priorityImages.map((img) => waitForPriorityImage(img, abortController.signal)),
+        ]);
+
+        const ceiling = new Promise<void>((resolve) => {
+            maxWaitTimer = setTimeout(resolve, INTRO_READY_MAX_MS);
+        });
+
+        void Promise.race([mediaReady, ceiling]).then(() => {
+            abortController.abort();
+            if (maxWaitTimer !== null) {
+                clearTimeout(maxWaitTimer);
+                maxWaitTimer = null;
+            }
+            if (cancelled) return;
+            rafId = requestAnimationFrame(() => {
+                if (cancelled) return;
+                setIntroPhase(prev => (prev === 'done' ? 'done' : 'playing'));
+            });
+        });
+
+        return () => {
+            cancelled = true;
+            abortController.abort();
+            if (maxWaitTimer !== null) clearTimeout(maxWaitTimer);
+            if (rafId !== null) cancelAnimationFrame(rafId);
+        };
+    }, [isHydrated, introPhase]);
+
+    useEffect(() => {
+        if (introPhase !== 'playing') return;
+        const timer = setTimeout(() => setIntroPhase('done'), INTRO_SETTLE_MS);
         return () => clearTimeout(timer);
-    }, []);
+    }, [introPhase]);
 
     const handleSearchChange = useCallback((query: string) => {
-        if (query.trim().length > 0) setIntroDone(true);
+        if (query.trim().length > 0) setIntroPhase('done');
         setSearchQuery(query);
     }, []);
 
     const handleDistroSelect = useCallback((distroId: DistroId) => {
-        setIntroDone(true);
+        setIntroPhase('done');
         setSelectedDistro(distroId);
     }, [setSelectedDistro]);
 
@@ -182,7 +306,7 @@ export default function Home() {
         dismissTooltip();
     }, [searchQuery, selectedDistro, drawerOpen, shareModalOpen, sidebarCollapsed, dismissTooltip]);
 
-    useEffect(() => {
+    useIsomorphicLayoutEffect(() => {
         const updateColumns = () => {
             setColumnCount(computeColumnsForWidth(window.innerWidth, sidebarCollapsed));
         };
@@ -486,7 +610,8 @@ export default function Home() {
 
     return (
         <div
-            data-intro={introDone ? 'done' : 'active'}
+            id="tuxmate-app"
+            data-intro={introPhase}
             className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col"
             onClick={clearFocus}
         >
@@ -790,8 +915,9 @@ export default function Home() {
                                 {columns.map((columnCategories, colIdx) => (
                                     <div key={`col-${colIdx}`} className="min-w-0">
                                         {columnCategories.map(({ category, apps: categoryApps }, catIdx) => {
-                                            const waveStep = Math.min(catIdx * 2 + colIdx, INTRO_WAVE_DELAYS_MS.length - 1);
-                                            const introDelayMs = INTRO_WAVE_DELAYS_MS[waveStep];
+                                            const isAboveFold = catIdx <= 1;
+                                            const priorityIconLimit = catIdx === 0 ? 20 : catIdx === 1 ? 8 : 0;
+                                            const introDelayMs = Math.min(catIdx * 150 + colIdx * 42, 250);
 
                                             return (
                                                 <CategorySection
@@ -812,6 +938,8 @@ export default function Home() {
                                                     onTooltipEnter={showTooltip}
                                                     onTooltipLeave={hideTooltip}
                                                     introDelayMs={introDelayMs}
+                                                    isAboveFold={isAboveFold}
+                                                    priorityIconLimit={priorityIconLimit}
                                                     onCategoryFocus={(fromKeyboard) => setFocusByItem('category', category, fromKeyboard)}
                                                     onAppFocus={(appId, fromKeyboard) => setFocusByItem('app', appId, fromKeyboard)}
                                                     isVerified={isVerified}

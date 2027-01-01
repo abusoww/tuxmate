@@ -193,7 +193,8 @@ export function MobileAppList({
                 const Icon = meta.icon;
                 const selectedInCat = categoryApps.filter(a => selectedApps.has(a.id)).length;
                 const isExpanded = isSearching || !collapsedCategories.has(category);
-                const mobileIntroDelay = Math.min(catIdx, 3) * 55;
+                const animateIntro = catIdx <= 2;
+                const mobileIntroDelay = Math.min(catIdx, 2) * 55;
 
                 return (
                     <section
@@ -208,7 +209,7 @@ export function MobileAppList({
                             onClick={() => onToggleCategory(category)}
                             aria-expanded={isExpanded}
                             aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${category}`}
-                            className="intro-category-header w-full pt-1.5 pb-3 mb-1.5 px-1 flex items-center gap-2.5 text-left border-b-[2px] rounded-t-md active:bg-[var(--bg-hover)] pressable-row"
+                            className={`${animateIntro ? 'intro-category-header ' : ''}w-full pt-1.5 pb-3 mb-1.5 px-1 flex items-center gap-2.5 text-left border-b-[2px] rounded-t-md active:bg-[var(--bg-hover)] pressable-row`}
                             style={{
                                 borderBottomColor: `color-mix(in srgb, ${meta.color} 60%, var(--border-primary))`,
                                 '--intro-delay': `${mobileIntroDelay}ms`,
@@ -245,10 +246,10 @@ export function MobileAppList({
                         >
                             <div className="overflow-hidden" inert={!isExpanded}>
                                 <div
-                                    className="divide-y divide-[var(--border-primary)]/60 intro-category-items"
+                                    className={`divide-y divide-[var(--border-primary)]/60${animateIntro ? ' intro-category-items' : ''}`}
                                     style={{ '--intro-delay': `${mobileIntroDelay}ms` } as React.CSSProperties}
                                 >
-                                    {categoryApps.map((app) => {
+                                    {categoryApps.map((app, appIdx) => {
                                         const available = isAppAvailable(app.id);
                                         const fallbackFlatpak = isFlatpakFallback(app.id);
                                         const verifyDistro: DistroId | null = fallbackFlatpak
@@ -268,6 +269,7 @@ export function MobileAppList({
                                                 useFlatpakFallback={useFlatpakFallback}
                                                 selectedDistro={selectedDistro}
                                                 categoryColor={meta.color}
+                                                priority={catIdx === 0 && appIdx < 10}
                                                 isVerified={verifyDistro ? isVerified(verifyDistro, verifyPkg) : false}
                                                 verificationSource={verifyDistro ? getVerificationSource(verifyDistro, verifyPkg) : null}
                                                 onToggle={() => onToggleApp(app.id)}

@@ -73,6 +73,37 @@ const themeScript = `
   })();
 `;
 
+// Hold pre-rendered default DOM hidden until client state + priority icons hydrate, with a failsafe so no-JS/crawlers and stalled networks stay unaffected.
+const bootStyle = `html[data-tux-boot="pending"] #tuxmate-app{opacity:0;visibility:hidden}html[data-tux-boot="pending"] #tuxmate-app *,html[data-tux-boot="pending"] #tuxmate-app *::before,html[data-tux-boot="pending"] #tuxmate-app *::after{transition-duration:0ms!important}`;
+
+const bootScript = `
+  (function() {
+    try {
+      var root = document.documentElement;
+      root.dataset.tuxBoot = 'pending';
+      window.__tuxBootTimer = setTimeout(function() {
+        if (root.dataset.tuxBoot === 'pending') {
+          root.dataset.tuxBoot = 'timed-out';
+        }
+      }, 2200);
+    } catch (e) {}
+  })();
+`;
+
+const swScript = process.env.NODE_ENV === 'production'
+  ? `
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(function() {});
+    }
+  `
+  : `
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function(regs) {
+        regs.forEach(function(r) { r.unregister().catch(function() {}); });
+      }).catch(function() {});
+    }
+  `;
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -91,14 +122,10 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <link rel="apple-touch-icon" href="/icon-192.png" />
 
+        <style dangerouslySetInnerHTML={{ __html: bootStyle }} />
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-
-        <script dangerouslySetInnerHTML={{
-          __html: `
-          if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('/sw.js').catch(function() {});
-          }
-        `}} />
+        <script dangerouslySetInnerHTML={{ __html: bootScript }} />
+        <script dangerouslySetInnerHTML={{ __html: swScript }} />
 
         {umamiId && (
           <script

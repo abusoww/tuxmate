@@ -19,3 +19,18 @@
 
 /_next/static/*
   Cache-Control: public, max-age=31536000, immutable
+
+/icons/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
+/tuxmate.png
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
+/noise.png
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
+/icon-192.png
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
+/icon-512.png
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400

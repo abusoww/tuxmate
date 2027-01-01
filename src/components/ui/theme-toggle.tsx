@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Moon, Sun } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useTheme } from '@/hooks/useTheme';
+import { useIsomorphicLayoutEffect } from '@/hooks/useIsomorphicLayoutEffect';
 import { analytics } from '@/lib/analytics';
 
 interface ThemeToggleProps {
@@ -15,8 +16,7 @@ export function ThemeToggle({ className, showLabel = false }: ThemeToggleProps) 
     const { theme, toggle } = useTheme();
     const [mounted, setMounted] = useState(false);
 
-    useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
+    useIsomorphicLayoutEffect(() => {
         setMounted(true);
     }, []);
 

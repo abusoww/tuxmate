@@ -56,6 +56,7 @@ export function CategoryHeader({
     onFocus,
     color = 'gray',
     introDelayMs = 0,
+    animateIntro = false,
 }: {
     category: string;
     isExpanded: boolean;
@@ -66,6 +67,7 @@ export function CategoryHeader({
     onFocus?: (fromKeyboard?: boolean) => void;
     color?: string;
     introDelayMs?: number;
+    animateIntro?: boolean;
 }) {
     const accentColor = CATEGORY_COLOR_MAP[color] || CATEGORY_COLOR_MAP.gray;
     const Icon = CATEGORY_ICONS[category] || Terminal;
@@ -83,7 +85,7 @@ export function CategoryHeader({
             tabIndex={isTabStop ? 0 : -1}
             aria-expanded={isExpanded}
             aria-label={`${category} category, ${selectedCount} apps selected`}
-            className="category-header intro-category-header group w-full pt-1 pb-2.5 px-1.5 mb-2 flex items-center gap-2.5 text-left outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--header-color)] rounded-t-md cursor-pointer border-b-[1.5px] pressable-row"
+            className={`category-header ${animateIntro ? 'intro-category-header ' : ''}group w-full pt-1 pb-2.5 px-1.5 mb-2 flex items-center gap-2.5 text-left outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--header-color)] rounded-t-md cursor-pointer border-b-[1.5px] pressable-row`}
             style={{
                 borderBottomColor: isFocused
                     ? accentColor
