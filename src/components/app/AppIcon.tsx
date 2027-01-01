@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 
-export function AppIcon({ url, name }: { url: string; name: string }) {
+export function AppIcon({ url, name, priority = false }: { url: string; name: string; priority?: boolean }) {
     const [failedUrl, setFailedUrl] = useState<string | null>(null);
     const error = !url || failedUrl === url;
 
@@ -22,8 +22,9 @@ export function AppIcon({ url, name }: { url: string; name: string }) {
             aria-hidden="true"
             width={21}
             height={21}
-            loading="lazy"
-            decoding="async"
+            loading={priority ? 'eager' : 'lazy'}
+            decoding={priority ? 'sync' : 'async'}
+            data-priority-icon={priority ? 'true' : undefined}
             className="w-[21px] h-[21px] object-contain opacity-90 shrink-0 app-icon-hover"
             onError={() => setFailedUrl(url)}
         />

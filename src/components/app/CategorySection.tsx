@@ -24,6 +24,8 @@ interface CategorySectionProps {
     onTooltipEnter: (payload: TooltipPayload, e: React.SyntheticEvent<HTMLElement>, delayMs?: number) => void;
     onTooltipLeave: () => void;
     introDelayMs?: number;
+    isAboveFold?: boolean;
+    priorityIconLimit?: number;
     onCategoryFocus?: (fromKeyboard?: boolean) => void;
     onAppFocus?: (appId: string, fromKeyboard?: boolean) => void;
     isVerified?: (distro: DistroId, packageName: string) => boolean;
@@ -67,6 +69,8 @@ function CategorySectionComponent({
     onTooltipEnter,
     onTooltipLeave,
     introDelayMs = 0,
+    isAboveFold = false,
+    priorityIconLimit = 0,
     onCategoryFocus,
     onAppFocus,
     isVerified,
@@ -93,6 +97,7 @@ function CategorySectionComponent({
                 onFocus={onCategoryFocus}
                 color={color}
                 introDelayMs={introDelayMs}
+                animateIntro={isAboveFold}
             />
 
             <div
@@ -102,10 +107,10 @@ function CategorySectionComponent({
             >
                 <div className="overflow-hidden" inert={!isExpanded}>
                     <div
-                        className="pt-0.5 space-y-[1px] intro-category-items"
+                        className={`pt-0.5 space-y-[1px]${isAboveFold ? ' intro-category-items' : ''}`}
                         style={{ '--intro-delay': `${introDelayMs}ms` } as React.CSSProperties}
                     >
-                        {categoryApps.map((app) => {
+                        {categoryApps.map((app, appIdx) => {
                             const fallbackFlatpak = isFlatpakFallback(app.id);
                             const verifyDistro: DistroId | null = fallbackFlatpak
                                 ? 'flatpak'
@@ -130,6 +135,7 @@ function CategorySectionComponent({
                                     onTooltipLeave={onTooltipLeave}
                                     onFocus={(fromKeyboard) => onAppFocus?.(app.id, fromKeyboard)}
                                     color={color}
+                                    priority={appIdx < priorityIconLimit}
                                     isVerified={verifyDistro ? isVerified?.(verifyDistro, verifyPkg) || false : false}
                                     verificationSource={
                                         verifyDistro ? getVerificationSource?.(verifyDistro, verifyPkg) || null : null
@@ -154,6 +160,8 @@ export const CategorySection = memo(CategorySectionComponent, (prevProps, nextPr
     if (prevProps.focusedType !== nextProps.focusedType) return false;
     if (prevProps.tabStop !== nextProps.tabStop) return false;
     if (prevProps.introDelayMs !== nextProps.introDelayMs) return false;
+    if (prevProps.isAboveFold !== nextProps.isAboveFold) return false;
+    if (prevProps.priorityIconLimit !== nextProps.priorityIconLimit) return false;
     if (prevProps.isVerified !== nextProps.isVerified) return false;
     if (prevProps.getVerificationSource !== nextProps.getVerificationSource) return false;
 

@@ -17,6 +17,7 @@ interface MobileAppRowProps {
     useFlatpakFallback: boolean;
     selectedDistro: DistroId;
     categoryColor: string;
+    priority?: boolean;
     isVerified: boolean;
     verificationSource: 'flathub' | 'snap' | null;
     onToggle: () => void;
@@ -30,6 +31,7 @@ export const MobileAppRow = memo(function MobileAppRow({
     isFlatpakFallback,
     selectedDistro,
     categoryColor,
+    priority = false,
     isVerified,
     verificationSource,
     onToggle,
@@ -77,7 +79,7 @@ export const MobileAppRow = memo(function MobileAppRow({
             className="w-full min-h-[58px] py-2.5 px-0.5 flex items-center gap-3 text-left select-none pressable-row"
         >
             <div className={`w-[26px] h-[26px] flex items-center justify-center shrink-0 transition-[opacity,filter] duration-200 ease-[var(--ease-out)] ${!isAvailable ? 'grayscale opacity-35' : ''}`}>
-                <AppIcon url={getIconUrl(app.icon, app.id)} name={app.name} />
+                <AppIcon url={getIconUrl(app.icon, app.id)} name={app.name} priority={priority} />
             </div>
 
             <div className="flex-1 min-w-0">

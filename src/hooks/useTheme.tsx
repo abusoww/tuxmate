@@ -1,6 +1,7 @@
 "use client"
 
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from "react"
+import { useIsomorphicLayoutEffect } from "./useIsomorphicLayoutEffect"
 
 type Theme = 'dark' | 'light'
 
@@ -16,10 +17,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const [hydrated, setHydrated] = useState(false)
     const themeRef = useRef<Theme>('dark')
 
-    useEffect(() => {
+    useIsomorphicLayoutEffect(() => {
         const initial: Theme = document.documentElement.classList.contains('light') ? 'light' : 'dark'
         themeRef.current = initial
-        // eslint-disable-next-line react-hooks/set-state-in-effect
         setTheme(initial)
         setHydrated(true)
     }, [])

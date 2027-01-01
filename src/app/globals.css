@@ -214,34 +214,34 @@ body::before {
 
 @keyframes categorySweep {
     0% {
-        clip-path: inset(0 100% 0 0);
-        opacity: 0.35;
+        opacity: 0;
+        transform: translate3d(0, 6px, 0);
     }
     100% {
-        clip-path: inset(0 0 0 0);
         opacity: 1;
+        transform: translate3d(0, 0, 0);
     }
 }
 
 @keyframes itemCascade {
     0% {
         opacity: 0;
-        transform: translateY(-6px);
+        transform: translate3d(0, 7px, 0);
     }
     100% {
         opacity: 1;
-        transform: translateY(0);
+        transform: translate3d(0, 0, 0);
     }
 }
 
 @keyframes sidebarBlockEnter {
     0% {
         opacity: 0;
-        transform: translateY(8px);
+        transform: translate3d(0, 8px, 0);
     }
     100% {
         opacity: 1;
-        transform: translateY(0);
+        transform: translate3d(0, 0, 0);
     }
 }
 
@@ -458,32 +458,42 @@ body::before {
     }
 }
 
-/* One-shot initial entrance choreography (scoped to data-intro="active" so search/filter/resize never replays) */
-[data-intro="active"] .intro-sidebar-item {
-    animation: sidebarBlockEnter 340ms var(--ease-out) backwards;
+/* One-shot initial entrance choreography (scoped to data-intro="playing" so pre-hydration SSR and search/filter/resize never replay) */
+[data-intro="playing"] .intro-sidebar-item {
+    animation: sidebarBlockEnter 320ms var(--ease-out) backwards;
     animation-delay: var(--intro-delay, 0ms);
 }
 
-[data-intro="active"] .intro-category-header {
-    animation: categorySweep 420ms var(--ease-out) backwards;
+[data-intro="playing"] .intro-category-header {
+    animation: categorySweep 320ms var(--ease-out) backwards;
     animation-delay: var(--intro-delay, 0ms);
 }
 
-[data-intro="active"] .intro-category-items > * {
-    animation: itemCascade 320ms var(--ease-out) backwards;
-    animation-delay: calc(var(--intro-delay, 0ms) + 45ms + var(--row-stagger, 140ms));
+[data-intro="playing"] .intro-category-items > * {
+    animation: itemCascade 280ms var(--ease-out) backwards;
+    animation-delay: calc(var(--intro-delay, 0ms) + 32ms + var(--row-stagger, 208ms));
 }
 
-[data-intro="active"] .intro-category-items > :nth-child(1) { --row-stagger: 0ms; }
-[data-intro="active"] .intro-category-items > :nth-child(2) { --row-stagger: 16ms; }
-[data-intro="active"] .intro-category-items > :nth-child(3) { --row-stagger: 32ms; }
-[data-intro="active"] .intro-category-items > :nth-child(4) { --row-stagger: 48ms; }
-[data-intro="active"] .intro-category-items > :nth-child(5) { --row-stagger: 64ms; }
-[data-intro="active"] .intro-category-items > :nth-child(6) { --row-stagger: 78ms; }
-[data-intro="active"] .intro-category-items > :nth-child(7) { --row-stagger: 92ms; }
-[data-intro="active"] .intro-category-items > :nth-child(8) { --row-stagger: 106ms; }
-[data-intro="active"] .intro-category-items > :nth-child(9) { --row-stagger: 120ms; }
-[data-intro="active"] .intro-category-items > :nth-child(10) { --row-stagger: 132ms; }
+[data-intro="playing"] .intro-category-items > :nth-child(1) { --row-stagger: 0ms; }
+[data-intro="playing"] .intro-category-items > :nth-child(2) { --row-stagger: 18ms; }
+[data-intro="playing"] .intro-category-items > :nth-child(3) { --row-stagger: 35ms; }
+[data-intro="playing"] .intro-category-items > :nth-child(4) { --row-stagger: 51ms; }
+[data-intro="playing"] .intro-category-items > :nth-child(5) { --row-stagger: 66ms; }
+[data-intro="playing"] .intro-category-items > :nth-child(6) { --row-stagger: 80ms; }
+[data-intro="playing"] .intro-category-items > :nth-child(7) { --row-stagger: 93ms; }
+[data-intro="playing"] .intro-category-items > :nth-child(8) { --row-stagger: 105ms; }
+[data-intro="playing"] .intro-category-items > :nth-child(9) { --row-stagger: 116ms; }
+[data-intro="playing"] .intro-category-items > :nth-child(10) { --row-stagger: 126ms; }
+[data-intro="playing"] .intro-category-items > :nth-child(11) { --row-stagger: 136ms; }
+[data-intro="playing"] .intro-category-items > :nth-child(12) { --row-stagger: 145ms; }
+[data-intro="playing"] .intro-category-items > :nth-child(13) { --row-stagger: 154ms; }
+[data-intro="playing"] .intro-category-items > :nth-child(14) { --row-stagger: 162ms; }
+[data-intro="playing"] .intro-category-items > :nth-child(15) { --row-stagger: 170ms; }
+[data-intro="playing"] .intro-category-items > :nth-child(16) { --row-stagger: 177ms; }
+[data-intro="playing"] .intro-category-items > :nth-child(17) { --row-stagger: 184ms; }
+[data-intro="playing"] .intro-category-items > :nth-child(18) { --row-stagger: 190ms; }
+[data-intro="playing"] .intro-category-items > :nth-child(19) { --row-stagger: 196ms; }
+[data-intro="playing"] .intro-category-items > :nth-child(20) { --row-stagger: 202ms; }
 
 .distro-option-enter {
     animation: distroOptionEnter 180ms var(--ease-out) backwards;
@@ -653,9 +663,9 @@ body::before {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    [data-intro="active"] .intro-sidebar-item,
-    [data-intro="active"] .intro-category-header,
-    [data-intro="active"] .intro-category-items > *,
+    [data-intro="playing"] .intro-sidebar-item,
+    [data-intro="playing"] .intro-category-header,
+    [data-intro="playing"] .intro-category-items > *,
     .animate-tag-in,
     .distro-option-enter,
     .checkbox-pop,
@@ -677,7 +687,6 @@ body::before {
     .animate-toast-exit,
     .animate-view-fade {
         animation: none !important;
-        clip-path: none !important;
     }
 
     .tooltip-surface,

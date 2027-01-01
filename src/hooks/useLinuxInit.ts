@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import { useIsomorphicLayoutEffect } from './useIsomorphicLayoutEffect';
 import {
     distros,
     apps,
@@ -109,7 +110,7 @@ export function useLinuxInit(): UseLinuxInitReturn {
         selectedAppsRef.current = selectedApps;
     }, [selectedApps]);
 
-    useEffect(() => {
+    useIsomorphicLayoutEffect(() => {
         try {
             const savedYay = localStorage.getItem(STORAGE_KEY_YAY) ?? localStorage.getItem(LEGACY_KEYS.yay);
             const savedHelper = (localStorage.getItem(STORAGE_KEY_HELPER) ?? localStorage.getItem(LEGACY_KEYS.helper)) as 'yay' | 'paru' | null;
@@ -123,7 +124,6 @@ export function useLinuxInit(): UseLinuxInitReturn {
                 const urlFallback =
                     Boolean(urlProfile.settings?.useFlatpakFallback) ||
                     (supportsFlatpakFallback(urlProfile.distro) && urlProfile.apps.includes(FLATPAK_APP_ID));
-                // eslint-disable-next-line react-hooks/set-state-in-effect
                 setSelectedDistroState(urlProfile.distro);
                 setUseFlatpakFallbackState(urlFallback);
                 setSelectedApps(new Set(urlProfile.apps));

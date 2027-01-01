@@ -26,6 +26,7 @@ interface AppItemProps {
     onTooltipLeave: () => void;
     onFocus?: (fromKeyboard?: boolean) => void;
     color?: string;
+    priority?: boolean;
     isVerified?: boolean;
     verificationSource?: 'flathub' | 'snap' | null;
 }
@@ -44,6 +45,7 @@ export const AppItem = memo(function AppItem({
     onTooltipLeave,
     onFocus,
     color = 'gray',
+    priority = false,
     isVerified = false,
     verificationSource = null,
 }: AppItemProps) {
@@ -138,7 +140,7 @@ export const AppItem = memo(function AppItem({
                 </div>
 
                 <div className={`transition-[opacity,filter] duration-200 ease-[var(--ease-out)] ${!isAvailable ? 'grayscale opacity-35' : ''}`}>
-                    <AppIcon url={getIconUrl(app.icon, app.id)} name={app.name} />
+                    <AppIcon url={getIconUrl(app.icon, app.id)} name={app.name} priority={priority} />
                 </div>
 
                 <div className="flex-1 flex items-baseline gap-1.5 min-w-0 overflow-hidden">
