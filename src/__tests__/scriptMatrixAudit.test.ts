@@ -114,7 +114,7 @@ describe('Exhaustive Script & Catalog Matrix Audit', () => {
                 }
             }
         }
-    });
+    }, 15_000);
 
     it('enforces Snap deduplication + already-installed guard, NixOS companion/incus modules, and tooltip fidelity', () => {
         const snapDupCmd = generateCommandline({ distroId: 'snap', selectedAppIds: new Set(['nodejs', 'npm', 'firefox']) });

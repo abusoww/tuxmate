@@ -66,7 +66,7 @@
       "snap": "fluxer",
       "homebrew": "--cask fluxer"
     },
-    "unavailableReason": "Not in official repos. Use [Flatpak](https://flathub.org/en/apps/app.fluxer.Fluxer)/[Snap](https://snapcraft.io/fluxer) or download from [fluxer.com/download](https://fluxer.com/download).",
+    "unavailableReason": "Not in official repos. Download directly from [fluxer.com/download](https://fluxer.com/download).",
     "icon": {
       "type": "iconify",
       "set": "simple-icons",
