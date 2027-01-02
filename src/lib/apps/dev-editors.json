@@ -120,6 +120,7 @@
     "category": "Dev: Editors",
     "targets": {
       "arch": "clion",
+      "nix": "clion",
       "flatpak": "com.jetbrains.CLion",
       "homebrew": "--cask clion",
       "snap": "clion --classic"

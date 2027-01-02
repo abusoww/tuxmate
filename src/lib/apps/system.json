@@ -307,7 +307,7 @@
       "type": "url",
       "url": "https://dl.flathub.org/media/net/nokyan/Resources/4f0373aa103995c3e7197228fdb3d21c/icons/128x128/net.nokyan.Resources.png"
     },
-    "unavailableReason": "Linux system monitor distributed primarily via Flathub; see [apps.gnome.org/Resources](https://apps.gnome.org/Resources/)."
+    "unavailableReason": "Linux-only system monitor; see [apps.gnome.org/Resources](https://apps.gnome.org/Resources/)."
   },
   {
     "id": "cpux",
@@ -327,7 +327,7 @@
       "type": "url",
       "url": "https://dl.flathub.org/media/io/github/thetumultuousunicornofdarkness.cpu-x/80c9c5c5b9f72bd79cbe28b1c3d662da/icons/128x128/io.github.thetumultuousunicornofdarkness.cpu-x.png"
     },
-    "unavailableReason": "Linux hardware info tool. Download AppImage or releases from [thetumultuousunicornofdarkness.github.io/CPU-X](https://thetumultuousunicornofdarkness.github.io/CPU-X/)."
+    "unavailableReason": "Linux/FreeBSD hardware info tool; see [thetumultuousunicornofdarkness.github.io/CPU-X](https://thetumultuousunicornofdarkness.github.io/CPU-X/)."
   },
   {
     "id": "missioncenter",

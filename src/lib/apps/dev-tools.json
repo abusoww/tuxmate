@@ -167,6 +167,7 @@
     "description": "Command-line tool for Kubernetes clusters",
     "category": "Dev: Tools",
     "targets": {
+      "debian": "kubectl",
       "arch": "kubectl",
       "fedora": "kubernetes-client",
       "opensuse": "kubernetes-client",
@@ -175,7 +176,7 @@
       "snap": "kubectl --classic",
       "homebrew": "kubernetes-cli"
     },
-    "unavailableReason": "kubectl is not in official Ubuntu or Debian repos. Use Snap or install via [kubernetes.io](https://kubernetes.io/docs/tasks/tools/).",
+    "unavailableReason": "Install via [kubernetes.io](https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/).",
     "icon": {
       "type": "iconify",
       "set": "simple-icons",

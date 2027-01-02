@@ -118,7 +118,7 @@
       "type": "url",
       "url": "https://upload.wikimedia.org/wikipedia/commons/7/7b/Darktable_icon.svg"
     },
-    "unavailableReason": "Not packaged as a Homebrew cask. Download official builds from [darktable.org](https://www.darktable.org/install/)."
+    "unavailableReason": "Homebrew cask disabled due to macOS Gatekeeper signing. Download official builds from [darktable.org](https://www.darktable.org/install/)."
   },
   {
     "id": "freecad",
@@ -141,7 +141,7 @@
       "name": "freecad",
       "color": "#CB333B"
     },
-    "unavailableReason": "Download official AppImage builds from [freecad.org](https://www.freecad.org/downloads.php)."
+    "unavailableReason": "Not packaged in official repos on this distro. See [freecad.org](https://www.freecad.org/downloads.php) for official builds."
   },
   {
     "id": "kicad",

@@ -179,7 +179,7 @@
       "nix": "deno",
       "homebrew": "deno"
     },
-    "unavailableReason": "Install via `curl -fsSL https://deno.land/install.sh | sh` on other distros.",
+    "unavailableReason": "Install via `curl -fsSL https://deno.land/install.sh | sh` or see [docs.deno.com](https://docs.deno.com/runtime/getting_started/installation/).",
     "icon": {
       "type": "iconify",
       "set": "simple-icons",

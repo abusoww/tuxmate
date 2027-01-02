@@ -81,6 +81,7 @@
       "ubuntu": "eza",
       "debian": "eza",
       "arch": "eza",
+      "fedora": "eza",
       "opensuse": "eza",
       "void": "eza",
       "chimera": "eza",
@@ -197,6 +198,8 @@
     "description": "Simplified community-driven man pages",
     "category": "CLI Tools",
     "targets": {
+      "ubuntu": "tealdeer",
+      "debian": "tealdeer",
       "arch": "tldr",
       "fedora": "tldr",
       "void": "tldr",

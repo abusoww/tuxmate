@@ -183,12 +183,13 @@
     "description": "Native GPU-accelerated terminal by Mitchell Hashimoto",
     "category": "Terminal",
     "targets": {
+      "ubuntu": "ghostty",
       "arch": "ghostty",
       "void": "ghostty",
       "nix": "ghostty",
       "homebrew": "--cask ghostty"
     },
-    "unavailableReason": "Not in most repos. Check [ghostty.org](https://ghostty.org/docs/install/binary#linux-(official)) for official builds and other install options.",
+    "unavailableReason": "Not in most repos. Check [ghostty.org](https://ghostty.org/docs/install/binary#linux) for official builds and other install options.",
     "icon": {
       "type": "iconify",
       "set": "mdi",
@@ -212,7 +213,7 @@
       "nix": "ptyxis",
       "flatpak": "app.devsuite.Ptyxis"
     },
-    "unavailableReason": "Not available via Snap or Homebrew.",
+    "unavailableReason": "Linux desktop terminal emulator, not packaged for this ecosystem.",
     "icon": {
       "type": "url",
       "url": "https://upload.wikimedia.org/wikipedia/commons/2/21/Ptyxis.svg"

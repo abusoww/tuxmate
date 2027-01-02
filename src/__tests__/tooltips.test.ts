@@ -36,10 +36,6 @@ describe('Distro-Aware Tooltips', () => {
         expect(steamOnDebian).toContain('contrib');
         expect(steamOnDebian).not.toMatch(/multilib|pacman/i);
 
-        const eza = apps.find(a => a.id === 'eza')!;
-        expect(buildUnavailableTooltip(eza, 'fedora')).toContain('Fedora');
-        expect(buildUnavailableTooltip(eza, 'flatpak')).not.toMatch(/fedora/i);
-
         const fsearch = apps.find(a => a.id === 'fsearch')!;
         expect(buildUnavailableTooltip(fsearch, 'fedora')).toContain('COPR');
         expect(buildUnavailableTooltip(fsearch, 'opensuse')).not.toMatch(/fedora|copr/i);
@@ -70,14 +66,14 @@ describe('Distro-Aware Tooltips', () => {
         expect(yaakOnFlatpak).toContain('yaak.app');
 
         const ghostty = apps.find(a => a.id === 'ghostty')!;
-        const ghosttyOnUbuntu = buildUnavailableTooltip(ghostty, 'ubuntu');
-        expect(ghosttyOnUbuntu).toContain('https://ghostty.org/docs/install/binary#linux-(official)');
+        const ghosttyOnDebian = buildUnavailableTooltip(ghostty, 'debian');
+        expect(ghosttyOnDebian).toContain('https://ghostty.org/docs/install/binary#debian-and-ubuntu');
         const ghosttyOnFlatpak = buildUnavailableTooltip(ghostty, 'flatpak');
         expect(ghosttyOnFlatpak).not.toMatch(/most repos/i);
-        expect(ghosttyOnFlatpak).toContain('https://ghostty.org/docs/install/binary#linux-(official)');
+        expect(ghosttyOnFlatpak).toContain('https://ghostty.org/docs/install/binary#linux');
 
         const geany = apps.find(a => a.id === 'geany')!;
-        expect(buildUnavailableTooltip(geany, 'snap')).toContain('Snap is unmaintained');
+        expect(buildUnavailableTooltip(geany, 'snap')).toContain('No official Snap exists');
 
         const virtualbox = apps.find(a => a.id === 'virtualbox')!;
         expect(buildUnavailableTooltip(virtualbox, 'flatpak')).toContain('CLI or system package');

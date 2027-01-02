@@ -1,11 +1,10 @@
 {
   "brave": "Brave recommends its official signed DNF repo over Flatpak/Snap for full Chromium sandbox support; see [brave.com/linux](https://brave.com/linux/).",
   "chrome": "Download the official `.rpm` from [google.com/chrome](https://www.google.com/chrome/) (auto-adds Google's signed repo for updates).",
-  "davinci-resolve": "Download from [blackmagicdesign.com](https://www.blackmagicdesign.com/products/davinciresolve). On modern Fedora, move bundled `/opt/resolve/libs/lib{glib,gio,gmodule}*` aside so it uses system `glib2`.",
-  "eza": "Removed from official Fedora repos. Install via `cargo install eza`, Homebrew, or static binaries from [GitHub releases](https://github.com/eza-community/eza/releases).",
+  "davinci-resolve": "Download from [blackmagicdesign.com](https://www.blackmagicdesign.com/products/davinciresolve). On modern Fedora, run the installer with `SKIP_PACKAGE_CHECK=1` and move bundled `/opt/resolve/libs/lib{glib,gio,gmodule,gobject}*` aside so it uses system `glib2`.",
   "freecad": "Dropped from official Fedora repos due to dependency complexity. Upstream recommends [Flathub](https://flathub.org/en/apps/org.freecad.FreeCAD) or the AppImage from [freecad.org](https://www.freecad.org/downloads.php).",
   "fsearch": "Not in official Fedora repos. A community [COPR](https://copr.fedorainfracloud.org/coprs/cboxdoerfer/fsearch/) exists.",
-  "ghostty": "Not in official Fedora repos yet. Upstream docs list community COPR `scottames/ghostty` (`sudo dnf copr enable scottames/ghostty && sudo dnf install ghostty`); see [ghostty.org](https://ghostty.org/docs/install/binary#linux-(official)).",
+  "ghostty": "Not in official Fedora repos yet. Upstream docs list community COPR `scottames/ghostty` (`sudo dnf copr enable scottames/ghostty && sudo dnf install ghostty`); see [ghostty.org](https://ghostty.org/docs/install/binary#fedora).",
   "handbrake": "Not in official Fedora repos due to restricted codecs. Install via [Flathub](https://flathub.org/en/apps/fr.handbrake.ghb) or RPM Fusion.",
   "mise": "Not in official Fedora repos. Add mise's official signed DNF repo at [mise.jdx.dev](https://mise.jdx.dev/installing-mise.html).",
   "starship": "Not in official Fedora repos. Install via community COPR `atim/starship`, `cargo install starship`, or [starship.rs](https://starship.rs/).",
