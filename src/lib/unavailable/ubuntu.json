@@ -1,9 +1,23 @@
 {
-  "cura": "Not packaged cleanly across all Ubuntu LTS repos. Download AppImage from [ultimaker.com](https://ultimaker.com/software/ultimaker-cura/).",
+  "brave": "Brave recommends its official signed APT repo over Flatpak/Snap for full Chromium sandbox support; see [brave.com/linux](https://brave.com/linux/).",
+  "chrome": "Download the official `.deb` from [google.com/chrome](https://www.google.com/chrome/) (auto-adds Google's signed APT repo for updates).",
+  "cura": "Not packaged cleanly across all Ubuntu LTS repos. Download the AppImage from [ultimaker.com](https://ultimaker.com/software/ultimaker-cura/).",
+  "davinci-resolve": "Download from [blackmagicdesign.com](https://www.blackmagicdesign.com/products/davinciresolve) and build a clean `.deb` with community tool [makeresolvedeb](https://www.danieltufvesson.com/makeresolvedeb).",
+  "discord": "Not in official Ubuntu repos. [Flathub](https://flathub.org/en/apps/com.discordapp.Discord) or Snap auto-update cleanly; the `.deb` from [discord.com/download](https://discord.com/download) requires manual re-downloads.",
+  "freecad": "Not in Ubuntu 26.04 official repos. Upstream recommends [Flathub](https://flathub.org/en/apps/org.freecad.FreeCAD), Snap, or the AppImage from [freecad.org](https://www.freecad.org/downloads.php).",
+  "ghostty": "Not in official Ubuntu repos yet. See community `.deb` and source build options at [ghostty.org](https://ghostty.org/docs/install/binary#linux-(official)).",
   "godot": "Ubuntu APT only ships legacy Godot 3 (`godot3`). Download Godot 4 from [godotengine.org](https://godotengine.org/download/linux/).",
-  "helix": "Not in official Ubuntu repos. Add the community PPA (`sudo add-apt-repository ppa:maveonair/helix-editor`) or download from [GitHub releases](https://github.com/helix-editor/helix/releases).",
+  "helix": "Not in official Ubuntu repos. Download a prebuilt release from [GitHub releases](https://github.com/helix-editor/helix/releases) or use Snap (`helix --classic`) / Flatpak.",
+  "kubectl": "Not in official Ubuntu repos. Use Kubernetes's official signed APT repo (`pkgs.k8s.io`) at [kubernetes.io](https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/) or `snap install kubectl --classic`.",
+  "mise": "Not in official Ubuntu repos. Add mise's official signed APT repo at [mise.jdx.dev](https://mise.jdx.dev/installing-mise.html) or use `snap install mise --classic`.",
   "rust": "Install the latest Rust toolchain directly via [rustup.rs](https://rustup.rs).",
+  "signal": "Not in official Ubuntu repos. Add Signal's official signed APT repo at [signal.org/download/linux](https://signal.org/download/linux/) or install via Flathub.",
+  "spotify": "Not in official Ubuntu repos. Install via [Flathub](https://flathub.org/en/apps/com.spotify.Client), Snap, or Spotify's official APT repo at [spotify.com/download/linux](https://www.spotify.com/download/linux/).",
+  "tailscale": "Not in official Ubuntu repos. Add Tailscale's official signed APT repo at [tailscale.com/download/linux](https://tailscale.com/download/linux).",
   "telegram": "Ubuntu APT repos ship outdated builds. Download from [desktop.telegram.org](https://desktop.telegram.org/).",
   "tldr": "Removed from recent Ubuntu repositories. Install `tealdeer` or `tlrc` via Cargo or Homebrew.",
-  "yq": "Ubuntu APT ships the Python jq wrapper under `yq`, not mikefarah/yq. Download from [GitHub releases](https://github.com/mikefarah/yq/releases)."
+  "vscode": "Download the official `.deb` from [code.visualstudio.com](https://code.visualstudio.com/Download) (auto-adds Microsoft's signed APT repo), or use `snap install code --classic`.",
+  "yazi": "Not in official Ubuntu repos. Install via `cargo install --locked yazi-fm yazi-cli` or prebuilt binaries from [GitHub releases](https://github.com/sxyazi/yazi/releases).",
+  "yq": "Ubuntu APT ships the Python jq wrapper under `yq`, not mikefarah/yq. Download from [GitHub releases](https://github.com/mikefarah/yq/releases).",
+  "zellij": "Not in official Ubuntu repos. Install via `cargo install --locked zellij` or prebuilt binaries from [GitHub releases](https://github.com/zellij-org/zellij/releases)."
 }
