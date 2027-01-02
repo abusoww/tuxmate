@@ -269,7 +269,8 @@
       "set": "simple-icons",
       "name": "vim",
       "color": "#019733"
-    }
+    },
+    "unavailableReason": "CLI editor, not published on the Snap Store."
   },
   {
     "id": "helix",

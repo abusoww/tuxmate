@@ -188,7 +188,7 @@
       "nix": "ghostty",
       "homebrew": "--cask ghostty"
     },
-    "unavailableReason": "Not in most repos. See [official binaries](https://ghostty.org/docs/install/binary#linux-(official)) or build from source.",
+    "unavailableReason": "Not in most repos. Check [ghostty.org](https://ghostty.org/docs/install/binary#linux-(official)) for official builds and other install options.",
     "icon": {
       "type": "iconify",
       "set": "mdi",
@@ -212,7 +212,7 @@
       "nix": "ptyxis",
       "flatpak": "app.devsuite.Ptyxis"
     },
-    "unavailableReason": "Not available via Snap or Homebrew. Use [Flatpak Version](https://flathub.org/en/apps/app.devsuite.Ptyxis)",
+    "unavailableReason": "Not available via Snap or Homebrew.",
     "icon": {
       "type": "url",
       "url": "https://upload.wikimedia.org/wikipedia/commons/2/21/Ptyxis.svg"

@@ -117,7 +117,8 @@
     "icon": {
       "type": "url",
       "url": "https://upload.wikimedia.org/wikipedia/commons/7/7b/Darktable_icon.svg"
-    }
+    },
+    "unavailableReason": "Not packaged as a Homebrew cask. Download official builds from [darktable.org](https://www.darktable.org/install/)."
   },
   {
     "id": "freecad",
@@ -139,7 +140,8 @@
       "set": "simple-icons",
       "name": "freecad",
       "color": "#CB333B"
-    }
+    },
+    "unavailableReason": "Download official AppImage builds from [freecad.org](https://www.freecad.org/downloads.php)."
   },
   {
     "id": "kicad",
@@ -163,7 +165,8 @@
       "set": "simple-icons",
       "name": "kicad",
       "color": "#314CB6"
-    }
+    },
+    "unavailableReason": "Not packaged in official repos on this distro. See [kicad.org/download](https://www.kicad.org/download/linux/)."
   },
   {
     "id": "cura",
@@ -227,7 +230,8 @@
     "icon": {
       "type": "url",
       "url": "https://dl.flathub.org/media/org/kde/kolourpaint.desktop/4b7fa92785a1338b7cb179451347a4e2/icons/128x128/org.kde.kolourpaint.desktop.png"
-    }
+    },
+    "unavailableReason": "KDE Linux application, not packaged on Homebrew."
   },
   {
     "id": "orcaslicer",

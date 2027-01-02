@@ -41,7 +41,8 @@
       "set": "simple-icons",
       "name": "keepassxc",
       "color": "#65B726"
-    }
+    },
+    "unavailableReason": "Not packaged in official repos on this distro. See [keepassxc.org/download](https://keepassxc.org/download/#linux)."
   },
   {
     "id": "veracrypt",
@@ -53,7 +54,7 @@
       "nix": "veracrypt",
       "homebrew": "--cask veracrypt"
     },
-    "unavailableReason": "Not in official Debian/Ubuntu/Fedora repos. Download from [veracrypt.fr/en/Downloads](https://veracrypt.fr/en/Downloads.html).",
+    "unavailableReason": "Not in most official distro repos. Download official packages from [veracrypt.fr](https://veracrypt.fr/en/Downloads.html).",
     "icon": {
       "type": "url",
       "url": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/3390a630b535d1c1ccca04881b3959e262264116/Papirus/64x64/apps/veracrypt.svg"

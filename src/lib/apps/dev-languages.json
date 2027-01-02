@@ -283,7 +283,7 @@
       "nix": "uv",
       "homebrew": "uv"
     },
-    "unavailableReason": "Install via `curl -LsSf https://astral.sh/uv/install.sh | sh`. See [installation guide](https://docs.astral.sh/uv/getting-started/installation/).",
+    "unavailableReason": "Install via `curl -LsSf https://astral.sh/uv/install.sh | sh`. See [docs.astral.sh/uv](https://docs.astral.sh/uv/getting-started/installation/).",
     "icon": {
       "type": "iconify",
       "set": "simple-icons",

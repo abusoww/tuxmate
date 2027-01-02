@@ -68,7 +68,8 @@
       "set": "simple-icons",
       "name": "git",
       "color": "#F05032"
-    }
+    },
+    "unavailableReason": "CLI tool, not distributed via Flatpak or Snap."
   },
   {
     "id": "docker",

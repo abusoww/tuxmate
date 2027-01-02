@@ -52,7 +52,7 @@
       "flatpak": "com.heroicgameslauncher.hgl",
       "homebrew": "--cask heroic"
     },
-    "unavailableReason": "Only available via [AUR](https://aur.archlinux.org/packages/heroic-games-launcher-bin) or [Flatpak](https://flathub.org/apps/details/com.heroicgameslauncher.hgl). see [heroicgameslauncher.com](https://heroicgameslauncher.com/downloads) for more info.",
+    "unavailableReason": "Not in official repos. Download official builds from [heroicgameslauncher.com](https://heroicgameslauncher.com/downloads).",
     "icon": {
       "type": "iconify",
       "set": "simple-icons",
@@ -101,7 +101,8 @@
       "set": "simple-icons",
       "name": "retroarch",
       "color": "#A0A0A0"
-    }
+    },
+    "unavailableReason": "Not packaged in official repos on this distro. See [retroarch.com](https://www.retroarch.com/?page=platforms)."
   },
   {
     "id": "mangohud",

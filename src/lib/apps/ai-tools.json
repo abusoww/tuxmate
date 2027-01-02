@@ -33,7 +33,8 @@
       "set": "simple-icons",
       "name": "anthropic",
       "color": "#D97757"
-    }
+    },
+    "unavailableReason": "CLI tool, not distributed via Flatpak or Snap."
   },
   {
     "id": "antigravity",
@@ -109,7 +110,8 @@
       "set": "mdi",
       "name": "code-braces",
       "color": "#3B82F6"
-    }
+    },
+    "unavailableReason": "CLI tool, not distributed as a Flatpak."
   },
   {
     "id": "codex",
@@ -129,7 +131,8 @@
       "set": "simple-icons",
       "name": "openai",
       "color": "#412991"
-    }
+    },
+    "unavailableReason": "CLI tool, not distributed via Flatpak or Snap."
   },
   {
     "id": "ollama",
@@ -148,7 +151,8 @@
     "icon": {
       "type": "url",
       "url": "https://ollama.com/public/icon-64x64.png"
-    }
+    },
+    "unavailableReason": "System daemon and CLI tool, not distributed via Flatpak or Snap."
   },
   {
     "id": "llama-cpp",
