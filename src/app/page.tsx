@@ -95,7 +95,17 @@ function computeColumnsForWidth(width: number, sidebarCollapsed: boolean): numbe
 }
 
 export default function Home() {
-    const { tooltip, show: showTooltip, hide: hideTooltip, dismissNow: dismissTooltip, tooltipMouseEnter, tooltipMouseLeave, setTooltipRef } = useTooltip();
+    const {
+        tooltip,
+        show: showTooltip,
+        hide: hideTooltip,
+        dismissNow: dismissTooltip,
+        tooltipMouseEnter,
+        tooltipMouseLeave,
+        tooltipFocus,
+        tooltipBlur,
+        setTooltipRef,
+    } = useTooltip();
     const { theme, toggle: toggleTheme } = useTheme();
     const { isVerified, getVerificationSource } = useVerification();
 
@@ -645,6 +655,8 @@ export default function Home() {
                 tooltip={tooltip}
                 onMouseEnter={tooltipMouseEnter}
                 onMouseLeave={tooltipMouseLeave}
+                onFocus={tooltipFocus}
+                onBlur={tooltipBlur}
                 onEnableFlatpakFallback={handleEnableFlatpakFromTooltip}
                 onDismiss={dismissTooltip}
                 setRef={setTooltipRef}

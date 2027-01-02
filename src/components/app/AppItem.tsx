@@ -106,6 +106,12 @@ export const AppItem = memo(function AppItem({
                 aria-disabled={!isAvailable}
                 tabIndex={isTabStop ? 0 : -1}
                 onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) onFocus?.(true); }}
+                onBlur={(e) => {
+                    if (e.relatedTarget instanceof HTMLElement && e.relatedTarget.closest('[data-tux-tooltip]')) {
+                        return;
+                    }
+                    onTooltipLeave();
+                }}
                 className={`flex-1 flex items-center gap-2.5 min-w-0 rounded-sm outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--item-color)] ${
                     !isAvailable ? 'cursor-default' : 'cursor-pointer'
                 }`}
@@ -179,15 +185,13 @@ export const AppItem = memo(function AppItem({
             {!isAvailable && (
                 <button
                     type="button"
-                    tabIndex={isTabStop ? 0 : -1}
+                    tabIndex={-1}
                     aria-label={`${app.name} availability details`}
                     className="inline-flex items-center justify-center w-5 h-5 rounded-full text-[var(--text-subtle)] group-hover:text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-help shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                     onClick={(e) => {
                         e.stopPropagation();
                         openHoverCard(e, 0);
                     }}
-                    onFocus={(e) => openHoverCard(e, 0)}
-                    onBlur={onTooltipLeave}
                     onMouseEnter={(e) => {
                         e.stopPropagation();
                         openHoverCard(e, 140);

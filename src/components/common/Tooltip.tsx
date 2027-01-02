@@ -11,13 +11,16 @@ interface TooltipProps {
     tooltip: TooltipState | null;
     onMouseEnter: () => void;
     onMouseLeave: () => void;
+    onFocus?: () => void;
+    onBlur?: (e: React.FocusEvent<HTMLDivElement>) => void;
     onEnableFlatpakFallback?: (appId: string) => void;
-    onDismiss?: () => void;
+    onDismiss?: (restoreFocus?: boolean) => void;
     setRef?: (el: HTMLDivElement | null) => void;
 }
 
 const TOOLTIP_WIDTH = 318;
 const DEFAULT_CARD_HEIGHT = 272;
+const MIN_SIDE_CARD_HEIGHT = 160;
 const SURFACE_GAP = 8;
 const VIEWPORT_MARGIN = 12;
 
@@ -33,6 +36,8 @@ export function Tooltip({
     tooltip,
     onMouseEnter,
     onMouseLeave,
+    onFocus,
+    onBlur,
     onEnableFlatpakFallback,
     onDismiss,
     setRef,
@@ -81,25 +86,51 @@ export function Tooltip({
 
     useIsomorphicLayoutEffect(() => {
         if (!current || !cardRef.current) return;
-        const measured = cardRef.current.offsetHeight;
+        const el = cardRef.current;
+        // Measure natural unclamped height so side-clamped maxHeight never causes oscillation.
+        const borderHeight = el.offsetHeight - el.clientHeight;
+        const measured = el.scrollHeight + borderHeight;
         if (measured > 0) {
             setCardHeight(prev => (prev === measured ? prev : measured));
         }
     }, [current]);
 
+    useEffect(() => {
+        if (!visible || !current?.openedByKeyboard || !cardRef.current) return;
+        const firstFocusable = cardRef.current.querySelector<HTMLElement>(
+            'a[href], button:not([disabled])'
+        );
+        (firstFocusable ?? cardRef.current).focus({ preventScroll: true });
+    }, [visible, current]);
+
     if (!current) return null;
 
-    const viewportWidth = typeof window !== 'undefined' ? window.innerWidth : 1920;
-    const viewportHeight = typeof window !== 'undefined' ? window.innerHeight : 1080;
+    const viewportWidth = typeof document !== 'undefined'
+        ? (document.documentElement.clientWidth || window.innerWidth)
+        : 1920;
+    const viewportHeight = typeof document !== 'undefined'
+        ? (document.documentElement.clientHeight || window.innerHeight)
+        : 1080;
     const rawLeft = current.x - TOOLTIP_WIDTH / 2;
     const tooltipLeft = Math.max(VIEWPORT_MARGIN, Math.min(rawLeft, viewportWidth - TOOLTIP_WIDTH - VIEWPORT_MARGIN));
-    const neededHeight = Math.min(cardHeight, Math.max(120, viewportHeight - VIEWPORT_MARGIN * 2)) + SURFACE_GAP;
-    const availableAbove = current.top - VIEWPORT_MARGIN;
-    const availableBelow = viewportHeight - current.bottom - VIEWPORT_MARGIN;
+    const maxViewportCardHeight = Math.max(120, viewportHeight - VIEWPORT_MARGIN * 2 - SURFACE_GAP);
+    const desiredCardHeight = Math.min(cardHeight, maxViewportCardHeight);
+    const neededHeight = desiredCardHeight + SURFACE_GAP;
+    const availableAbove = Math.max(0, current.top - VIEWPORT_MARGIN);
+    const availableBelow = Math.max(0, viewportHeight - current.bottom - VIEWPORT_MARGIN);
     const placeBelow = availableAbove < neededHeight && availableBelow >= availableAbove;
-    const anchorTop = placeBelow
-        ? Math.max(VIEWPORT_MARGIN, Math.min(current.bottom, viewportHeight - neededHeight - VIEWPORT_MARGIN))
-        : Math.min(viewportHeight - VIEWPORT_MARGIN, Math.max(current.top, neededHeight + VIEWPORT_MARGIN));
+    const availableSide = placeBelow ? availableBelow : availableAbove;
+    const sideCardBudget = Math.floor(availableSide - SURFACE_GAP);
+    const canFitOnSideWithoutOccluding = sideCardBudget >= MIN_SIDE_CARD_HEIGHT;
+    const effectiveMaxHeight = canFitOnSideWithoutOccluding
+        ? Math.min(maxViewportCardHeight, sideCardBudget)
+        : maxViewportCardHeight;
+    const renderedHeight = Math.min(desiredCardHeight, effectiveMaxHeight) + SURFACE_GAP;
+    const anchorTop = canFitOnSideWithoutOccluding
+        ? (placeBelow ? current.bottom : current.top)
+        : placeBelow
+            ? Math.max(VIEWPORT_MARGIN, Math.min(current.bottom, viewportHeight - renderedHeight - VIEWPORT_MARGIN))
+            : Math.min(viewportHeight - VIEWPORT_MARGIN, Math.max(current.top, renderedHeight + VIEWPORT_MARGIN));
 
     const handleCopyPkg = async (pkg: string) => {
         const ok = await copyToClipboard(pkg);
@@ -112,7 +143,9 @@ export function Tooltip({
     return (
         <div
             ref={setRef}
-            role="tooltip"
+            data-tux-tooltip="true"
+            role={current.openedByKeyboard ? 'dialog' : 'tooltip'}
+            aria-label={current.openedByKeyboard ? (current.card ? `${current.card.name} details` : 'Details') : undefined}
             className="fixed hidden md:block pointer-events-auto z-[9999]"
             style={{
                 left: tooltipLeft,
@@ -120,6 +153,8 @@ export function Tooltip({
             }}
             onMouseEnter={onMouseEnter}
             onMouseLeave={onMouseLeave}
+            onFocus={onFocus}
+            onBlur={onBlur}
         >
             <div
                 data-visible={visible ? 'true' : 'false'}
@@ -137,8 +172,9 @@ export function Tooltip({
             >
                 <div
                     ref={cardRef}
-                    className="px-3.5 py-3 rounded-[10px] bg-[var(--bg-secondary)] border border-[var(--border-secondary)] shadow-[0_16px_40px_rgba(0,0,0,0.4)] max-h-[calc(100vh-24px)] overflow-y-auto scrollbar-thin"
-                    style={{ width: `${TOOLTIP_WIDTH}px` }}
+                    tabIndex={-1}
+                    className="px-3.5 py-3 rounded-[10px] bg-[var(--bg-secondary)] border border-[var(--border-secondary)] shadow-[0_16px_40px_rgba(0,0,0,0.4)] overflow-y-auto scrollbar-thin outline-none"
+                    style={{ width: `${TOOLTIP_WIDTH}px`, maxHeight: `${effectiveMaxHeight}px` }}
                 >
                     {current.card ? (
                         <>
@@ -227,7 +263,7 @@ export function Tooltip({
                                     onClick={(e) => {
                                         e.stopPropagation();
                                         onEnableFlatpakFallback(current.card!.appId);
-                                        onDismiss?.();
+                                        onDismiss?.(Boolean(current.openedByKeyboard));
                                     }}
                                     className="mt-2.5 w-full h-8 px-3 rounded-[6px] border border-[#4A90D9]/40 bg-[#4A90D9]/12 hover:bg-[#4A90D9]/20 text-[12px] font-semibold text-[var(--flatpak-text)] pressable cursor-pointer"
                                 >

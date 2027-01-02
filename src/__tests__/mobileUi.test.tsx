@@ -40,7 +40,6 @@ describe('mobile UI components', () => {
                 selectedApps={new Set(['firefox'])}
                 isAppAvailable={(id) => Boolean(apps.find(a => a.id === id)?.targets.ubuntu)}
                 isFlatpakFallback={() => false}
-                useFlatpakFallback={false}
                 isVerified={() => false}
                 getVerificationSource={() => null}
                 onToggleApp={onToggleApp}
@@ -86,7 +85,6 @@ describe('mobile UI components', () => {
                 selectedApps={new Set(['firefox'])}
                 isAppAvailable={(id) => Boolean(apps.find(a => a.id === id)?.targets.ubuntu)}
                 isFlatpakFallback={() => false}
-                useFlatpakFallback={false}
                 isVerified={() => false}
                 getVerificationSource={() => null}
                 onToggleApp={onToggleApp}
@@ -315,7 +313,6 @@ describe('mobile UI components', () => {
                 selectedApps={new Set()}
                 isAppAvailable={() => true}
                 isFlatpakFallback={() => false}
-                useFlatpakFallback={false}
                 isVerified={() => false}
                 getVerificationSource={() => null}
                 onToggleApp={vi.fn()}

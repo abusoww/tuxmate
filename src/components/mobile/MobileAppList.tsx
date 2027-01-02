@@ -27,7 +27,6 @@ interface MobileAppListProps {
     selectedApps: Set<string>;
     isAppAvailable: (id: string) => boolean;
     isFlatpakFallback: (id: string) => boolean;
-    useFlatpakFallback: boolean;
     isVerified: (distro: DistroId, packageName: string) => boolean;
     getVerificationSource: (distro: DistroId, packageName: string) => 'flathub' | 'snap' | null;
     onToggleApp: (id: string) => void;
@@ -49,7 +48,6 @@ export function MobileAppList({
     selectedApps,
     isAppAvailable,
     isFlatpakFallback,
-    useFlatpakFallback,
     isVerified,
     getVerificationSource,
     onToggleApp,
@@ -266,7 +264,6 @@ export function MobileAppList({
                                                 isSelected={selectedApps.has(app.id)}
                                                 isAvailable={available}
                                                 isFlatpakFallback={fallbackFlatpak}
-                                                useFlatpakFallback={useFlatpakFallback}
                                                 selectedDistro={selectedDistro}
                                                 categoryColor={meta.color}
                                                 priority={catIdx === 0 && appIdx < 10}
