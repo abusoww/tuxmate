@@ -1,0 +1,5 @@
+{
+  "eza": "Unmaintained and removed from Fedora repositories.",
+  "fsearch": "Not in official Fedora repos. A third-party [COPR](https://copr.fedorainfracloud.org/coprs/cboxdoerfer/fsearch/) exists.",
+  "starship": "Not in official Fedora repos. Install via `curl -sS https://starship.rs/install.sh | sh` or see [starship.rs](https://starship.rs/)."
+}

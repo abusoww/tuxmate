@@ -182,10 +182,6 @@
     "icon": {
       "type": "url",
       "url": "https://dl.flathub.org/media/com/ultimaker/cura.desktop/9eeed6dfd5a5ec2c8e5c8917012db5ad/icons/128x128/com.ultimaker.cura.desktop.png"
-    },
-    "unavailableReasons": {
-      "ubuntu": "Not packaged cleanly across all Ubuntu LTS repos. Download AppImage from [ultimaker.com](https://ultimaker.com/software/ultimaker-cura/).",
-      "debian": "Download AppImage from [ultimaker.com](https://ultimaker.com/software/ultimaker-cura/)."
     }
   },
   {
@@ -209,10 +205,6 @@
       "set": "simple-icons",
       "name": "godotengine",
       "color": "#478CBF"
-    },
-    "unavailableReasons": {
-      "ubuntu": "Ubuntu APT only ships legacy Godot 3 (`godot3`). Download Godot 4 from [godotengine.org](https://godotengine.org/download/linux/).",
-      "debian": "Debian APT only ships legacy Godot 3 (`godot3`). Download Godot 4 from [godotengine.org](https://godotengine.org/download/linux/)."
     }
   },
   {
@@ -269,9 +261,6 @@
       "set": "simple-icons",
       "name": "davinciresolve",
       "color": "#E52222"
-    },
-    "unavailableReasons": {
-      "arch": "Requires manually downloading the Linux installer from [blackmagicdesign.com](https://www.blackmagicdesign.com/products/davinciresolve) before building the AUR PKGBUILD."
     }
   }
 ]

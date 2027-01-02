@@ -83,9 +83,6 @@
       "set": "simple-icons",
       "name": "starship",
       "color": "#DD0B78"
-    },
-    "unavailableReasons": {
-      "fedora": "Not in official Fedora repos. Install via `curl -sS https://starship.rs/install.sh | sh` or see [starship.rs](https://starship.rs/)."
     }
   },
   {

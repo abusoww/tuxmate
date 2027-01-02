@@ -18,10 +18,6 @@
       "set": "simple-icons",
       "name": "steam",
       "color": "#00ADEE"
-    },
-    "unavailableReasons": {
-      "debian": "Enable `contrib` in `/etc/apt/sources.list`, run `sudo dpkg --add-architecture i386 && sudo apt update`, then `sudo apt install -y steam-installer`.",
-      "arch": "Enable `[multilib]` in `/etc/pacman.conf`, then run `sudo pacman -Syu steam`."
     }
   },
   {
@@ -43,9 +39,6 @@
       "set": "simple-icons",
       "name": "lutris",
       "color": "#FF8F00"
-    },
-    "unavailableReasons": {
-      "debian": "Enable `contrib` in `/etc/apt/sources.list`, run `sudo apt update`, then `sudo apt install -y lutris`."
     }
   },
   {

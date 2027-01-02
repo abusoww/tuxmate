@@ -83,7 +83,6 @@ export interface AppData {
     icon: IconDef;
     targets: Partial<Record<DistroId | UniversalTargetId, string>>;
     unavailableReason?: string;
-    unavailableReasons?: Partial<Record<DistroId, string>>;
     note?: string;
 }
 

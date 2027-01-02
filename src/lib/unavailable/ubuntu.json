@@ -1,0 +1,9 @@
+{
+  "cura": "Not packaged cleanly across all Ubuntu LTS repos. Download AppImage from [ultimaker.com](https://ultimaker.com/software/ultimaker-cura/).",
+  "godot": "Ubuntu APT only ships legacy Godot 3 (`godot3`). Download Godot 4 from [godotengine.org](https://godotengine.org/download/linux/).",
+  "helix": "Not in official Ubuntu repos. Add the community PPA (`sudo add-apt-repository ppa:maveonair/helix-editor`) or download from [GitHub releases](https://github.com/helix-editor/helix/releases).",
+  "rust": "Install the latest Rust toolchain directly via [rustup.rs](https://rustup.rs).",
+  "telegram": "Ubuntu APT repos ship outdated builds. Download from [desktop.telegram.org](https://desktop.telegram.org/).",
+  "tldr": "Removed from recent Ubuntu repositories. Install `tealdeer` or `tlrc` via Cargo or Homebrew.",
+  "yq": "Ubuntu APT ships the Python jq wrapper under `yq`, not mikefarah/yq. Download from [GitHub releases](https://github.com/mikefarah/yq/releases)."
+}

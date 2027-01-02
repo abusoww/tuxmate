@@ -123,9 +123,6 @@
       "set": "simple-icons",
       "name": "torbrowser",
       "color": "#7D4698"
-    },
-    "unavailableReasons": {
-      "debian": "Enable `contrib` in `/etc/apt/sources.list`, run `sudo apt update`, then `sudo apt install -y torbrowser-launcher`."
     }
   },
   {

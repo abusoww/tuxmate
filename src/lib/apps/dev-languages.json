@@ -94,10 +94,6 @@
       "set": "simple-icons",
       "name": "rust",
       "color": "#F74C00"
-    },
-    "unavailableReasons": {
-      "ubuntu": "Install the latest Rust toolchain directly via [rustup.rs](https://rustup.rs).",
-      "debian": "Install the latest Rust toolchain directly via [rustup.rs](https://rustup.rs)."
     }
   },
   {

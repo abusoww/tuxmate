@@ -222,9 +222,6 @@
       "set": "simple-icons",
       "name": "virtualbox",
       "color": "#183A61"
-    },
-    "unavailableReasons": {
-      "debian": "Not in Debian main repositories. Follow [wiki.debian.org/VirtualBox](https://wiki.debian.org/VirtualBox)."
     }
   },
   {

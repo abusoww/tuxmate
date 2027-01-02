@@ -1,0 +1,14 @@
+{
+  "cura": "Download AppImage from [ultimaker.com](https://ultimaker.com/software/ultimaker-cura/).",
+  "godot": "Debian APT only ships legacy Godot 3 (`godot3`). Download Godot 4 from [godotengine.org](https://godotengine.org/download/linux/).",
+  "helix": "Not in official Debian repos. Download a release build from [GitHub releases](https://github.com/helix-editor/helix/releases).",
+  "lutris": "Enable `contrib` in `/etc/apt/sources.list`, run `sudo apt update`, then `sudo apt install -y lutris`.",
+  "openrgb": "Available in Debian Sid as `openrgb`, or download from [openrgb.org](https://openrgb.org/).",
+  "rust": "Install the latest Rust toolchain directly via [rustup.rs](https://rustup.rs).",
+  "steam": "Enable `contrib` in `/etc/apt/sources.list`, run `sudo dpkg --add-architecture i386 && sudo apt update`, then `sudo apt install -y steam-installer`.",
+  "telegram": "Removed from Debian 13 (Trixie) official repos. Download from [desktop.telegram.org](https://desktop.telegram.org/).",
+  "tldr": "Removed from Debian 13 (Trixie). Install `tealdeer` or `tlrc` via Cargo or Homebrew.",
+  "tor": "Enable `contrib` in `/etc/apt/sources.list`, run `sudo apt update`, then `sudo apt install -y torbrowser-launcher`.",
+  "virtualbox": "Not in Debian main repositories. Follow [wiki.debian.org/VirtualBox](https://wiki.debian.org/VirtualBox).",
+  "yq": "Debian APT ships the Python jq wrapper under `yq`, not mikefarah/yq. Download from [GitHub releases](https://github.com/mikefarah/yq/releases)."
+}

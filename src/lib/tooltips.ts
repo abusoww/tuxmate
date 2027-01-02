@@ -4,6 +4,7 @@ import { isRpmFusionPackage } from './rpmFusion';
 import { isUnfreePackage } from './nixUnfree';
 import { getNixModuleOptions, getNixCompanionModuleOptions, requiresNixOsModule } from './nixModules';
 import { isChimeraUserPackage } from './chimeraUser';
+import { getUnavailableGuide } from './unavailable';
 
 const UNIVERSAL_ECOSYSTEMS: DistroId[] = ['flatpak', 'snap', 'homebrew', 'nix'];
 
@@ -149,7 +150,7 @@ export function buildUnavailableTooltip(
     const distroName = getDistroName(selectedDistro);
     const lines: string[] = [`**${app.name}** is unavailable on **${distroName}**`];
 
-    const exactDistroReason = app.unavailableReasons?.[selectedDistro];
+    const exactDistroReason = getUnavailableGuide(app.id, selectedDistro);
     let reasonLine: string;
     let upstreamLinks: string[] = [];
 

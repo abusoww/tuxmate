@@ -93,9 +93,6 @@
       "set": "mdi",
       "name": "format-list-bulleted",
       "color": "#F9E64F"
-    },
-    "unavailableReasons": {
-      "fedora": "Unmaintained and removed from Fedora repositories."
     }
   },
   {
@@ -213,10 +210,6 @@
       "set": "mdi",
       "name": "book-open-page-variant-outline",
       "color": "#2D9CDB"
-    },
-    "unavailableReasons": {
-      "ubuntu": "Removed from recent Ubuntu repositories. Install `tealdeer` or `tlrc` via Cargo or Homebrew.",
-      "debian": "Removed from Debian 13 (Trixie). Install `tealdeer` or `tlrc` via Cargo or Homebrew."
     }
   },
   {
@@ -511,10 +504,6 @@
       "homebrew": "yq"
     },
     "unavailableReason": "Download prebuilt binaries from [github.com/mikefarah/yq](https://github.com/mikefarah/yq/releases).",
-    "unavailableReasons": {
-      "ubuntu": "Ubuntu APT ships the Python jq wrapper under `yq`, not mikefarah/yq. Download from [GitHub releases](https://github.com/mikefarah/yq/releases).",
-      "debian": "Debian APT ships the Python jq wrapper under `yq`, not mikefarah/yq. Download from [GitHub releases](https://github.com/mikefarah/yq/releases)."
-    },
     "icon": {
       "type": "iconify",
       "set": "mdi",

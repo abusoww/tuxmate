@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { apps, distros, type DistroId } from '@/lib/data';
+import { UNAVAILABLE_GUIDES } from '@/lib/unavailable';
 import { escapeShellString } from '@/lib/scripts/shared';
 import { parseProfileJson } from '@/lib/profiles';
 import { generateInstallScript, generateCommandline } from '@/lib/generateInstallScript';
@@ -139,14 +140,13 @@ describe('Security & Catalog Integrity Invariants', () => {
         }
     });
 
-    it('restricts all markdown links in catalog descriptions, notes, and unavailable reasons to http(s)', () => {
+    it('restricts all markdown links in catalog descriptions, notes, and unavailable guides to http(s)', () => {
         const mdLinkRe = /\[([^\]]+)\]\(([^)]+)\)/g;
         for (const app of apps) {
             const fields = [
                 app.description,
                 app.note,
                 app.unavailableReason,
-                ...Object.values(app.unavailableReasons ?? {}),
             ].filter((v): v is string => typeof v === 'string');
 
             for (const text of fields) {
@@ -154,6 +154,17 @@ describe('Security & Catalog Integrity Invariants', () => {
                     expect(
                         /^https?:\/\//i.test(match[2].trim()),
                         `${app.id} has non-http(s) markdown link: ${match[0]}`
+                    ).toBe(true);
+                }
+            }
+        }
+
+        for (const [distro, guides] of Object.entries(UNAVAILABLE_GUIDES)) {
+            for (const [appId, text] of Object.entries(guides ?? {})) {
+                for (const match of text.matchAll(mdLinkRe)) {
+                    expect(
+                        /^https?:\/\//i.test(match[2].trim()),
+                        `${distro}/${appId} has non-http(s) markdown link: ${match[0]}`
                     ).toBe(true);
                 }
             }
