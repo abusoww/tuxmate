@@ -5,6 +5,7 @@ import { distros, getIconUrl, supportsFlatpakFallback, type AppData, type Distro
 import { buildUnavailableTooltip } from '@/lib/tooltips';
 import { AppIcon } from '@/components/app/AppIcon';
 import { DistroIcon } from '@/components/distro/DistroIcon';
+import { InlineMarkdown } from '@/components/common/InlineMarkdown';
 import { MobileSheet, useMobileSheetClose } from './MobileSheet';
 
 interface MobileUnavailableSheetProps {
@@ -13,45 +14,6 @@ interface MobileUnavailableSheetProps {
     selectedDistro: DistroId;
     useFlatpakFallback: boolean;
     onEnableFlatpakAndSelect: (app: AppData) => void;
-}
-
-function renderInlineMarkdown(text: string) {
-    return text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\((?:[^()\s]|\([^()\s]*\))+\))/g).map((part, i) => {
-        if (part.startsWith('**') && part.endsWith('**')) {
-            return (
-                <strong key={i} className="font-semibold text-[var(--text-primary)]">
-                    {part.slice(2, -2)}
-                </strong>
-            );
-        }
-        if (part.startsWith('`') && part.endsWith('`')) {
-            return (
-                <code
-                    key={i}
-                    className="font-mono text-[var(--text-primary)] text-[12px]"
-                >
-                    {part.slice(1, -1)}
-                </code>
-            );
-        }
-        if (part.startsWith('[') && part.includes('](') && part.endsWith(')')) {
-            const match = part.match(/^\[([^\]]+)\]\((.+)\)$/);
-            if (match && /^https?:\/\//i.test(match[2].trim())) {
-                return (
-                    <a
-                        key={i}
-                        href={match[2].trim()}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[var(--link-text)] underline underline-offset-2 active:text-[var(--text-primary)]"
-                    >
-                        {match[1]}
-                    </a>
-                );
-            }
-        }
-        return <span key={i}>{part}</span>;
-    });
 }
 
 function MobileUnavailableSheetContent({
@@ -136,7 +98,11 @@ function MobileUnavailableSheetContent({
                                     : 'text-[12px] text-[var(--text-muted)]'
                             }`}
                         >
-                            {renderInlineMarkdown(line)}
+                            <InlineMarkdown
+                                text={line}
+                                codeClassName="font-mono text-[var(--text-primary)] text-[12px]"
+                                linkClassName="text-[var(--link-text)] underline underline-offset-2 active:text-[var(--text-primary)]"
+                            />
                         </p>
                     ))}
                 </div>

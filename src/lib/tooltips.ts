@@ -72,7 +72,7 @@ function extractUpstreamLinks(text: string): string[] {
     return links.slice(0, 2);
 }
 
-function buildDefaultReason(app: AppData, selectedDistro: DistroId): string {
+function buildDefaultReason(app: AppData, selectedDistro: DistroId, upstreamLinks: string[] = []): string {
     const distroName = getDistroName(selectedDistro);
     const isCliOrSystem =
         CLI_OR_SYSTEM_CATEGORIES.has(app.category) ||
@@ -80,24 +80,38 @@ function buildDefaultReason(app: AppData, selectedDistro: DistroId): string {
             app.unavailableReason || ''
         );
 
+    let base: string;
     switch (selectedDistro) {
         case 'flatpak':
-            return isCliOrSystem
+            base = isCliOrSystem
                 ? 'CLI or system package, not distributed as a sandboxed Flatpak.'
                 : 'Not published on Flathub.';
+            break;
         case 'snap':
-            return isCliOrSystem
+            base = isCliOrSystem
                 ? 'CLI or system package, not published on the Snap Store.'
                 : 'Not published on the Snap Store.';
+            break;
         case 'homebrew':
-            return 'Not packaged as a Homebrew formula or cask.';
+            base = 'Not packaged as a Homebrew formula or cask.';
+            break;
         case 'nix':
-            return 'Not packaged in Nixpkgs unstable.';
+            base = 'Not packaged in Nixpkgs unstable.';
+            break;
         case 'arch':
-            return 'Not available in official Arch repositories or AUR.';
+            base = 'Not packaged in official Arch repos or AUR.';
+            break;
         default:
-            return `Not available in official ${distroName} repositories.`;
+            base = `Not packaged in official ${distroName} repos.`;
+            break;
     }
+
+    if (upstreamLinks.length === 0) return base;
+    const formattedLinks = upstreamLinks.join(' or ');
+    const hasOfficialLabel = /\bofficial\b/i.test(formattedLinks);
+    return hasOfficialLabel
+        ? `${base} Check ${formattedLinks} for other install options.`
+        : `${base} Check ${formattedLinks} for official builds and other install options.`;
 }
 
 function formatAlternatives(app: AppData, selectedDistro: DistroId): string | null {
@@ -152,7 +166,6 @@ export function buildUnavailableTooltip(
 
     const exactDistroReason = getUnavailableGuide(app.id, selectedDistro);
     let reasonLine: string;
-    let upstreamLinks: string[] = [];
 
     if (exactDistroReason) {
         reasonLine = stripEmDashes(exactDistroReason);
@@ -162,8 +175,7 @@ export function buildUnavailableTooltip(
         if (!mentionsOtherDistro(raw, selectedDistro) && !leaksRepoWording) {
             reasonLine = raw;
         } else {
-            reasonLine = buildDefaultReason(app, selectedDistro);
-            upstreamLinks = extractUpstreamLinks(raw);
+            reasonLine = buildDefaultReason(app, selectedDistro, extractUpstreamLinks(raw));
         }
     } else {
         reasonLine = buildDefaultReason(app, selectedDistro);
@@ -175,15 +187,9 @@ export function buildUnavailableTooltip(
         lines.push(`Tip: Enable **Flatpak fallback** in the sidebar to install \`${app.targets.flatpak}\`.`);
     }
 
-    const footerParts: string[] = [];
     const altLine = formatAlternatives(app, selectedDistro);
-    if (altLine) footerParts.push(altLine);
-    if (upstreamLinks.length > 0 && !reasonLine.includes('http')) {
-        footerParts.push(`Official: ${upstreamLinks.join(', ')}`);
-    }
-
-    if (footerParts.length > 0) {
-        lines.push(footerParts.join('\n'));
+    if (altLine) {
+        lines.push(altLine);
     }
 
     return lines.join('\n');
