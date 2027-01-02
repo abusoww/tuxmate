@@ -40,7 +40,6 @@ describe('mobile UI components', () => {
                 selectedApps={new Set(['firefox'])}
                 isAppAvailable={(id) => Boolean(apps.find(a => a.id === id)?.targets.ubuntu)}
                 isFlatpakFallback={() => false}
-                useFlatpakFallback={false}
                 isVerified={() => false}
                 getVerificationSource={() => null}
                 onToggleApp={onToggleApp}
@@ -86,7 +85,6 @@ describe('mobile UI components', () => {
                 selectedApps={new Set(['firefox'])}
                 isAppAvailable={(id) => Boolean(apps.find(a => a.id === id)?.targets.ubuntu)}
                 isFlatpakFallback={() => false}
-                useFlatpakFallback={false}
                 isVerified={() => false}
                 getVerificationSource={() => null}
                 onToggleApp={onToggleApp}
@@ -99,13 +97,13 @@ describe('mobile UI components', () => {
         expect(collapsedHeader.getAttribute('aria-expanded')).toBe('false');
     });
 
-    it('offers 1-tap Flatpak fallback unlock in MobileUnavailableSheet for Flathub apps on Ubuntu', () => {
+    it('offers 1-tap Flatpak fallback unlock in MobileUnavailableSheet and keeps CTA mounted during exit animation', () => {
         vi.useFakeTimers();
         const brave = apps.find(a => a.id === 'brave')!;
         const onEnableFlatpakAndSelect = vi.fn();
         const onClose = vi.fn();
 
-        const { getByRole } = render(
+        const { getByRole, getByText, rerender } = render(
             <MobileUnavailableSheet
                 app={brave}
                 onClose={onClose}
@@ -115,9 +113,24 @@ describe('mobile UI components', () => {
             />
         );
 
+        expect(getByText('Unavailable on Ubuntu')).toBeTruthy();
+
         const cta = getByRole('button', { name: /Enable Flatpak Fallback & Select/i });
         fireEvent.click(cta);
         expect(onEnableFlatpakAndSelect).toHaveBeenCalledWith(brave);
+
+        // Parent immediately flips useFlatpakFallback=true; CTA stays mounted & disabled during exit slide
+        rerender(
+            <MobileUnavailableSheet
+                app={brave}
+                onClose={onClose}
+                selectedDistro="ubuntu"
+                useFlatpakFallback={true}
+                onEnableFlatpakAndSelect={onEnableFlatpakAndSelect}
+            />
+        );
+        const closingCta = getByRole('button', { name: /Enable Flatpak Fallback & Select/i }) as HTMLButtonElement;
+        expect(closingCta.disabled).toBe(true);
 
         act(() => {
             vi.advanceTimersByTime(250);
@@ -315,7 +328,6 @@ describe('mobile UI components', () => {
                 selectedApps={new Set()}
                 isAppAvailable={() => true}
                 isFlatpakFallback={() => false}
-                useFlatpakFallback={false}
                 isVerified={() => false}
                 getVerificationSource={() => null}
                 onToggleApp={vi.fn()}

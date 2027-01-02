@@ -94,10 +94,6 @@
       "set": "simple-icons",
       "name": "rust",
       "color": "#F74C00"
-    },
-    "unavailableReasons": {
-      "ubuntu": "Install the latest Rust toolchain directly via [rustup.rs](https://rustup.rs).",
-      "debian": "Install the latest Rust toolchain directly via [rustup.rs](https://rustup.rs)."
     }
   },
   {
@@ -183,7 +179,7 @@
       "nix": "deno",
       "homebrew": "deno"
     },
-    "unavailableReason": "Install via `curl -fsSL https://deno.land/install.sh | sh` on other distros.",
+    "unavailableReason": "Install via `curl -fsSL https://deno.land/install.sh | sh` or see [docs.deno.com](https://docs.deno.com/runtime/getting_started/installation/).",
     "icon": {
       "type": "iconify",
       "set": "simple-icons",
@@ -287,7 +283,7 @@
       "nix": "uv",
       "homebrew": "uv"
     },
-    "unavailableReason": "Install via `curl -LsSf https://astral.sh/uv/install.sh | sh`. See [installation guide](https://docs.astral.sh/uv/getting-started/installation/).",
+    "unavailableReason": "Install via `curl -LsSf https://astral.sh/uv/install.sh | sh`. See [docs.astral.sh/uv](https://docs.astral.sh/uv/getting-started/installation/).",
     "icon": {
       "type": "iconify",
       "set": "simple-icons",

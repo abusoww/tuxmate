@@ -95,10 +95,6 @@
       "set": "simple-icons",
       "name": "telegram",
       "color": "#26A5E4"
-    },
-    "unavailableReasons": {
-      "debian": "Removed from Debian 13 (Trixie) official repos. Download from [desktop.telegram.org](https://desktop.telegram.org/).",
-      "ubuntu": "Ubuntu APT repos ship outdated builds. Download from [desktop.telegram.org](https://desktop.telegram.org/)."
     }
   },
   {

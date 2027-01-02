@@ -1,0 +1,4 @@
+{
+  "discord": "Discord is a restricted package not distributed in Void's binary repos. Install via [Flathub](https://flathub.org/en/apps/com.discordapp.Discord) (glibc and musl), or build on glibc with `xbps-src` and `XBPS_ALLOW_RESTRICTED=yes`.",
+  "steam": "On glibc, add `void-repo-nonfree` and `void-repo-multilib{,-nonfree}`, run `xbps-install -S`, then install `steam`, `lib{gcc,stdc++,drm,glvnd}-32bit`, and `mesa-dri-32bit` or `nvidia-libs-32bit`. On musl: [Flathub](https://flathub.org/en/apps/com.valvesoftware.Steam)."
+}

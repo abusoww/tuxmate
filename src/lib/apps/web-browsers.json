@@ -44,7 +44,8 @@
     "icon": {
       "type": "url",
       "url": "https://upload.wikimedia.org/wikipedia/commons/2/28/Chromium_Logo.svg"
-    }
+    },
+    "unavailableReason": "Not packaged as an active Homebrew cask due to macOS Gatekeeper signing."
   },
   {
     "id": "brave",
@@ -123,9 +124,6 @@
       "set": "simple-icons",
       "name": "torbrowser",
       "color": "#7D4698"
-    },
-    "unavailableReasons": {
-      "debian": "Enable `contrib` in `/etc/apt/sources.list`, run `sudo apt update`, then `sudo apt install -y torbrowser-launcher`."
     }
   },
   {
@@ -234,7 +232,7 @@
       "nix": "kdePackages.konqueror",
       "snap": "konqueror"
     },
-    "unavailableReason": "Please use your distribution's native package manager to install this application, or visit [kde.org](https://apps.kde.org/konqueror/) for official installation instructions.",
+    "unavailableReason": "KDE browser; see [apps.kde.org/konqueror](https://apps.kde.org/konqueror/).",
     "icon": {
       "type": "url",
       "url": "https://apps.kde.org/app-icons/org.kde.konqueror.svg"
@@ -256,7 +254,7 @@
       "flatpak": "org.kde.falkon",
       "snap": "falkon"
     },
-    "unavailableReason": "Please use your distribution's native package manager to install this application, or use the [Flatpak](https://flathub.org/en/apps/org.kde.falkon).",
+    "unavailableReason": "KDE browser; see [falkon.org](https://www.falkon.org/download/).",
     "icon": {
       "type": "url",
       "url": "https://apps.kde.org/app-icons/org.kde.falkon.svg"
@@ -279,7 +277,7 @@
       "flatpak": "org.gnome.Epiphany",
       "snap": "epiphany"
     },
-    "unavailableReason": "Please use your distribution's native package manager to install this application, or use [Flatpak](https://flathub.org/en/apps/org.gnome.Epiphany).",
+    "unavailableReason": "GNOME Web browser; see [apps.gnome.org/Epiphany](https://apps.gnome.org/Epiphany/).",
     "icon": {
       "type": "url",
       "url": "https://static.gnome.org/catalog/app-icon/scalable/org.gnome.Epiphany.svg"

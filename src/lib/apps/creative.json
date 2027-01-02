@@ -117,7 +117,8 @@
     "icon": {
       "type": "url",
       "url": "https://upload.wikimedia.org/wikipedia/commons/7/7b/Darktable_icon.svg"
-    }
+    },
+    "unavailableReason": "Homebrew cask disabled due to macOS Gatekeeper signing. Download official builds from [darktable.org](https://www.darktable.org/install/)."
   },
   {
     "id": "freecad",
@@ -139,7 +140,8 @@
       "set": "simple-icons",
       "name": "freecad",
       "color": "#CB333B"
-    }
+    },
+    "unavailableReason": "Not packaged in official repos on this distro. See [freecad.org](https://www.freecad.org/downloads.php) for official builds."
   },
   {
     "id": "kicad",
@@ -163,7 +165,8 @@
       "set": "simple-icons",
       "name": "kicad",
       "color": "#314CB6"
-    }
+    },
+    "unavailableReason": "Not packaged in official repos on this distro. See [kicad.org/download](https://www.kicad.org/download/linux/)."
   },
   {
     "id": "cura",
@@ -182,10 +185,6 @@
     "icon": {
       "type": "url",
       "url": "https://dl.flathub.org/media/com/ultimaker/cura.desktop/9eeed6dfd5a5ec2c8e5c8917012db5ad/icons/128x128/com.ultimaker.cura.desktop.png"
-    },
-    "unavailableReasons": {
-      "ubuntu": "Not packaged cleanly across all Ubuntu LTS repos. Download AppImage from [ultimaker.com](https://ultimaker.com/software/ultimaker-cura/).",
-      "debian": "Download AppImage from [ultimaker.com](https://ultimaker.com/software/ultimaker-cura/)."
     }
   },
   {
@@ -209,10 +208,6 @@
       "set": "simple-icons",
       "name": "godotengine",
       "color": "#478CBF"
-    },
-    "unavailableReasons": {
-      "ubuntu": "Ubuntu APT only ships legacy Godot 3 (`godot3`). Download Godot 4 from [godotengine.org](https://godotengine.org/download/linux/).",
-      "debian": "Debian APT only ships legacy Godot 3 (`godot3`). Download Godot 4 from [godotengine.org](https://godotengine.org/download/linux/)."
     }
   },
   {
@@ -235,7 +230,8 @@
     "icon": {
       "type": "url",
       "url": "https://dl.flathub.org/media/org/kde/kolourpaint.desktop/4b7fa92785a1338b7cb179451347a4e2/icons/128x128/org.kde.kolourpaint.desktop.png"
-    }
+    },
+    "unavailableReason": "KDE Linux application, not packaged on Homebrew."
   },
   {
     "id": "orcaslicer",
@@ -269,9 +265,6 @@
       "set": "simple-icons",
       "name": "davinciresolve",
       "color": "#E52222"
-    },
-    "unavailableReasons": {
-      "arch": "Requires manually downloading the Linux installer from [blackmagicdesign.com](https://www.blackmagicdesign.com/products/davinciresolve) before building the AUR PKGBUILD."
     }
   }
 ]

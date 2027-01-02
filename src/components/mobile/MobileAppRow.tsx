@@ -14,7 +14,6 @@ interface MobileAppRowProps {
     isSelected: boolean;
     isAvailable: boolean;
     isFlatpakFallback: boolean;
-    useFlatpakFallback: boolean;
     selectedDistro: DistroId;
     categoryColor: string;
     priority?: boolean;
@@ -87,7 +86,7 @@ export const MobileAppRow = memo(function MobileAppRow({
                     <span
                         className={`text-[15px] leading-snug truncate ${
                             !isAvailable
-                                ? 'text-[var(--text-subtle)] font-medium'
+                                ? 'text-[var(--text-muted)] font-medium'
                                 : isSelected
                                     ? 'text-[var(--text-primary)] font-semibold'
                                     : 'text-[var(--text-primary)] font-medium'
@@ -114,9 +113,7 @@ export const MobileAppRow = memo(function MobileAppRow({
                     )}
                 </div>
 
-                <p className={`block text-[12.2px] leading-snug truncate mt-0.5 ${
-                    !isAvailable ? 'text-[var(--text-subtle)]' : 'text-[var(--text-muted)]'
-                }`}>
+                <p className="block text-[12.2px] leading-snug truncate mt-0.5 text-[var(--text-muted)]">
                     {app.description}
                 </p>
             </div>

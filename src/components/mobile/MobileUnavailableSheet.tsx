@@ -1,10 +1,12 @@
 'use client';
 
+import { useState } from 'react';
 import { X } from 'lucide-react';
 import { distros, getIconUrl, supportsFlatpakFallback, type AppData, type DistroId } from '@/lib/data';
 import { buildUnavailableTooltip } from '@/lib/tooltips';
 import { AppIcon } from '@/components/app/AppIcon';
 import { DistroIcon } from '@/components/distro/DistroIcon';
+import { InlineMarkdown } from '@/components/common/InlineMarkdown';
 import { MobileSheet, useMobileSheetClose } from './MobileSheet';
 
 interface MobileUnavailableSheetProps {
@@ -15,80 +17,37 @@ interface MobileUnavailableSheetProps {
     onEnableFlatpakAndSelect: (app: AppData) => void;
 }
 
-function renderInlineMarkdown(text: string) {
-    return text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\((?:[^()\s]|\([^()\s]*\))+\))/g).map((part, i) => {
-        if (part.startsWith('**') && part.endsWith('**')) {
-            return (
-                <strong key={i} className="font-semibold text-[var(--text-primary)]">
-                    {part.slice(2, -2)}
-                </strong>
-            );
-        }
-        if (part.startsWith('`') && part.endsWith('`')) {
-            return (
-                <code
-                    key={i}
-                    className="font-mono text-[var(--text-primary)] text-[12px]"
-                >
-                    {part.slice(1, -1)}
-                </code>
-            );
-        }
-        if (part.startsWith('[') && part.includes('](') && part.endsWith(')')) {
-            const match = part.match(/^\[([^\]]+)\]\((.+)\)$/);
-            if (match && /^https?:\/\//i.test(match[2].trim())) {
-                return (
-                    <a
-                        key={i}
-                        href={match[2].trim()}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[var(--link-text)] underline underline-offset-2 active:text-[var(--text-primary)]"
-                    >
-                        {match[1]}
-                    </a>
-                );
-            }
-        }
-        return <span key={i}>{part}</span>;
-    });
-}
-
 function MobileUnavailableSheetContent({
     app,
     selectedDistro,
     useFlatpakFallback,
+    isUnlocking,
+    onUnlockStart,
     onEnableFlatpakAndSelect,
 }: {
     app: AppData;
     selectedDistro: DistroId;
     useFlatpakFallback: boolean;
+    isUnlocking: boolean;
+    onUnlockStart: () => void;
     onEnableFlatpakAndSelect: (app: AppData) => void;
 }) {
     const requestClose = useMobileSheetClose();
     const currentDistro = distros.find(d => d.id === selectedDistro);
     const distroName = currentDistro?.name ?? selectedDistro;
-    const unavailableSubtitle =
-        selectedDistro === 'flatpak'
-            ? 'Not on Flathub'
-            : selectedDistro === 'snap'
-                ? 'Not on Snap Store'
-                : selectedDistro === 'homebrew'
-                    ? 'Not in Homebrew'
-                    : selectedDistro === 'nix'
-                        ? 'Not in Nixpkgs'
-                        : `Not in ${distroName} repos`;
+    const unavailableSubtitle = `Unavailable on ${distroName}`;
     const canUnlockViaFlatpak = Boolean(
         supportsFlatpakFallback(selectedDistro) &&
         !useFlatpakFallback &&
         app.targets.flatpak
     );
+    const showFlatpakCta = canUnlockViaFlatpak || isUnlocking;
 
     const detailLines = buildUnavailableTooltip(app, selectedDistro, { useFlatpakFallback, isAvailable: false })
         .split('\n')
         .filter(Boolean)
         .slice(1)
-        .filter(line => !(canUnlockViaFlatpak && line.startsWith('Tip: Enable **Flatpak fallback**')));
+        .filter(line => !(showFlatpakCta && line.startsWith('Tip: Enable **Flatpak fallback**')));
 
     return (
         <>
@@ -136,20 +95,27 @@ function MobileUnavailableSheetContent({
                                     : 'text-[12px] text-[var(--text-muted)]'
                             }`}
                         >
-                            {renderInlineMarkdown(line)}
+                            <InlineMarkdown
+                                text={line}
+                                codeClassName="font-mono text-[var(--text-primary)] text-[12px]"
+                                linkClassName="text-[var(--link-text)] underline underline-offset-2 active:text-[var(--text-primary)]"
+                            />
                         </p>
                     ))}
                 </div>
 
-                {canUnlockViaFlatpak && (
+                {showFlatpakCta && (
                     <div className="pt-1 space-y-2">
                         <button
                             type="button"
+                            disabled={isUnlocking}
                             onClick={() => {
+                                if (isUnlocking) return;
+                                onUnlockStart();
                                 requestClose();
                                 onEnableFlatpakAndSelect(app);
                             }}
-                            className="w-full min-h-[46px] px-4 py-2.5 rounded-[10px] bg-[#3678BF] text-white text-[13.5px] font-semibold flex items-center justify-center gap-2 pressable"
+                            className="w-full min-h-[46px] px-4 py-2.5 rounded-[10px] bg-[#3678BF] text-white text-[13.5px] font-semibold flex items-center justify-center gap-2 pressable disabled:opacity-80"
                         >
                             <span className="brightness-0 invert inline-flex shrink-0">
                                 <DistroIcon url="/icons/distros/flatpak.svg" name="Flatpak" size={16} />
@@ -173,7 +139,9 @@ export function MobileUnavailableSheet({
     useFlatpakFallback,
     onEnableFlatpakAndSelect,
 }: MobileUnavailableSheetProps) {
+    const [unlockingAppId, setUnlockingAppId] = useState<string | null>(null);
     const currentDistro = distros.find(d => d.id === selectedDistro);
+    const isUnlocking = app !== null && unlockingAppId === app.id;
     const canUnlockViaFlatpak = Boolean(
         app &&
         supportsFlatpakFallback(selectedDistro) &&
@@ -181,12 +149,17 @@ export function MobileUnavailableSheet({
         app.targets.flatpak
     );
 
+    const handleClose = () => {
+        setUnlockingAppId(null);
+        onClose();
+    };
+
     return (
         <MobileSheet
             isOpen={app !== null}
-            onClose={onClose}
+            onClose={handleClose}
             ariaLabelledBy="mobile-unavailable-title"
-            accentColor={canUnlockViaFlatpak ? '#4A90D9' : currentDistro?.color}
+            accentColor={canUnlockViaFlatpak || isUnlocking ? '#4A90D9' : currentDistro?.color}
             maxHeightClass="max-h-[75dvh]"
         >
             {app && (
@@ -194,6 +167,8 @@ export function MobileUnavailableSheet({
                     app={app}
                     selectedDistro={selectedDistro}
                     useFlatpakFallback={useFlatpakFallback}
+                    isUnlocking={isUnlocking}
+                    onUnlockStart={() => setUnlockingAppId(app.id)}
                     onEnableFlatpakAndSelect={onEnableFlatpakAndSelect}
                 />
             )}

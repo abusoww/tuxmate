@@ -45,7 +45,7 @@
       "nix": "mullvad-vpn",
       "homebrew": "--cask mullvad-vpn"
     },
-    "unavailableReason": "Not in official repos. See the [official install guide](https://mullvad.net/en/help/install-mullvad-app-linux).",
+    "unavailableReason": "Not in official repos. See [mullvad.net](https://mullvad.net/en/help/install-mullvad-app-linux) for official packages and install steps.",
     "icon": {
       "type": "iconify",
       "set": "simple-icons",
@@ -67,7 +67,7 @@
       "nix": "tailscale",
       "homebrew": "tailscale"
     },
-    "unavailableReason": "Not in Debian or Ubuntu repos. Follow instructions at [tailscale.com/download/linux](https://tailscale.com/download/linux).",
+    "unavailableReason": "Not in official repos on this ecosystem. See [tailscale.com/download/linux](https://tailscale.com/download/linux).",
     "icon": {
       "type": "iconify",
       "set": "simple-icons",

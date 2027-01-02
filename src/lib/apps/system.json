@@ -272,7 +272,8 @@
       "set": "simple-icons",
       "name": "kde",
       "color": "#338BDB"
-    }
+    },
+    "unavailableReason": "KDE Linux disk analyzer, not packaged on Homebrew."
   },
   {
     "id": "fsearch",
@@ -290,9 +291,6 @@
     "icon": {
       "type": "url",
       "url": "https://dl.flathub.org/media/io/github/cboxdoerfer.FSearch/5dfcd05a3d0147745dccd8477b238210/icons/128x128/io.github.cboxdoerfer.FSearch.png"
-    },
-    "unavailableReasons": {
-      "fedora": "Not in official Fedora repos. A third-party [COPR](https://copr.fedorainfracloud.org/coprs/cboxdoerfer/fsearch/) exists."
     }
   },
   {
@@ -308,7 +306,8 @@
     "icon": {
       "type": "url",
       "url": "https://dl.flathub.org/media/net/nokyan/Resources/4f0373aa103995c3e7197228fdb3d21c/icons/128x128/net.nokyan.Resources.png"
-    }
+    },
+    "unavailableReason": "Linux-only system monitor; see [apps.gnome.org/Resources](https://apps.gnome.org/Resources/)."
   },
   {
     "id": "cpux",
@@ -327,7 +326,8 @@
     "icon": {
       "type": "url",
       "url": "https://dl.flathub.org/media/io/github/thetumultuousunicornofdarkness.cpu-x/80c9c5c5b9f72bd79cbe28b1c3d662da/icons/128x128/io.github.thetumultuousunicornofdarkness.cpu-x.png"
-    }
+    },
+    "unavailableReason": "Linux/FreeBSD hardware info tool; see [thetumultuousunicornofdarkness.github.io/CPU-X](https://thetumultuousunicornofdarkness.github.io/CPU-X/)."
   },
   {
     "id": "missioncenter",
@@ -364,9 +364,6 @@
     "icon": {
       "type": "url",
       "url": "https://avatars.githubusercontent.com/u/1051772?s=48&v=4"
-    },
-    "unavailableReasons": {
-      "debian": "Available in Debian Sid as `openrgb`, or download from [openrgb.org](https://openrgb.org/)."
     }
   },
   {
@@ -382,7 +379,7 @@
       "opensuse": "flatseal",
       "flatpak": "com.github.tchx84.Flatseal"
     },
-    "unavailableReason": "Flatpak permission manager for Linux. Install via [Flathub](https://flathub.org/apps/com.github.tchx84.Flatseal).",
+    "unavailableReason": "Flatpak permission manager for Linux; see [github.com/tchx84/Flatseal](https://github.com/tchx84/Flatseal).",
     "icon": {
       "type": "url",
       "url": "https://dl.flathub.org/media/com/github/tchx84.Flatseal/462bde383c024a52b3132ae3df79704a/icons/128x128/com.github.tchx84.Flatseal.png"

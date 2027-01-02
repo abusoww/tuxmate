@@ -126,7 +126,8 @@
       "set": "simple-icons",
       "name": "kde",
       "color": "#338BDB"
-    }
+    },
+    "unavailableReason": "Not packaged on Homebrew. See [okular.kde.org](https://okular.kde.org/download/)."
   },
   {
     "id": "zathura",
@@ -208,7 +209,7 @@
       "snap": "zotero-snap",
       "homebrew": "--cask zotero"
     },
-    "unavailableReason": "Not in official Ubuntu/Debian repos. Use [Flatpak](https://flathub.org/apps/org.zotero.Zotero)/[Snap](https://snapcraft.io/zotero-snap) or download from [zotero.org](https://www.zotero.org/download/).",
+    "unavailableReason": "Not in official distro repos. Download official builds from [zotero.org](https://www.zotero.org/download/).",
     "icon": {
       "type": "iconify",
       "set": "simple-icons",

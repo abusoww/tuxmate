@@ -46,7 +46,8 @@
       "set": "simple-icons",
       "name": "qbittorrent",
       "color": "#2F67BA"
-    }
+    },
+    "unavailableReason": "Download official macOS builds from [qbittorrent.org](https://www.qbittorrent.org/download)."
   },
   {
     "id": "transmission",
@@ -137,7 +138,8 @@
       "set": "simple-icons",
       "name": "nextcloud",
       "color": "#0082C9"
-    }
+    },
+    "unavailableReason": "Not published on the Snap Store. Download from [nextcloud.com/install](https://nextcloud.com/install/#desktop-files)."
   },
   {
     "id": "dropbox",

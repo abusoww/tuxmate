@@ -3,52 +3,26 @@
 import { useState, useEffect, useRef } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { type TooltipState } from '@/hooks/useTooltip';
+import { useIsomorphicLayoutEffect } from '@/hooks/useIsomorphicLayoutEffect';
 import { copyToClipboard } from '@/lib/clipboard';
+import { InlineMarkdown } from './InlineMarkdown';
 
 interface TooltipProps {
     tooltip: TooltipState | null;
     onMouseEnter: () => void;
     onMouseLeave: () => void;
+    onFocus?: () => void;
+    onBlur?: (e: React.FocusEvent<HTMLDivElement>) => void;
     onEnableFlatpakFallback?: (appId: string) => void;
-    onDismiss?: () => void;
+    onDismiss?: (restoreFocus?: boolean) => void;
     setRef?: (el: HTMLDivElement | null) => void;
 }
 
 const TOOLTIP_WIDTH = 318;
-const TOP_FLIP_THRESHOLD = 280;
-
-function renderInline(text: string) {
-    return text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\((?:[^()\s]|\([^()\s]*\))+\))/g).map((part, i) => {
-        if (part.startsWith('**') && part.endsWith('**')) {
-            return <strong key={i} className="font-semibold text-[var(--text-primary)]">{part.slice(2, -2)}</strong>;
-        }
-        if (part.startsWith('`') && part.endsWith('`')) {
-            return (
-                <code key={i} className="font-mono text-[var(--text-primary)] text-[11.5px]">
-                    {part.slice(1, -1)}
-                </code>
-            );
-        }
-        if (part.startsWith('[') && part.includes('](') && part.endsWith(')')) {
-            const match = part.match(/^\[([^\]]+)\]\((.+)\)$/);
-            if (match && /^https?:\/\//i.test(match[2].trim())) {
-                return (
-                    <a
-                        key={i}
-                        href={match[2].trim()}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[var(--link-text)] underline underline-offset-2 hover:text-[var(--text-primary)] transition-colors"
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        {match[1]}
-                    </a>
-                );
-            }
-        }
-        return <span key={i}>{part}</span>;
-    });
-}
+const DEFAULT_CARD_HEIGHT = 272;
+const MIN_SIDE_CARD_HEIGHT = 160;
+const SURFACE_GAP = 8;
+const VIEWPORT_MARGIN = 12;
 
 const REPO_TONE_CLASS: Record<string, string> = {
     ok: 'text-[var(--success-text)]',
@@ -62,6 +36,8 @@ export function Tooltip({
     tooltip,
     onMouseEnter,
     onMouseLeave,
+    onFocus,
+    onBlur,
     onEnableFlatpakFallback,
     onDismiss,
     setRef,
@@ -69,8 +45,10 @@ export function Tooltip({
     const [current, setCurrent] = useState<TooltipState | null>(null);
     const [visible, setVisible] = useState(false);
     const [copiedPkg, setCopiedPkg] = useState<string | null>(null);
+    const [cardHeight, setCardHeight] = useState(DEFAULT_CARD_HEIGHT);
     const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const cardRef = useRef<HTMLDivElement | null>(null);
 
     useEffect(() => {
         if (timeoutRef.current) {
@@ -106,12 +84,53 @@ export function Tooltip({
         };
     }, []);
 
+    useIsomorphicLayoutEffect(() => {
+        if (!current || !cardRef.current) return;
+        const el = cardRef.current;
+        // Measure natural unclamped height so side-clamped maxHeight never causes oscillation.
+        const borderHeight = el.offsetHeight - el.clientHeight;
+        const measured = el.scrollHeight + borderHeight;
+        if (measured > 0) {
+            setCardHeight(prev => (prev === measured ? prev : measured));
+        }
+    }, [current]);
+
+    useEffect(() => {
+        if (!visible || !current?.openedByKeyboard || !cardRef.current) return;
+        const firstFocusable = cardRef.current.querySelector<HTMLElement>(
+            'a[href], button:not([disabled])'
+        );
+        (firstFocusable ?? cardRef.current).focus({ preventScroll: true });
+    }, [visible, current]);
+
     if (!current) return null;
 
-    const viewportWidth = typeof window !== 'undefined' ? window.innerWidth : 1920;
+    const viewportWidth = typeof document !== 'undefined'
+        ? (document.documentElement.clientWidth || window.innerWidth)
+        : 1920;
+    const viewportHeight = typeof document !== 'undefined'
+        ? (document.documentElement.clientHeight || window.innerHeight)
+        : 1080;
     const rawLeft = current.x - TOOLTIP_WIDTH / 2;
-    const tooltipLeft = Math.max(12, Math.min(rawLeft, viewportWidth - TOOLTIP_WIDTH - 12));
-    const placeBelow = current.top < TOP_FLIP_THRESHOLD;
+    const tooltipLeft = Math.max(VIEWPORT_MARGIN, Math.min(rawLeft, viewportWidth - TOOLTIP_WIDTH - VIEWPORT_MARGIN));
+    const maxViewportCardHeight = Math.max(120, viewportHeight - VIEWPORT_MARGIN * 2 - SURFACE_GAP);
+    const desiredCardHeight = Math.min(cardHeight, maxViewportCardHeight);
+    const neededHeight = desiredCardHeight + SURFACE_GAP;
+    const availableAbove = Math.max(0, current.top - VIEWPORT_MARGIN);
+    const availableBelow = Math.max(0, viewportHeight - current.bottom - VIEWPORT_MARGIN);
+    const placeBelow = availableAbove < neededHeight && availableBelow >= availableAbove;
+    const availableSide = placeBelow ? availableBelow : availableAbove;
+    const sideCardBudget = Math.floor(availableSide - SURFACE_GAP);
+    const canFitOnSideWithoutOccluding = sideCardBudget >= MIN_SIDE_CARD_HEIGHT;
+    const effectiveMaxHeight = canFitOnSideWithoutOccluding
+        ? Math.min(maxViewportCardHeight, sideCardBudget)
+        : maxViewportCardHeight;
+    const renderedHeight = Math.min(desiredCardHeight, effectiveMaxHeight) + SURFACE_GAP;
+    const anchorTop = canFitOnSideWithoutOccluding
+        ? (placeBelow ? current.bottom : current.top)
+        : placeBelow
+            ? Math.max(VIEWPORT_MARGIN, Math.min(current.bottom, viewportHeight - renderedHeight - VIEWPORT_MARGIN))
+            : Math.min(viewportHeight - VIEWPORT_MARGIN, Math.max(current.top, renderedHeight + VIEWPORT_MARGIN));
 
     const handleCopyPkg = async (pkg: string) => {
         const ok = await copyToClipboard(pkg);
@@ -124,14 +143,18 @@ export function Tooltip({
     return (
         <div
             ref={setRef}
-            role="tooltip"
+            data-tux-tooltip="true"
+            role={current.openedByKeyboard ? 'dialog' : 'tooltip'}
+            aria-label={current.openedByKeyboard ? (current.card ? `${current.card.name} details` : 'Details') : undefined}
             className="fixed hidden md:block pointer-events-auto z-[9999]"
             style={{
                 left: tooltipLeft,
-                top: placeBelow ? current.bottom : current.top,
+                top: anchorTop,
             }}
             onMouseEnter={onMouseEnter}
             onMouseLeave={onMouseLeave}
+            onFocus={onFocus}
+            onBlur={onBlur}
         >
             <div
                 data-visible={visible ? 'true' : 'false'}
@@ -148,8 +171,10 @@ export function Tooltip({
                 }}
             >
                 <div
-                    className="px-3.5 py-3 rounded-[10px] bg-[var(--bg-secondary)] border border-[var(--border-secondary)] shadow-[0_16px_40px_rgba(0,0,0,0.4)]"
-                    style={{ width: `${TOOLTIP_WIDTH}px` }}
+                    ref={cardRef}
+                    tabIndex={-1}
+                    className="px-3.5 py-3 rounded-[10px] bg-[var(--bg-secondary)] border border-[var(--border-secondary)] shadow-[0_16px_40px_rgba(0,0,0,0.4)] overflow-y-auto scrollbar-thin outline-none"
+                    style={{ width: `${TOOLTIP_WIDTH}px`, maxHeight: `${effectiveMaxHeight}px` }}
                 >
                     {current.card ? (
                         <>
@@ -176,7 +201,7 @@ export function Tooltip({
 
                             {current.card.note && (
                                 <p className="text-[11.5px] leading-[1.45] text-[var(--text-muted)] mt-1">
-                                    {renderInline(current.card.note)}
+                                    <InlineMarkdown text={current.card.note} stopLinkPropagation />
                                 </p>
                             )}
 
@@ -226,7 +251,7 @@ export function Tooltip({
                                                     : 'text-[11.5px] text-[var(--text-muted)]'
                                             }`}
                                         >
-                                            {renderInline(line)}
+                                            <InlineMarkdown text={line} stopLinkPropagation />
                                         </p>
                                     ))}
                                 </div>
@@ -238,7 +263,7 @@ export function Tooltip({
                                     onClick={(e) => {
                                         e.stopPropagation();
                                         onEnableFlatpakFallback(current.card!.appId);
-                                        onDismiss?.();
+                                        onDismiss?.(Boolean(current.openedByKeyboard));
                                     }}
                                     className="mt-2.5 w-full h-8 px-3 rounded-[6px] border border-[#4A90D9]/40 bg-[#4A90D9]/12 hover:bg-[#4A90D9]/20 text-[12px] font-semibold text-[var(--flatpak-text)] pressable cursor-pointer"
                                 >
@@ -259,7 +284,7 @@ export function Tooltip({
                                                 : 'text-[var(--text-secondary)]'
                                     }`}
                                 >
-                                    {renderInline(line)}
+                                    <InlineMarkdown text={line} stopLinkPropagation />
                                 </p>
                             ))}
                         </div>

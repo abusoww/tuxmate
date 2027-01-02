@@ -1,0 +1,4 @@
+{
+  "davinci-resolve": "Requires manually downloading the Linux installer from [blackmagicdesign.com](https://www.blackmagicdesign.com/products/davinciresolve) before building the AUR PKGBUILD.",
+  "steam": "Enable `[multilib]` in `/etc/pacman.conf`, then run `sudo pacman -Syu steam`."
+}

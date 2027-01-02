@@ -137,7 +137,8 @@
       "set": "simple-icons",
       "name": "audacity",
       "color": "#0000CC"
-    }
+    },
+    "unavailableReason": "Not packaged in official repos on this distro. See [audacityteam.org](https://www.audacityteam.org/download/linux/)."
   },
   {
     "id": "kdenlive",
@@ -276,7 +277,8 @@
       "set": "simple-icons",
       "name": "kodi",
       "color": "#17B2E7"
-    }
+    },
+    "unavailableReason": "See official downloads at [kodi.tv/download](https://kodi.tv/download/)."
   },
   {
     "id": "haruna",
@@ -300,7 +302,8 @@
       "set": "simple-icons",
       "name": "hevy",
       "color": "#A3A3A3"
-    }
+    },
+    "unavailableReason": "KDE Linux media player, not packaged on Homebrew."
   },
   {
     "id": "shortwave",
@@ -322,7 +325,8 @@
       "set": "simple-icons",
       "name": "playerfm",
       "color": "#478ECC"
-    }
+    },
+    "unavailableReason": "Not packaged in official repos on this distro. See [apps.gnome.org/Shortwave](https://apps.gnome.org/Shortwave/)."
   },
   {
     "id": "parabolic",

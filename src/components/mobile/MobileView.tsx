@@ -356,7 +356,6 @@ export function MobileView({
                     selectedApps={selectedApps}
                     isAppAvailable={isAppAvailable}
                     isFlatpakFallback={isFlatpakFallback}
-                    useFlatpakFallback={useFlatpakFallback}
                     isVerified={isVerified}
                     getVerificationSource={getVerificationSource}
                     onToggleApp={toggleApp}
