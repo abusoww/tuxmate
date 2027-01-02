@@ -1,4 +1,4 @@
-import { distros, getIconUrl, getUniversalTarget, supportsFlatpakFallback, type AppData, type DistroId } from './data';
+import { distros, getIconUrl, getUniversalTarget, isAppAvailable, supportsFlatpakFallback, type AppData, type DistroId } from './data';
 import { isAurPackage } from './aur';
 import { isRpmFusionPackage } from './rpmFusion';
 import { isUnfreePackage } from './nixUnfree';
@@ -24,13 +24,15 @@ const DISTRO_PATTERNS: Record<DistroId, RegExp> = {
 
 const PACKAGE_HOST_RE = /(flathub\.org|snapcraft\.io|aur\.archlinux\.org|rpmfusion\.org|copr\.fedorainfracloud\.org|wiki\.archlinux\.org|wiki\.debian\.org)/i;
 const MARKDOWN_LINK_RE = /\[([^\]]+)\]\((https?:\/\/(?:[^()\s]|\([^()\s]*\))+)\)/g;
-const REPO_WORDING_RE = /\b(?:(?:official|most)(?:\s+(?:linux|distro|official))*\s+repos?(?:itories)?|distribution'?s\s+native\s+package\s+manager|distribution-specific\s+packages?|other\s+distros?)\b/i;
+const REPO_WORDING_RE = /\b(?:(?:official|most)(?:\s+(?:linux|distro|official))*\s+repos?(?:itories)?|distribution'?s\s+native\s+package\s+manager|distribution-specific\s+packages?)\b/i;
+const DANGLING_DISTRO_RE = /\bother\s+distros?\b/i;
 const NON_REPO_ECOSYSTEMS = new Set<DistroId>(['flatpak', 'snap', 'homebrew', 'nix']);
+const NON_SYSTEMD_DISTROS = new Set<DistroId>(['void', 'chimera']);
+const MUSL_DISTROS = new Set<DistroId>(['chimera']);
 
 const CLI_OR_SYSTEM_CATEGORIES = new Set<AppData['category']>([
     'CLI Tools',
     'Dev: Languages',
-    'Terminal',
 ]);
 
 function getDistroName(distroId: DistroId): string {
@@ -44,11 +46,15 @@ function stripEmDashes(text: string): string {
 function mentionsOtherDistro(text: string, selectedDistro: DistroId): boolean {
     for (const [id, pattern] of Object.entries(DISTRO_PATTERNS) as Array<[DistroId, RegExp]>) {
         if (id === selectedDistro) continue;
+        // Apps whose subject is managing Flatpaks (e.g. Flatseal, Warehouse) legitimately name Flatpak.
+        const candidate = id === 'flatpak'
+            ? text.replace(/\bflatpak\s+(?:permission\s+)?manager\b/gi, '')
+            : text;
         // Ubuntu and Debian legitimately share apt/.deb mentions only when that distro is selected
-        if (pattern.test(text)) {
+        if (pattern.test(candidate)) {
             if (
-                (selectedDistro === 'ubuntu' && id === 'debian' && !/\b(debian|bookworm|trixie|sid|contrib)\b/i.test(text)) ||
-                (selectedDistro === 'debian' && id === 'ubuntu' && !/\b(ubuntu|ppa)\b/i.test(text))
+                (selectedDistro === 'ubuntu' && id === 'debian' && !/\b(debian|bookworm|trixie|sid|contrib)\b/i.test(candidate)) ||
+                (selectedDistro === 'debian' && id === 'ubuntu' && !/\b(ubuntu|ppa)\b/i.test(candidate))
             ) {
                 continue;
             }
@@ -58,25 +64,30 @@ function mentionsOtherDistro(text: string, selectedDistro: DistroId): boolean {
     return false;
 }
 
-function extractUpstreamLinks(text: string): string[] {
-    const links: string[] = [];
+interface UpstreamLink {
+    label: string;
+    url: string;
+}
+
+function extractUpstreamLinks(text: string): UpstreamLink[] {
+    const links: UpstreamLink[] = [];
     const seenUrls = new Set<string>();
     for (const match of text.matchAll(MARKDOWN_LINK_RE)) {
         const label = match[1].trim();
         const url = match[2].trim();
-        if (PACKAGE_HOST_RE.test(url)) continue;
+        if (!label || PACKAGE_HOST_RE.test(url)) continue;
         if (seenUrls.has(url)) continue;
         seenUrls.add(url);
-        links.push(`[${label}](${url})`);
+        links.push({ label, url });
     }
     return links.slice(0, 2);
 }
 
-function buildDefaultReason(app: AppData, selectedDistro: DistroId, upstreamLinks: string[] = []): string {
+function buildDefaultReason(app: AppData, selectedDistro: DistroId, upstreamLinks: UpstreamLink[] = []): string {
     const distroName = getDistroName(selectedDistro);
     const isCliOrSystem =
         CLI_OR_SYSTEM_CATEGORIES.has(app.category) ||
-        /\b(cli tool|cli-only|system package|system service|system shell|kernel modules?|root access|root filesystem)\b/i.test(
+        /\b(cli(?:\s+\w+){0,2}\s+(?:tool|wrapper|visualizer)|cli-only|system\s+(?:package|service|shell|library|overlay|security|access)|kernel modules?|root access|root filesystem)\b/i.test(
             app.unavailableReason || ''
         );
 
@@ -107,15 +118,15 @@ function buildDefaultReason(app: AppData, selectedDistro: DistroId, upstreamLink
     }
 
     if (upstreamLinks.length === 0) return base;
-    const formattedLinks = upstreamLinks.join(' or ');
-    const hasOfficialLabel = /\bofficial\b/i.test(formattedLinks);
+    const formattedLinks = upstreamLinks.map(link => `[${link.label}](${link.url})`).join(' or ');
+    const hasOfficialLabel = upstreamLinks.some(link => /\bofficial\b/i.test(link.label));
     return hasOfficialLabel
         ? `${base} Check ${formattedLinks} for other install options.`
         : `${base} Check ${formattedLinks} for official builds and other install options.`;
 }
 
 function formatAlternatives(app: AppData, selectedDistro: DistroId): string | null {
-    const availableDistros = distros.filter(d => d.id !== selectedDistro && Boolean(app.targets[d.id]));
+    const availableDistros = distros.filter(d => d.id !== selectedDistro && isAppAvailable(app, d.id, false));
     if (availableDistros.length === 0) return null;
 
     if (supportsFlatpakFallback(selectedDistro)) {
@@ -123,7 +134,8 @@ function formatAlternatives(app: AppData, selectedDistro: DistroId): string | nu
             .filter(id => {
                 const target = app.targets[id];
                 if (!target) return false;
-                if (id === 'homebrew' && target.trim().startsWith('--cask ')) return false;
+                if (id === 'snap' && NON_SYSTEMD_DISTROS.has(selectedDistro)) return false;
+                if (id === 'homebrew' && (MUSL_DISTROS.has(selectedDistro) || target.trim().startsWith('--cask '))) return false;
                 if (id === 'nix' && requiresNixOsModule(target)) return false;
                 return true;
             })
@@ -171,7 +183,7 @@ export function buildUnavailableTooltip(
         reasonLine = stripEmDashes(exactDistroReason);
     } else if (app.unavailableReason) {
         const raw = stripEmDashes(app.unavailableReason);
-        const leaksRepoWording = NON_REPO_ECOSYSTEMS.has(selectedDistro) && REPO_WORDING_RE.test(raw);
+        const leaksRepoWording = DANGLING_DISTRO_RE.test(raw) || (NON_REPO_ECOSYSTEMS.has(selectedDistro) && REPO_WORDING_RE.test(raw));
         if (!mentionsOtherDistro(raw, selectedDistro) && !leaksRepoWording) {
             reasonLine = raw;
         } else {

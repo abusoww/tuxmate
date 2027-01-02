@@ -23,6 +23,7 @@ TuxMate (`https://tuxmate.com`) is a static Next.js 16 (App Router) + TypeScript
   - `src/lib/nix-unfree.json` — Nixpkgs attributes marked `meta.unfree = true`.
   - `src/lib/nix-modules.json` — Nixpkgs targets that require NixOS module options (`programs.*`, `services.*`, `virtualisation.*`).
   - `src/lib/post-install-notes.json` — Optional systemd/group post-install setup hints printed after native Linux installs.
+  - `src/lib/unavailable/*.json` — Modular per-distro unavailable install guides (`src/lib/unavailable/index.ts`).
   - `src/lib/verified-flatpaks.json` — Deterministically synced Flathub verified app IDs (`npm run sync:flatpaks`).
   - `src/lib/verified-snaps.json` — Verified Snap Store publisher allowlist (checked against live Snapcraft API by `verify:pkgs`).
 - `scripts/verify-packages.mts` — Live upstream repository index verifier across all 11 ecosystems.

@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 
 interface InlineMarkdownProps {
     text: string;
@@ -9,7 +9,21 @@ interface InlineMarkdownProps {
     stopLinkPropagation?: boolean;
 }
 
-const INLINE_TOKEN_RE = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\((?:[^()\s]|\([^()\s]*\))+\))/g;
+const INLINE_TOKEN_RE = /\*\*([^*]+)\*\*|`([^`]+)`|\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)/g;
+
+function parseSafeHttpUrl(raw: string): string | null {
+    const trimmed = raw.trim();
+    if (!trimmed) return null;
+    try {
+        const parsed = new URL(trimmed);
+        if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || !parsed.hostname) {
+            return null;
+        }
+        return trimmed;
+    } catch {
+        return null;
+    }
+}
 
 export function InlineMarkdown({
     text,
@@ -17,38 +31,55 @@ export function InlineMarkdown({
     linkClassName = 'text-[var(--link-text)] underline underline-offset-2 hover:text-[var(--text-primary)] transition-colors',
     stopLinkPropagation = false,
 }: InlineMarkdownProps): ReactNode {
-    return text.split(INLINE_TOKEN_RE).map((part, i) => {
-        if (part.startsWith('**') && part.endsWith('**')) {
-            return (
-                <strong key={i} className="font-semibold text-[var(--text-primary)]">
-                    {part.slice(2, -2)}
+    const nodes: ReactNode[] = [];
+    let lastIndex = 0;
+    let key = 0;
+
+    for (const match of text.matchAll(INLINE_TOKEN_RE)) {
+        const index = match.index ?? 0;
+        if (index > lastIndex) {
+            nodes.push(<Fragment key={key++}>{text.slice(lastIndex, index)}</Fragment>);
+        }
+
+        const [full, boldText, codeText, linkLabel, linkHref] = match;
+        if (boldText !== undefined) {
+            nodes.push(
+                <strong key={key++} className="font-semibold text-[var(--text-primary)]">
+                    {boldText}
                 </strong>
             );
-        }
-        if (part.startsWith('`') && part.endsWith('`')) {
-            return (
-                <code key={i} className={codeClassName}>
-                    {part.slice(1, -1)}
+        } else if (codeText !== undefined) {
+            nodes.push(
+                <code key={key++} className={codeClassName}>
+                    {codeText}
                 </code>
             );
-        }
-        if (part.startsWith('[') && part.includes('](') && part.endsWith(')')) {
-            const match = part.match(/^\[([^\]]+)\]\((.+)\)$/);
-            if (match && /^https?:\/\//i.test(match[2].trim())) {
-                return (
+        } else if (linkLabel !== undefined && linkHref !== undefined) {
+            const safeUrl = linkLabel.trim().length > 0 ? parseSafeHttpUrl(linkHref) : null;
+            if (safeUrl) {
+                nodes.push(
                     <a
-                        key={i}
-                        href={match[2].trim()}
+                        key={key++}
+                        href={safeUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         className={linkClassName}
                         onClick={stopLinkPropagation ? (e) => e.stopPropagation() : undefined}
                     >
-                        {match[1]}
+                        {linkLabel}
                     </a>
                 );
+            } else {
+                nodes.push(<Fragment key={key++}>{full}</Fragment>);
             }
         }
-        return <span key={i}>{part}</span>;
-    });
+
+        lastIndex = index + full.length;
+    }
+
+    if (lastIndex < text.length) {
+        nodes.push(<Fragment key={key++}>{text.slice(lastIndex)}</Fragment>);
+    }
+
+    return nodes;
 }

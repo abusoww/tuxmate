@@ -167,13 +167,22 @@ export const supportsUniversalFallback = (distro: DistroId): boolean => {
     return UNIVERSAL_FALLBACK_DISTROS.has(distro);
 };
 
+const hasTarget = (
+    app: AppData,
+    key: DistroId | UniversalTargetId
+): boolean => {
+    return Object.prototype.hasOwnProperty.call(app.targets, key)
+        && typeof app.targets[key] === 'string'
+        && app.targets[key]!.trim().length > 0;
+};
+
 export const getUniversalTarget = (
     app: AppData,
     distro: DistroId
 ): UniversalTargetId | null => {
-    if (distro in app.targets || !supportsUniversalFallback(distro)) return null;
-    if ('npm' in app.targets) return 'npm';
-    if ('script' in app.targets) return 'script';
+    if (hasTarget(app, distro) || !supportsUniversalFallback(distro)) return null;
+    if (hasTarget(app, 'npm')) return 'npm';
+    if (hasTarget(app, 'script')) return 'script';
     return null;
 };
 
@@ -183,9 +192,9 @@ export const isFlatpakFallbackApp = (
     useFlatpakFallback = false
 ): boolean => {
     if (!useFlatpakFallback || !supportsFlatpakFallback(distro)) return false;
-    return !(distro in app.targets)
+    return !hasTarget(app, distro)
         && getUniversalTarget(app, distro) === null
-        && ('flatpak' in app.targets);
+        && hasTarget(app, 'flatpak');
 };
 
 export const isAppAvailable = (
@@ -193,7 +202,7 @@ export const isAppAvailable = (
     distro: DistroId,
     useFlatpakFallback = false
 ): boolean => {
-    return (distro in app.targets)
+    return hasTarget(app, distro)
         || getUniversalTarget(app, distro) !== null
         || isFlatpakFallbackApp(app, distro, useFlatpakFallback);
 };

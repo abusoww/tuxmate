@@ -111,7 +111,7 @@ Every target in `src/lib/apps/*.json` must install unattended on a clean setup o
 | Ecosystem (`DistroId`) | Allowed Sources & Metadata Rules |
 | :--- | :--- |
 | `ubuntu` | Ubuntu latest LTS (`26.04` `main`, `universe`, `multiverse` on `amd64`). Use `steam-installer` for Steam. |
-| `debian` | Debian Stable (`trixie` `main` on `amd64`). Omit packages that require `contrib` or `non-free` and document manual steps in `unavailableReasons.debian`. |
+| `debian` | Debian Stable (`trixie` `main` on `amd64`). Omit packages that require `contrib` or `non-free` and document manual steps in `src/lib/unavailable/debian.json`. |
 | `arch` | Official (`core`, `extra`, `multilib`) + AUR. Prefer `-bin` AUR packages when prebuilt upstream binaries exist. Any AUR package without `-bin`, `-git`, or `-appimage` **must** be added to `src/lib/aur-packages.json`. |
 | `fedora` | Fedora latest stable (`44` `releases` + `updates`) + RPM Fusion (`free` and `nonfree`). Any target requiring RPM Fusion **must** be listed in `src/lib/fedora-rpmfusion.json`. No COPR or Terra packages. |
 | `opensuse` | openSUSE Tumbleweed official `oss` and `non-oss` repositories only. Package names are case-sensitive (for example, `OpenRGB`). |
@@ -146,9 +146,6 @@ Add entries to the matching category file under `src/lib/apps/*.json`:
     "homebrew": "--cask signal"
   },
   "unavailableReason": "Download official builds from [signal.org/download/linux](https://signal.org/download/linux/).",
-  "unavailableReasons": {
-    "debian": "Not in Debian main repositories. Follow the official APT guide at [signal.org/download/linux](https://signal.org/download/linux/)."
-  },
   "icon": {
     "type": "iconify",
     "set": "simple-icons",
@@ -176,12 +173,12 @@ Every entry's `category` must match one of the 17 defined categories in `src/lib
    - `script`: official upstream standalone installer using `curl -fsSL https://... | sh` from the vendor's primary domain. Never pipe untrusted third-party scripts or prepend `sudo` before `curl`.
    - When `npm` or `script` is present, include a concise `note` explaining the runtime requirement or fallback behavior.
 
-### Writing `unavailableReason` and `unavailableReasons`
+### Writing `unavailableReason` and Per-Distro Unavailable Guides
 
 When an app is unavailable on the selected ecosystem, TuxMate renders a hover tooltip from `src/lib/tooltips.ts` that automatically lists compatible ecosystems on TuxMate and suggests Flatpak fallback when `targets.flatpak` exists.
 
-- Use `unavailableReason` for distro-neutral explanations and official upstream links (for example, `"CLI tool, not distributed via Flatpak or Snap."` or `"Download prebuilt binaries from [example.org](https://example.org/)."`).
-- Use `unavailableReasons` (`Partial<Record<DistroId, string>>`) whenever instructions apply only to specific distributions (such as enabling `contrib` on Debian or `[multilib]` on Arch). Never put Debian, Fedora, or Arch commands inside the shared `unavailableReason` string if the app is also missing on other ecosystems.
+- Use `unavailableReason` in `src/lib/apps/*.json` for distro-neutral explanations and official upstream links (for example, `"CLI tool, not distributed via Flatpak or Snap."` or `"Download prebuilt binaries from [example.org](https://example.org/)."`).
+- Put distro-specific install hints in `src/lib/unavailable/<distro>.json` (loaded via `src/lib/unavailable/index.ts`) whenever instructions apply only to specific distributions (such as enabling `contrib` on Debian or `[multilib]` on Arch). Never put Debian, Fedora, or Arch commands inside the shared `unavailableReason` string if the app is also missing on other ecosystems.
 - If `targets.homebrew` is omitted and `unavailableReason` mentions Snap unavailability, do not imply Homebrew is supported.
 
 ### Local Icon System
@@ -236,5 +233,5 @@ Open an issue to align on scope and repository policy before building support fo
 - [ ] Package names verified against live upstream indexes (`npm run verify:pkgs` passes with 0 errors and 0 warnings).
 - [ ] AUR, RPM Fusion, and Nix unfree metadata files updated where required.
 - [ ] Local icons synced (`npm run sync:icons`) and committed alongside `src/lib/icon-manifest.json`.
-- [ ] Distro-specific unavailability instructions placed in `unavailableReasons` rather than leaked across distros.
+- [ ] Distro-specific unavailability instructions placed in `src/lib/unavailable/<distro>.json` rather than leaked across distros.
 - [ ] `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build` all pass cleanly.

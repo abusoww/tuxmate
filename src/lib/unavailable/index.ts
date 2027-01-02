@@ -22,6 +22,9 @@ export const UNAVAILABLE_GUIDES: Partial<Record<DistroId, Readonly<Record<string
 };
 
 export function getUnavailableGuide(appId: string, distroId: DistroId): string | undefined {
+    if (!Object.prototype.hasOwnProperty.call(UNAVAILABLE_GUIDES, distroId)) {
+        return undefined;
+    }
     const distroMap = UNAVAILABLE_GUIDES[distroId];
     if (!distroMap || !Object.prototype.hasOwnProperty.call(distroMap, appId)) {
         return undefined;

@@ -65,18 +65,19 @@ AUDIT_DOMAINS = [
         "id": "catalog",
         "role": "Catalog, Metadata & Verifier Auditor",
         "files": (
-            "src/lib/apps/*.json, src/lib/aur-packages.json, src/lib/fedora-rpmfusion.json, "
+            "src/lib/apps/*.json, src/lib/unavailable/*.json, src/lib/unavailable/index.ts, "
+            "src/lib/aur-packages.json, src/lib/fedora-rpmfusion.json, "
             "src/lib/chimera-user.json, src/lib/nix-unfree.json, src/lib/nix-modules.json, "
             "src/lib/post-install-notes.json, src/lib/verified-flatpaks.json, src/lib/verified-snaps.json, "
             "src/lib/icon-manifest.json, src/lib/tooltips.ts, scripts/verify-packages.mts, "
             "scripts/sync-icons.mts, scripts/fetch-verified-flatpaks.mjs"
         ),
         "focus": (
-            "Inspect catalog integrity, metadata registries, tooltips, and verification scripts:\n"
+            "Inspect catalog integrity, metadata registries, unavailable guides, tooltips, and verification scripts:\n"
             "- Shell metacharacters, leading dashes, whitespace, or suspicious URLs in any app target\n"
             "- Metadata drift: apps missing from aur-packages.json / fedora-rpmfusion.json / chimera-user.json / nix-unfree.json, "
-            "or orphaned entries that no longer match any app\n"
-            "- Tooltip leaks (mentioning wrong distro, em dashes, misleading instructions, broken markdown links)\n"
+            "or orphaned/stale entries in src/lib/unavailable/*.json\n"
+            "- Tooltip and unavailable-guide leaks (wrong distro/init commands, broken links, em dashes, misleading instructions)\n"
             "- Blind spots, false negatives, or edge-case bugs in scripts/verify-packages.mts (including Void repodata & Chimera ADBd parsers) and scripts/sync-icons.mts\n"
             "- Duplicate app IDs, broken icon manifest mappings, or inconsistent unavailableReason fields."
         ),

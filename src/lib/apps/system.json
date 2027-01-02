@@ -379,7 +379,7 @@
       "opensuse": "flatseal",
       "flatpak": "com.github.tchx84.Flatseal"
     },
-    "unavailableReason": "Flatpak permission manager for Linux. Install via [Flathub](https://flathub.org/apps/com.github.tchx84.Flatseal).",
+    "unavailableReason": "Flatpak permission manager for Linux; see [github.com/tchx84/Flatseal](https://github.com/tchx84/Flatseal).",
     "icon": {
       "type": "url",
       "url": "https://dl.flathub.org/media/com/github/tchx84.Flatseal/462bde383c024a52b3132ae3df79704a/icons/128x128/com.github.tchx84.Flatseal.png"
