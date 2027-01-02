@@ -1,0 +1,38 @@
+name: Installer smoke test
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distro: debian
+            image: debian:trixie-slim
+          - distro: ubuntu
+            image: ubuntu:26.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Generate an installer for jq
+        env:
+          DISTRO: ${{ matrix.distro }}
+        run: |
+          ./node_modules/.bin/tsc --module commonjs --target es2022 --resolveJsonModule --esModuleInterop --skipLibCheck --outDir "$RUNNER_TEMP/gen" src/lib/generateInstallScript.ts
+          node -e 'const {generateInstallScript} = require(process.env.RUNNER_TEMP + "/gen/generateInstallScript.js"); process.stdout.write(generateInstallScript({distroId: process.env.DISTRO, selectedAppIds: new Set(["jq"])}))' > "$RUNNER_TEMP/installer.sh"
+          bash -n "$RUNNER_TEMP/installer.sh"
+      - name: Verify installation, idempotence and logs
+        run: |
+          docker run --rm \
+            -v "$RUNNER_TEMP/installer.sh:/installer.sh:ro" \
+            -v "$PWD/scripts/smoke-install.sh:/smoke.sh:ro" \
+            "${{ matrix.image }}" bash /smoke.sh "${{ matrix.distro }}"
