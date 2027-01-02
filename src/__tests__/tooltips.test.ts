@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { apps, distros, isAppAvailable, supportsFlatpakFallback } from '@/lib/data';
+import { apps, distros, isAppAvailable, supportsFlatpakFallback, type DistroId } from '@/lib/data';
 import { buildAppDescriptionTooltip, buildUnavailableTooltip } from '@/lib/tooltips';
+import { UNAVAILABLE_GUIDES } from '@/lib/unavailable';
 
 describe('Distro-Aware Tooltips', () => {
     it('never emits em dashes or en dashes for any app description or unavailable tooltip', () => {
@@ -98,5 +99,62 @@ describe('Distro-Aware Tooltips', () => {
 
         const steamOnDebian = buildUnavailableTooltip(apps.find(a => a.id === 'steam')!, 'debian');
         expect(steamOnDebian).toContain('dpkg --add-architecture i386');
+    });
+
+    it('merges upstream links into a single friendly fallback sentence without a detached Official footer', () => {
+        const podmanDesktop = apps.find(a => a.id === 'podman-desktop')!;
+        const fedoraTip = buildUnavailableTooltip(podmanDesktop, 'fedora', { useFlatpakFallback: false });
+        expect(fedoraTip).toContain(
+            'Not packaged in official Fedora repos. Check [podman-desktop.io/downloads](https://podman-desktop.io/downloads) for official builds and other install options.'
+        );
+        expect(fedoraTip).not.toContain('Official:');
+    });
+
+    it('enforces strict invariants across all modular src/lib/unavailable/*.json guides', () => {
+        const appById = new Map(apps.map(a => [a.id, a]));
+        const validDistroIds = new Set<string>(distros.map(d => d.id));
+        const mdLinkRe = /\[([^\]]+)\]\((https?:\/\/(?:[^()\s]|\([^()\s]*\))+)\)/g;
+
+        for (const [distro, guides] of Object.entries(UNAVAILABLE_GUIDES)) {
+            expect(validDistroIds.has(distro), `Unknown distro "${distro}" in UNAVAILABLE_GUIDES`).toBe(true);
+
+            for (const [appId, text] of Object.entries(guides ?? {})) {
+                const app = appById.get(appId);
+                expect(app, `Orphaned guide "${distro}/${appId}" does not exist in catalog`).toBeDefined();
+                if (!app) continue;
+
+                expect(
+                    Boolean(app.targets[distro as DistroId]),
+                    `Stale guide "${distro}/${appId}" because a native target already exists`
+                ).toBe(false);
+                expect(text.trim().length, `Empty guide "${distro}/${appId}"`).toBeGreaterThan(0);
+                expect(text.length, `Overlong guide "${distro}/${appId}" (${text.length} chars)`).toBeLessThanOrEqual(280);
+                expect(text, `Em/en dash in "${distro}/${appId}"`).not.toMatch(/[\u2014\u2013]/);
+                expect((text.match(/`/g) || []).length % 2, `Unbalanced backticks in "${distro}/${appId}"`).toBe(0);
+
+                for (const match of text.matchAll(mdLinkRe)) {
+                    expect(match[2], `Link in "${distro}/${appId}" must use https://`).toMatch(/^https:\/\//);
+                }
+
+                if (distro === 'void') {
+                    expect(text, `Void guide "${appId}" leaked systemd/dinit/apt/dnf/pacman`).not.toMatch(
+                        /\bsystemctl\b|\bdinitctl\b|\bapt(?:-get)?\b|\bdnf\b|\bpacman\b/i
+                    );
+                }
+                if (distro === 'chimera') {
+                    expect(text, `Chimera guide "${appId}" leaked sudo/systemd/runit/xbps/apt/dnf/pacman`).not.toMatch(
+                        /\bsudo\b|\bsystemctl\b|\/etc\/sv\/|\brunit\b|\bxbps\b|\bapt(?:-get)?\b|\bdnf\b|\bpacman\b/i
+                    );
+                }
+                if (distro === 'ubuntu' || distro === 'debian') {
+                    expect(text, `${distro} guide "${appId}" leaked pacman/dnf/xbps/apk`).not.toMatch(
+                        /\bpacman\b|\bdnf\b|\bxbps\b|\bapk\b/i
+                    );
+                }
+                if (distro === 'arch' || distro === 'fedora' || distro === 'opensuse') {
+                    expect(text, `${distro} guide "${appId}" leaked apt/dpkg`).not.toMatch(/\bapt(?:-get)?\b|\bdpkg\b/i);
+                }
+            }
+        }
     });
 });
