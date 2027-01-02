@@ -1,7 +1,9 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, it, expect } from 'vitest';
-import { apps, distros, isAppAvailable, supportsFlatpakFallback, type DistroId } from '@/lib/data';
+import { apps, distros, isAppAvailable, isFlatpakFallbackApp, supportsFlatpakFallback, type DistroId } from '@/lib/data';
 import { buildAppDescriptionTooltip, buildUnavailableTooltip } from '@/lib/tooltips';
-import { UNAVAILABLE_GUIDES } from '@/lib/unavailable';
+import { UNAVAILABLE_GUIDES, getUnavailableGuide } from '@/lib/unavailable';
 
 describe('Distro-Aware Tooltips', () => {
     it('never emits em dashes or en dashes for any app description or unavailable tooltip', () => {
@@ -26,6 +28,7 @@ describe('Distro-Aware Tooltips', () => {
 
         const torOnDebian = buildUnavailableTooltip(tor, 'debian');
         expect(torOnDebian).toContain('contrib');
+        expect(torOnDebian).toContain('debian.sources');
 
         const steam = apps.find(a => a.id === 'steam')!;
         const steamOnArch = buildUnavailableTooltip(steam, 'arch');
@@ -88,6 +91,7 @@ describe('Distro-Aware Tooltips', () => {
 
         const deno = apps.find(a => a.id === 'deno')!;
         expect(buildUnavailableTooltip(deno, 'flatpak')).not.toMatch(/other distros/i);
+        expect(buildUnavailableTooltip(deno, 'ubuntu')).not.toMatch(/other distros/i);
 
         // macOS-only Homebrew casks must not be recommended as Linux "Works via: Homebrew" alternatives
         const helium = apps.find(a => a.id === 'helium')!;
@@ -97,19 +101,100 @@ describe('Distro-Aware Tooltips', () => {
         expect(steamOnDebian).toContain('dpkg --add-architecture i386');
     });
 
-    it('merges upstream links into a single friendly fallback sentence without a detached Official footer', () => {
+    it('gates host-incompatible alternatives, includes universal-target distros, and classifies GUI terminals accurately', () => {
+        const brave = apps.find(a => a.id === 'brave')!;
+        expect(buildUnavailableTooltip(brave, 'void')).not.toContain('Snap');
+
+        const discord = apps.find(a => a.id === 'discord')!;
+        const discordOnChimera = buildUnavailableTooltip(discord, 'chimera');
+        expect(discordOnChimera).not.toContain('Snap');
+        expect(discordOnChimera).not.toContain('Homebrew');
+
+        const zig = apps.find(a => a.id === 'zig')!;
+        expect(buildUnavailableTooltip(zig, 'chimera')).not.toContain('Homebrew');
+
+        const claudeCode = apps.find(a => a.id === 'claude-code')!;
+        expect(buildUnavailableTooltip(claudeCode, 'flatpak')).toContain('Ubuntu');
+
+        const ptyxis = apps.find(a => a.id === 'ptyxis')!;
+        expect(buildUnavailableTooltip(ptyxis, 'snap')).not.toContain('CLI or system package');
+        expect(buildUnavailableTooltip(ptyxis, 'snap')).toContain('Linux desktop terminal emulator');
+
+        const virtmanager = apps.find(a => a.id === 'virtmanager')!;
+        expect(buildUnavailableTooltip(virtmanager, 'flatpak')).toContain('CLI or system package');
+
+        const resources = apps.find(a => a.id === 'resources')!;
+        expect(buildUnavailableTooltip(resources, 'homebrew')).toContain('Linux-only system monitor');
+
+        const warehouse = apps.find(a => a.id === 'warehouse')!;
+        expect(buildUnavailableTooltip(warehouse, 'homebrew')).toContain('Linux Flatpak manager');
+
+        const flatseal = apps.find(a => a.id === 'flatseal')!;
+        expect(buildUnavailableTooltip(flatseal, 'homebrew')).toContain('Flatpak permission manager');
+
+        const freecad = apps.find(a => a.id === 'freecad')!;
+        expect(buildUnavailableTooltip(freecad, 'chimera')).toContain('Flathub');
+
+        const cpux = apps.find(a => a.id === 'cpux')!;
+        expect(buildUnavailableTooltip(cpux, 'chimera')).toContain('Flathub');
+    });
+
+    it('merges upstream links into a single friendly fallback sentence and checks official wording on labels only', () => {
         const podmanDesktop = apps.find(a => a.id === 'podman-desktop')!;
         const fedoraTip = buildUnavailableTooltip(podmanDesktop, 'fedora', { useFlatpakFallback: false });
         expect(fedoraTip).toContain(
             'Not packaged in official Fedora repos. Check [podman-desktop.io/downloads](https://podman-desktop.io/downloads) for official builds and other install options.'
         );
         expect(fedoraTip).not.toContain('Official:');
+
+        // Balanced-paren URL with "official" only inside the URL fragment must still keep "official builds" in copy.
+        const mockApp = {
+            ...podmanDesktop,
+            id: 'mock-url-official',
+            unavailableReason: 'Not in most repos. See [example.org](https://example.org/docs#linux-(official)) for info.',
+        };
+        const mockTip = buildUnavailableTooltip(mockApp, 'flatpak');
+        expect(mockTip).toContain('Check [example.org](https://example.org/docs#linux-(official)) for official builds and other install options.');
+    });
+
+    it('guards prototype keys in unavailable guide and target availability lookups', () => {
+        expect(getUnavailableGuide('name', 'toString' as DistroId)).toBeUndefined();
+        expect(getUnavailableGuide('length', 'toString' as DistroId)).toBeUndefined();
+
+        const emptyTargetApp = {
+            ...apps[0],
+            targets: { ubuntu: undefined, flatpak: '' },
+        };
+        expect(isAppAvailable(emptyTargetApp, 'ubuntu')).toBe(false);
+        expect(isFlatpakFallbackApp(emptyTargetApp, 'ubuntu', true)).toBe(false);
+        expect(isAppAvailable(emptyTargetApp, 'toString' as DistroId)).toBe(false);
     });
 
     it('enforces strict invariants across all modular src/lib/unavailable/*.json guides', () => {
+        const unavailableDir = path.join(process.cwd(), 'src/lib/unavailable');
+        const diskJsonDistros = fs
+            .readdirSync(unavailableDir)
+            .filter(f => f.endsWith('.json'))
+            .map(f => f.replace(/\.json$/, ''))
+            .sort();
+        const registeredDistros = Object.keys(UNAVAILABLE_GUIDES).sort();
+        expect(registeredDistros).toEqual(diskJsonDistros);
+
         const appById = new Map(apps.map(a => [a.id, a]));
         const validDistroIds = new Set<string>(distros.map(d => d.id));
-        const mdLinkRe = /\[([^\]]+)\]\((https?:\/\/(?:[^()\s]|\([^()\s]*\))+)\)/g;
+        const anyMdLinkRe = /\[([^\]]*)\]\(((?:[^()\s]|\([^()\s]*\))+)\)/g;
+
+        const leakPatterns: Partial<Record<DistroId, RegExp>> = {
+            ubuntu: /\bpacman\b|\bdnf\b|\bxbps\b|\bapk\b|\bzypper\b/i,
+            debian: /\bpacman\b|\bdnf\b|\bxbps\b|\bapk\b|\bzypper\b|\bppa:/i,
+            arch: /\bapt(?:-get)?\b|\bdpkg\b|\bdnf\b|\bcopr\b|\bxbps\b|\bapk\b|\bzypper\b/i,
+            fedora: /\bapt(?:-get)?\b|\bdpkg\b|\bpacman\b|\bxbps\b|\bapk\b|\bzypper\b/i,
+            opensuse: /\bapt(?:-get)?\b|\bdpkg\b|\bpacman\b|\bdnf\b|\bcopr\b|\bxbps\b|\bapk\b/i,
+            void: /\bsystemctl\b|\bdinitctl\b|\bapt(?:-get)?\b|\bdpkg\b|\bdnf\b|\bpacman\b|\bapk\b|\bzypper\b/i,
+            chimera: /\bsudo\b|\bsystemctl\b|\/etc\/sv\/|\brunit\b|\bxbps\b|\bapt(?:-get)?\b|\bdpkg\b|\bdnf\b|\bpacman\b|\bzypper\b/i,
+            nix: /\bapt(?:-get)?\b|\bdpkg\b|\bdnf\b|\bpacman\b|\bxbps\b|\bapk\b|\bzypper\b/i,
+            snap: /\bapt(?:-get)?\b|\bdpkg\b|\bdnf\b|\bpacman\b|\bxbps\b|\bapk\b|\bzypper\b/i,
+        };
 
         for (const [distro, guides] of Object.entries(UNAVAILABLE_GUIDES)) {
             expect(validDistroIds.has(distro), `Unknown distro "${distro}" in UNAVAILABLE_GUIDES`).toBe(true);
@@ -120,35 +205,28 @@ describe('Distro-Aware Tooltips', () => {
                 if (!app) continue;
 
                 expect(
-                    Boolean(app.targets[distro as DistroId]),
-                    `Stale guide "${distro}/${appId}" because a native target already exists`
+                    isAppAvailable(app, distro as DistroId, false),
+                    `Stale guide "${distro}/${appId}" because the app is already available`
                 ).toBe(false);
                 expect(text.trim().length, `Empty guide "${distro}/${appId}"`).toBeGreaterThan(0);
                 expect(text.length, `Overlong guide "${distro}/${appId}" (${text.length} chars)`).toBeLessThanOrEqual(280);
+                expect(text, `Embedded newline in "${distro}/${appId}"`).not.toContain('\n');
                 expect(text, `Em/en dash in "${distro}/${appId}"`).not.toMatch(/[\u2014\u2013]/);
                 expect((text.match(/`/g) || []).length % 2, `Unbalanced backticks in "${distro}/${appId}"`).toBe(0);
+                expect((text.match(/\*\*/g) || []).length % 2, `Unbalanced bold markers in "${distro}/${appId}"`).toBe(0);
 
-                for (const match of text.matchAll(mdLinkRe)) {
-                    expect(match[2], `Link in "${distro}/${appId}" must use https://`).toMatch(/^https:\/\//);
+                for (const match of text.matchAll(anyMdLinkRe)) {
+                    const label = match[1].trim();
+                    const href = match[2].trim();
+                    expect(label.length, `Blank link label in "${distro}/${appId}"`).toBeGreaterThan(0);
+                    const parsed = new URL(href);
+                    expect(parsed.protocol, `Link in "${distro}/${appId}" must use https:`).toBe('https:');
+                    expect(parsed.hostname.length, `Link in "${distro}/${appId}" missing host`).toBeGreaterThan(0);
                 }
 
-                if (distro === 'void') {
-                    expect(text, `Void guide "${appId}" leaked systemd/dinit/apt/dnf/pacman`).not.toMatch(
-                        /\bsystemctl\b|\bdinitctl\b|\bapt(?:-get)?\b|\bdnf\b|\bpacman\b/i
-                    );
-                }
-                if (distro === 'chimera') {
-                    expect(text, `Chimera guide "${appId}" leaked sudo/systemd/runit/xbps/apt/dnf/pacman`).not.toMatch(
-                        /\bsudo\b|\bsystemctl\b|\/etc\/sv\/|\brunit\b|\bxbps\b|\bapt(?:-get)?\b|\bdnf\b|\bpacman\b/i
-                    );
-                }
-                if (distro === 'ubuntu' || distro === 'debian') {
-                    expect(text, `${distro} guide "${appId}" leaked pacman/dnf/xbps/apk`).not.toMatch(
-                        /\bpacman\b|\bdnf\b|\bxbps\b|\bapk\b/i
-                    );
-                }
-                if (distro === 'arch' || distro === 'fedora' || distro === 'opensuse') {
-                    expect(text, `${distro} guide "${appId}" leaked apt/dpkg`).not.toMatch(/\bapt(?:-get)?\b|\bdpkg\b/i);
+                const leakRe = leakPatterns[distro as DistroId];
+                if (leakRe) {
+                    expect(text, `${distro} guide "${appId}" leaked foreign distro/init syntax`).not.toMatch(leakRe);
                 }
             }
         }

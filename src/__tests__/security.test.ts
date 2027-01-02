@@ -131,17 +131,48 @@ describe('Security & Catalog Integrity Invariants', () => {
         expect(archOneLiner).toContain('paru-bin.git');
     });
 
-    it('contains only recognized distro targets across every catalog app', () => {
-        const validKeys = new Set<string>([...distros.map(d => d.id), 'npm', 'script']);
+    it('contains only recognized top-level keys and distro targets across every catalog app', () => {
+        const validTopKeys = new Set([
+            'id',
+            'name',
+            'description',
+            'category',
+            'icon',
+            'targets',
+            'unavailableReason',
+            'note',
+        ]);
+        const validTargetKeys = new Set<string>([...distros.map(d => d.id), 'npm', 'script']);
         for (const app of apps) {
+            for (const key of Object.keys(app)) {
+                expect(validTopKeys.has(key), `${app.id} has unknown top-level key "${key}"`).toBe(true);
+            }
             for (const key of Object.keys(app.targets)) {
-                expect(validKeys.has(key), `${app.id} has unknown target key "${key}"`).toBe(true);
+                expect(validTargetKeys.has(key), `${app.id} has unknown target key "${key}"`).toBe(true);
             }
         }
     });
 
-    it('restricts all markdown links in catalog descriptions, notes, and unavailable guides to http(s)', () => {
-        const mdLinkRe = /\[([^\]]+)\]\(([^)]+)\)/g;
+    it('restricts all markdown links in catalog descriptions, notes, and unavailable guides to valid http(s) URLs', () => {
+        const mdLinkRe = /\[([^\]]*)\]\(((?:[^()\s]|\([^()\s]*\))+)\)/g;
+        const assertSafeLinks = (labelContext: string, text: string) => {
+            for (const match of text.matchAll(mdLinkRe)) {
+                const label = match[1].trim();
+                const href = match[2].trim();
+                expect(label.length, `${labelContext} has blank markdown link label: ${match[0]}`).toBeGreaterThan(0);
+                let parsed: URL | null = null;
+                try {
+                    parsed = new URL(href);
+                } catch {
+                    parsed = null;
+                }
+                expect(
+                    parsed !== null && (parsed.protocol === 'http:' || parsed.protocol === 'https:') && parsed.hostname.length > 0,
+                    `${labelContext} has invalid or non-http(s) markdown link: ${match[0]}`
+                ).toBe(true);
+            }
+        };
+
         for (const app of apps) {
             const fields = [
                 app.description,
@@ -150,23 +181,13 @@ describe('Security & Catalog Integrity Invariants', () => {
             ].filter((v): v is string => typeof v === 'string');
 
             for (const text of fields) {
-                for (const match of text.matchAll(mdLinkRe)) {
-                    expect(
-                        /^https?:\/\//i.test(match[2].trim()),
-                        `${app.id} has non-http(s) markdown link: ${match[0]}`
-                    ).toBe(true);
-                }
+                assertSafeLinks(app.id, text);
             }
         }
 
         for (const [distro, guides] of Object.entries(UNAVAILABLE_GUIDES)) {
             for (const [appId, text] of Object.entries(guides ?? {})) {
-                for (const match of text.matchAll(mdLinkRe)) {
-                    expect(
-                        /^https?:\/\//i.test(match[2].trim()),
-                        `${distro}/${appId} has non-http(s) markdown link: ${match[0]}`
-                    ).toBe(true);
-                }
+                assertSafeLinks(`${distro}/${appId}`, text);
             }
         }
     });
