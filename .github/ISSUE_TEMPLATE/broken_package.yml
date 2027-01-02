@@ -13,6 +13,8 @@ body:
         - Arch / AUR (pacman / yay / paru)
         - Fedora / RPM Fusion (dnf)
         - openSUSE Tumbleweed (zypper)
+        - Void Linux (xbps)
+        - Chimera Linux (apk)
         - Nix / NixOS
         - Flatpak (Flathub)
         - Snap (Snapcraft)
@@ -36,6 +38,8 @@ body:
         - One-liner command
         - Downloaded .sh script
         - NixOS configuration.nix snippet
+        - Nix Home Manager snippet
+        - nix shell command
     validations:
       required: true
 

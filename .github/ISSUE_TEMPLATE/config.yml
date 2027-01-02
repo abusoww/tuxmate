@@ -1,5 +1,11 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Questions & Distro Support (Discussions)
+    url: https://github.com/abusoww/tuxmate/discussions
+    about: Ask distro setup questions, share profiles, or discuss ideas before opening an issue.
   - name: Contribution Guidelines
     url: https://github.com/abusoww/tuxmate/blob/main/CONTRIBUTING.md
-    about: How to add apps, verify package names, and run local checks before opening a PR.
+    about: How to add apps, write unavailable guides, verify package names, and run local checks before opening a PR.
+  - name: Security Policy
+    url: https://github.com/abusoww/tuxmate/blob/main/SECURITY.md
+    about: Report shell injection, XSS, or malicious package issues privately via GitHub Security Advisories.
