@@ -1,1 +1,6 @@
-{}
+{
+  "discord": "Proprietary glibc binary; not natively packaged on Chimera's musl userland. Install via [Flathub](https://flathub.org/en/apps/com.discordapp.Discord).",
+  "spotify": "Proprietary glibc binary; not natively packaged on Chimera's musl userland. Install via [Flathub](https://flathub.org/en/apps/com.spotify.Client).",
+  "steam": "Chimera uses musl (no 32-bit glibc multilib). Official Chimera docs recommend [Flathub](https://flathub.org/en/apps/com.valvesoftware.Steam) plus `steam-devices-udev` from the `user` repo.",
+  "vscode": "Microsoft ships glibc binaries only; on Chimera's musl userland, install via [Flathub](https://flathub.org/en/apps/com.visualstudio.code)."
+}

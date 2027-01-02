@@ -1,1 +1,4 @@
-{}
+{
+  "discord": "On glibc, enable `void-repo-nonfree` (`sudo xbps-install -Sy void-repo-nonfree && sudo xbps-install -Sy discord`). On musl, use [Flathub](https://flathub.org/en/apps/com.discordapp.Discord).",
+  "steam": "On glibc, install `void-repo-nonfree`, `void-repo-multilib`, and `void-repo-multilib-nonfree`, then `steam` plus 32-bit GPU libs (`mesa-dri-32bit` or `nvidia-libs-32bit`). On musl, use [Flathub](https://flathub.org/en/apps/com.valvesoftware.Steam)."
+}

@@ -1,1 +1,7 @@
-{}
+{
+  "brave": "Brave recommends its official signed Zypper repo over Flatpak/Snap for full Chromium sandbox support; see [brave.com/linux](https://brave.com/linux/).",
+  "chrome": "Download the official `.rpm` from [google.com/chrome](https://www.google.com/chrome/) (auto-adds Google's signed repo for updates).",
+  "handbrake": "Not in official openSUSE repos due to restricted codecs. Available via the community Packman repo or [Flathub](https://flathub.org/en/apps/fr.handbrake.ghb).",
+  "kodi": "Not in official openSUSE repos due to restricted codecs. Available via the community Packman repo or [Flathub](https://flathub.org/en/apps/tv.kodi.Kodi).",
+  "vscode": "Configure Microsoft's official signed Zypper repo at [code.visualstudio.com](https://code.visualstudio.com/docs/setup/linux)."
+}
