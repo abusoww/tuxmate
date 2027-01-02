@@ -28,7 +28,7 @@
     "@iconify-json/simple-icons": "^1.2.105",
     "@iconify-json/vscode-icons": "^1.2.103",
     "@tailwindcss/postcss": "^4",
-    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.1",
     "@types/node": "^20",
     "@types/react": "^19",
