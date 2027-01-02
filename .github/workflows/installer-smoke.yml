@@ -11,9 +11,9 @@ jobs:
       matrix:
         include:
           - distro: debian
-            image: debian:bookworm-slim
+            image: debian:trixie-slim
           - distro: ubuntu
-            image: ubuntu:24.04
+            image: ubuntu:26.04
     steps:
       - uses: actions/checkout@v4
         with:
