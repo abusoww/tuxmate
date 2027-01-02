@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "clsx": "^2.1.1",
-    "lucide-react": "^0.561.0",
+    "lucide-react": "^1.97.0",
     "next": "^16.1.6",
     "react": "19.2.1",
     "react-dom": "19.2.1",
