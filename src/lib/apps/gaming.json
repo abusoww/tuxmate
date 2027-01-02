@@ -21,7 +21,7 @@
     },
     "unavailableReasons": {
       "debian": "Enable `contrib` in `/etc/apt/sources.list`, run `sudo dpkg --add-architecture i386 && sudo apt update`, then `sudo apt install -y steam-installer`.",
-      "arch": "Enable `[multilib]` in `/etc/pacman.conf`, run `sudo pacman -Syu`, then `sudo pacman -S steam`."
+      "arch": "Enable `[multilib]` in `/etc/pacman.conf`, then run `sudo pacman -Syu steam`."
     }
   },
   {
